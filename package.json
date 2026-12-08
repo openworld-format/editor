@@ -51,7 +51,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "prepare": "node scripts/build.mjs",
-    "test": "node --test test/",
+    "test": "node --test test/*.test.js",
     "demo": "node scripts/build.mjs && node scripts/serve.mjs"
   },
   "dependencies": {
