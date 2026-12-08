@@ -5,7 +5,8 @@ Editor for [OpenWorld Format](https://openworld.observer) (`.owf`) tabletop RPG 
 It writes worlds that the [OpenWorld Viewer](https://github.com/gavrilo-bozovic/openworld-viewer) shows, and opens any `.owf` file to change it.
 
 - **Plans**: paint the cells of a room (floor, road, difficult terrain, water, solid), by rectangle or cell by cell, on squares or hexes. Rooms sit on their parent's grid; the editor keeps their positions right as plans grow.
-- **Passages**: click a wall for a door, or a cell for stairs or a trapdoor, and say where it leads: the room across the wall, a new room, a new place (a building, a floor) with its first room, or a place that exists.
+- **Passages**: click or drag along a wall between two spaces for a door, an opening…, or in a room for stairs or a trapdoor. Between two rooms that exist, the door is made at once; otherwise say where it leads: a new room, a new place (a building, a floor) with its first room, or a place that exists. Stairs to a floor that exists lead to its room at the same spot, drawn on both plans.
+- **The hierarchy**: move a place into another (Move to…, or drag it in the tree), or put it inside a new place (the building around a flat).
 - **Things**: creatures, loot, traps, NPCs, features, documents, events, encounter tables and services, with all their attributes.
 - **The tree of places**: Barovia contains Vallaki, Vallaki contains the Blue Water Inn…
 - **Nothing is lost**: what the editor does not show (quests, scenes, clues, game-system data) is kept as it was, and a saved file differs from the one opened only where it was edited.
@@ -55,7 +56,7 @@ The editor fills the element it is mounted in, so give that element a height. Wi
 
 ### Keys
 
-`S` select, `B` paint, `P` passage, `T` thing, `Ctrl`/`⌘`+`Z` undo, `Ctrl`/`⌘`+`Shift`+`Z` redo. Shift while painting draws a rectangle.
+`Esc` select, `P` paint, `D` passage, `T` thing, `Ctrl`/`⌘`+`Z` undo, `Ctrl`/`⌘`+`Shift`+`Z` redo. Shift while painting draws a rectangle.
 
 ### The model alone
 

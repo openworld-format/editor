@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0 — 2026-12-08
+
+- **Rooms, never the world.** Painting in the world itself draws a rectangle that becomes a new room, named next. A world that already has a plan of its own keeps it.
+- **Passages by dragging.** Drag along a wall for a door, an opening or a gate as wide as you like; drag in a room for stairs over several cells. The direction of the drag says which wall.
+- **Doors only between two spaces**: on a wall between two rooms, or a room and the outside. Inside a room, a click makes stairs, a ladder, a trapdoor…
+- **A door between two rooms that exist is made at once**, of the kind of the last one (a door at first); change it in the panel.
+- **The Passage tool starts from any room**: choosing it selects nothing.
+- **A door in a corner** is drawn on the wall it was put on, not on both.
+- **Stairs between floors.** Stairs to a floor that exists lead to its room at the same spot and are drawn on both plans. Stairs, ladders and trapdoors always say up or down, even against a wall.
+- **The hierarchy**: Move to… puts a place in another, or drag it in the tree; Put inside a new place… makes the building around a flat. Ids do not change; a place placed on a plan keeps its spot when it is free.
+- **Names**: making or renaming a place with the name of another warns you, and says where the other one is.
+- **Keys**: “Opened by” says when there is nothing to choose yet, and “+ New key…” makes the key (loot, in the room you pick) and links it.
+- **Keys of the keyboard**: Esc select, P paint, D passage, T thing.
+
 ## 0.1.0 — 2026-12-08
 
 The first version.

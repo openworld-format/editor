@@ -16,8 +16,8 @@ const fr = {
   "This file is not valid JSON.": "Ce fichier n’est pas du JSON valide.",
   // places, tools
   Places: "Lieux", "no plan": "sans plan", "Outside the world": "Hors du monde",
-  "Select (S)": "Sélectionner (S)", Select: "Sélection", "Paint cells (B)": "Peindre des cases (B)", Paint: "Peindre",
-  "Doors, stairs and other passages (P)": "Portes, escaliers et autres passages (P)", Passage: "Passage",
+  "Select (Esc)": "Sélectionner (Échap)", Select: "Sélection", "Paint cells (P)": "Peindre des cases (P)", Paint: "Peindre",
+  "Doors, stairs and other passages (D)": "Portes, escaliers et autres passages (D)", Passage: "Passage",
   "Creatures, loot, traps… (T)": "Créatures, trésors, pièges… (T)", Thing: "Élément",
   "Zoom out": "Dézoomer", "Zoom in": "Zoomer",
   "Drag to paint a rectangle": "Glisser pour peindre un rectangle", Rectangle: "Rectangle",
@@ -34,7 +34,6 @@ const fr = {
   "Choose Paint and click the grid to draw its plan, or add a room inside it.": "Choisis Peindre et clique la grille pour dessiner son plan, ou ajoute une pièce dedans.",
   "Click where {0} goes: its first cell places it.": "Clique là où va {0} : sa première case le place.",
   "Click or drag to paint the cells of {0}.": "Clique ou glisse pour peindre les cases de {0}.",
-  "Click near a wall of {0} for a door, or in the middle of a cell for stairs, a ladder, a trapdoor…": "Clique près d’un mur de {0} pour une porte, ou au milieu d’une case pour un escalier, une échelle, une trappe…",
   "Click a cell of {0}.": "Clique une case de {0}.",
   "Click a room or a thing to edit it.": "Clique une pièce ou un élément pour le modifier.",
   // the panel
@@ -58,7 +57,7 @@ const fr = {
   "Game-system data is an object: { \"namespace\": { … } }": "Les données du système de jeu sont un objet : { \"espace\": { … } }",
   // dialogs
   "New: {0}": "Ajouter : {0}", Name: "Nom", "What it is": "Ce que c’est", "It goes": "Il va", "It leads to": "Il mène à",
-  "{0}, across this wall": "{0}, de l’autre côté de ce mur", "a new room in {0}": "une nouvelle pièce dans {0}",
+  "a new room in {0}": "une nouvelle pièce dans {0}",
   "Name of the room": "Nom de la pièce", "a new place in {0}, with its first room": "un nouveau lieu dans {0}, avec sa première pièce",
   "Name of the place (a building, a floor…)": "Nom du lieu (un bâtiment, un étage…)", "Name of its first room": "Nom de sa première pièce",
   "a place that exists": "un lieu qui existe", "Name of the passage (optional)": "Nom du passage (facultatif)",
@@ -112,6 +111,20 @@ const fr = {
   n: "nord", ne: "nord-est", e: "est", se: "sud-est", s: "sud", sw: "sud-ouest", w: "ouest", nw: "nord-ouest", up: "haut", down: "bas", in: "dedans", out: "dehors",
   door: "porte", opening: "ouverture", gate: "grille", stairs: "escalier", ladder: "échelle", trapdoor: "trappe", dumbwaiter: "monte-plats",
   road: "route", lift: "ascenseur", shaft: "puits", tunnel: "tunnel", corridor: "couloir", street: "rue", path: "sentier", bridge: "pont", window: "fenêtre", portal: "portail",
+  "— a new room —": "— une nouvelle pièce —", "Drag to draw a new room; you name it next.": "Fais glisser pour dessiner une nouvelle pièce ; tu la nommes ensuite.",
+  "Choose Paint and drag on the grid to draw a room.": "Choisis Peindre et fais glisser sur la grille pour dessiner une pièce.",
+  "Release to make the passage.": "Relâche pour créer le passage.",
+  "Click or drag along a wall between two spaces for a door; in a room for stairs, a ladder, a trapdoor…": "Clique ou fais glisser le long d’un mur entre deux espaces pour une porte ; dans une pièce pour un escalier, une échelle, une trappe…",
+  "There is already a place named “{0}”: {1}. Keep this name anyway?": "Il y a déjà un lieu nommé « {0} » : {1}. Garder ce nom quand même ?",
+  "Another place has this name: {0}.": "Un autre lieu porte ce nom : {0}.",
+  "Put it under another place": "Le mettre dans un autre lieu", "Move to…": "Déplacer vers…",
+  "Make a new place around it, such as the building around a flat": "Créer un nouveau lieu autour, comme l’immeuble autour d’un appartement",
+  "Put inside a new place…": "Mettre dans un nouveau lieu…", "A new place around {0}": "Un nouveau lieu autour de {0}",
+  "a building, a floor, a district…": "un immeuble, un étage, un quartier…", "Move {0}": "Déplacer {0}", Into: "Dans",
+  "What is inside it moves with it. Its passages stay.": "Ce qu’il contient le suit. Ses passages restent.",
+  "No loot or document yet. A key is loot.": "Pas encore de butin ni de document. Une clé est un butin.",
+  "Nothing to choose yet.": "Rien à choisir pour l’instant.", "+ New key…": "+ Nouvelle clé…", "New key": "Nouvelle clé",
+  "Key: {0}": "Clé : {0}", "Where it is found": "Où elle se trouve",
 };
 
 export const LOCALES = { en: {}, fr };

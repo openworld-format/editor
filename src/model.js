@@ -330,27 +330,39 @@ export class World {
   }
 
   /**
-   * A new passage from a cell of `fromId` (x, y in its frame). `side`: the grid side of a door in
-   * the wall, or null for stairs, a ladder, a trapdoor… in the floor (then `vertical`: up or down).
+   * A new passage from cells of `fromId` (`cells`: [[x, y]] in its frame, or one cell as x, y).
+   * `side`: the grid side of a door in the wall, or null for stairs, a ladder, a trapdoor… in the
+   * floor (then `vertical`: up or down).
    * target: { existing: id } | { sibling: name } | { place: name, room: name, kind }
+   * A floor passage to a place whose rooms are placed leads to the room at the same spot, and
+   * both ends are drawn when the other plan has floor there (floors line up).
    */
-  addPassage({ fromId, x, y, side, vertical, nature, name, target }) {
+  addPassage({ fromId, x, y, cells, side, vertical, nature, name, target }) {
     const from = this.get(fromId);
+    cells = cells?.length ? cells : [[x, y]];
     const fg = this.grid(from);
     const compass = side ? S.toCompass(side, this.up(from)) : vertical || "down";
     const back = OPPOSITE[compass];
-    // the cell across the wall, in the frame of the level the new room goes on
-    let across = null;
+    // a cell of `from` in the frame of the level it is on (floors and levels line up)
+    const onLevel = ([cx, cy]) => (from.origin ? [from.origin.x + cx, from.origin.y + cy] : [cx, cy]);
+    const across = ([cx, cy]) => (side ? World.step(fg.hex, World.shifted(fg, cy), cx, cy, side) : [cx, cy]);
+    // the other end's cells, in the frame of `levelId`, when it is the level `from` is on
     const acrossIn = (levelId) => {
       if (!side) return null;
-      const [ax, ay] = World.step(fg.hex, World.shifted(fg, y), x, y, side);
-      if (levelId === from.id) return { x: ax, y: ay };
-      if (from.origin && levelId === from.parent) return { x: from.origin.x + ax, y: from.origin.y + ay };
+      if (levelId === from.id) return cells.map(across);
+      if (from.origin && levelId === from.parent) return cells.map((c) => onLevel(across(c)));
       return null;
     };
     let to;
-    if (target.existing) to = this.get(target.existing);
-    else if (target.sibling !== undefined) {
+    if (target.existing) {
+      to = this.get(target.existing);
+      // stairs to a floor: the room of that floor at the same spot
+      if (!side && !to.shape) {
+        const [lx, ly] = onLevel(cells[0]);
+        const room = this.occupancy(to.id).get(`${lx},${ly}`);
+        if (room) to = this.get(room);
+      }
+    } else if (target.sibling !== undefined) {
       to = { id: this.newId(target.sibling, "room"), type: "location", name: target.sibling || undefined, parent: from.parent || from.id };
       if (!to.name) delete to.name;
       this.add(to);
@@ -371,29 +383,45 @@ export class World {
     this.reindex();
     // the passage on the first plan
     const c = this.glyphOf(from, p.id);
-    this.paint(from.id, [{ x, y, c }]);
+    this.paint(from.id, cells.map(([cx, cy]) => ({ x: cx, y: cy, c })));
     const hint = { [p.id]: { a: compass, b: back } };
-    // and on the other end's plan, when it is new or right across the wall
-    across = acrossIn(to.parent);
-    if (!target.existing && target.place === undefined && across) {
-      const occ = this.occupancy(to.parent).get(`${across.x},${across.y}`);
-      if (!occ) this.placeAt(to.id, across.x, across.y, this.glyphOf(to, p.id));
-    } else if (!target.existing && target.place !== undefined) {
+    // a new room on the plan at `list` (cells of its parent's frame): the first places it
+    const placeNew = (list) => {
+      const [[x0, y0], ...rest] = list;
+      this.placeAt(to.id, x0, y0, this.glyphOf(to, p.id));
+      if (!rest.length) return;
+      const o0 = to.origin;
+      // placing may have moved the level: the first cell is now at the room's origin
+      const dx = o0.x - x0, dy = o0.y - y0;
+      this.paint(to.id, rest.map(([lx, ly]) => ({ x: lx + dx - o0.x, y: ly + dy - o0.y, c: this.glyphOf(to, p.id) })));
+    };
+    // and on the other end's plan
+    if (target.sibling !== undefined) {
+      const list = acrossIn(to.parent);
+      const occ = list && this.occupancy(to.parent);
+      if (list && list.every(([ax, ay]) => !occ.get(`${ax},${ay}`))) placeNew(list);
+    } else if (target.place !== undefined) {
       // a new place: its first room where the passage leads, on a grid of its own (floors line up)
-      const [ax, ay] = side ? World.step(fg.hex, World.shifted(fg, y), x, y, side) : [x, y];
-      const at = { x: (from.origin?.x || 0) + ax, y: (from.origin?.y || 0) + ay };
-      if (this.kindOf(to) !== this.kindOf(from)) { at.x = 0; at.y = 0; }
-      this.placeAt(to.id, at.x, at.y, this.glyphOf(to, p.id));
-    } else if (target.existing && to.origin && to.shape && across) {
-      const lg = this.grid(to);
-      const lx = across.x - to.origin.x, ly = across.y - to.origin.y;
-      const kind = this.cellInfo(to, World.at(lg, lx, ly)).kind;
-      if (["floor", "road", "terrain"].includes(kind)) this.paint(to.id, [{ x: lx, y: ly, c: this.glyphOf(to, p.id) }]);
+      let list = cells.map((cc) => onLevel(across(cc)));
+      if (this.kindOf(to) !== this.kindOf(from)) list = list.map(([lx, ly]) => [lx - list[0][0], ly - list[0][1]]);
+      placeNew(list);
+    } else if (to.shape) {
+      // a room that exists: the passage on its cells across the wall, or at the same spot below or above
+      const list = side ? acrossIn(to.parent) : cells.map(onLevel);
+      if (list) {
+        const lg = this.grid(to);
+        const ox = to.origin?.x || 0, oy = to.origin?.y || 0;
+        const mine = list.map(([lx, ly]) => [lx - ox, ly - oy])
+          .filter(([lx, ly]) => ["floor", "road", "terrain"].includes(this.cellInfo(to, World.at(lg, lx, ly)).kind));
+        if (mine.length) this.paint(to.id, mine.map(([lx, ly]) => ({ x: lx, y: ly, c: this.glyphOf(to, p.id) })));
+      }
     }
     // a side whose direction the plans cannot show gets it written
     this.reindex();
     this.fixDirections(from.id, hint);
     this.fixDirections(to.id, hint);
+    // up and down are always written: a plan only shows compass directions (SPEC §9.3)
+    if (!side) { (p.side_a ||= {}).direction = compass; (p.side_b ||= {}).direction = back; }
     if (!p.side_a?.direction && !this.derives(p, "a")) (p.side_a ||= {}).direction = compass;
     if (!p.side_b?.direction && !this.derives(p, "b")) (p.side_b ||= {}).direction = back;
     reorderSides(p);
@@ -529,6 +557,62 @@ export class World {
     ids.forEach((i) => this.retired.add(i));
     this.reindex();
     touched.forEach((l) => this.fixDirections(l));
+  }
+
+  // ---------- the hierarchy ----------
+
+  /** places of the world with this name (case and accents aside), but `exceptId` */
+  sameName(name, exceptId) {
+    const k = (n) => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+    if (!k(name)) return [];
+    return this.doc.objects.filter((o) => o.type === "location" && !o.template && o.id !== exceptId && k(this.nameOf(o)) === k(name));
+  }
+  /** whether `id` is `ancestorId` or inside it */
+  within(id, ancestorId) { return this.ancestors(id).some((o) => o.id === ancestorId); }
+  /** the places `id` may move into: not itself, nor inside itself, nor where it is */
+  parentsFor(id) {
+    const o = this.get(id);
+    return this.doc.objects.filter((l) => l.type === "location" && !l.template && l.id !== o?.parent && !this.within(l.id, id));
+  }
+  /**
+   * moves a place under another parent. Placed on its old parent's plan, it keeps its spot on the
+   * new one, moved right until it covers no other room. Ids never change.
+   */
+  reparent(id, parentId) {
+    const o = this.get(id), P = this.get(parentId);
+    if (!o || !P || o === this.root || this.within(parentId, id)) return false;
+    const was = o.parent;
+    o.parent = parentId;
+    // after its new siblings in the list, as a new object would be
+    this.doc.objects.splice(this.doc.objects.indexOf(o), 1);
+    this.reindex();
+    let at = -1;
+    this.doc.objects.forEach((x, i) => { if (x.id === parentId || x.parent === parentId) at = i; });
+    this.doc.objects.splice(at + 1, 0, o);
+    this.reindex();
+    if (o.origin && o.shape) {
+      const occ = this.occupancy(parentId);
+      const g = this.grid(o);
+      const free = (dx) => g.rows.every((r, y) => r.every((c, x) => c === " " || c === "#" || !occ.get(`${o.origin.x + x + dx},${o.origin.y + y}`) || occ.get(`${o.origin.x + x + dx},${o.origin.y + y}`) === id));
+      let dx = 0;
+      while (!free(dx) && dx < 1000) dx++;
+      o.origin = { x: o.origin.x + dx, y: o.origin.y };
+      this.normalizeLevel(parentId);
+    }
+    if (was) this.reindex();
+    this.fixDirections(id);
+    for (const p of this.passagesOf(id)) this.fixDirections(p.a === id ? p.b : p.a);
+    return true;
+  }
+  /** puts a place inside a new place, which takes its spot under the old parent */
+  wrap(id, name) {
+    const o = this.get(id);
+    if (!o || o === this.root) return null;
+    const P = this.add({ id: this.newId(name, "place"), type: "location", name, parent: o.parent });
+    // the new place has no plan of its own: it holds the room where it was
+    this.kinds.set(`level:${P.id}`, this.kindOf(o));
+    this.reparent(id, P.id);
+    return P;
   }
 
   // ---------- versions ----------

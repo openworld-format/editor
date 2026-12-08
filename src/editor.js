@@ -83,6 +83,8 @@ export function mount(element, options = {}) {
   let VIEW = { minX: 0, minY: 0 };
   let GEO = { hex: false, phase: 0 };
   let STROKE = null;
+  let PSTROKE = null; // a passage being drawn: { loc, side, start, cells }
+  let LAST_NATURE = "door"; // what a door between two rooms is made as, until changed
   let PV = null; // the preview viewer
   const UNDO = [], REDO = [];
 
@@ -110,9 +112,9 @@ export function mount(element, options = {}) {
       <section class="work">
         <div class="toolbar">
           <div class="tools" role="toolbar">
-            <button data-tool="select" title="${esc(t("Select (S)"))}">${esc(t("Select"))}</button>
-            <button data-tool="paint" title="${esc(t("Paint cells (B)"))}">${esc(t("Paint"))}</button>
-            <button data-tool="passage" title="${esc(t("Doors, stairs and other passages (P)"))}">${esc(t("Passage"))}</button>
+            <button data-tool="select" title="${esc(t("Select (Esc)"))}">${esc(t("Select"))}</button>
+            <button data-tool="paint" title="${esc(t("Paint cells (P)"))}">${esc(t("Paint"))}</button>
+            <button data-tool="passage" title="${esc(t("Doors, stairs and other passages (D)"))}">${esc(t("Passage"))}</button>
             <button data-tool="thing" title="${esc(t("Creatures, loot, traps… (T)"))}">${esc(t("Thing"))}</button>
           </div>
           <div class="tool-opts"></div>
@@ -250,6 +252,14 @@ export function mount(element, options = {}) {
     if (!ACTIVE || !W.get(ACTIVE)) ACTIVE = LEVEL;
     if (draw) render();
   }
+  function setTool(tool) {
+    TOOL = tool;
+    PENDING = null;
+    PSTROKE = null;
+    // a passage may start from any room: none is singled out
+    if (tool === "passage") { SEL = null; ACTIVE = LEVEL; return render(); }
+    render({ panel: false });
+  }
   function openInside(id) {
     LEVEL = id;
     ACTIVE = id;
@@ -291,7 +301,7 @@ export function mount(element, options = {}) {
       if (depth > 40) return "";
       const kids = W.rooms(loc.id);
       const cls = [loc.id === SEL ? "sel" : "", loc.id === ACTIVE ? "active" : "", loc.id === LEVEL ? "level" : ""].join(" ");
-      return `<li><button class="node ${cls}" data-sel="${esc(loc.id)}">${esc(W.nameOf(loc))}${loc.shape ? "" : `<small>${esc(t("no plan"))}</small>`}</button>${kids.length ? `<ul>${kids.map((k) => node(k, depth + 1)).join("")}</ul>` : ""}</li>`;
+      return `<li><button class="node ${cls}" data-sel="${esc(loc.id)}"${loc === W.root ? "" : ` draggable="true" data-drag="${esc(loc.id)}"`}>${esc(W.nameOf(loc))}${loc.shape ? "" : `<small>${esc(t("no plan"))}</small>`}</button>${kids.length ? `<ul>${kids.map((k) => node(k, depth + 1)).join("")}</ul>` : ""}</li>`;
     };
     const orphans = W.doc.objects.filter((o) => o.type === "location" && !o.template && o.parent && !W.get(o.parent));
     $(".tree").innerHTML = `<ul>${node(W.root, 0)}</ul>` + (orphans.length ? `<div class="pane-head">${esc(t("Outside the world"))}</div><ul>${orphans.map((o) => node(o, 0)).join("")}</ul>` : "");
@@ -328,10 +338,17 @@ export function mount(element, options = {}) {
       const og = O?.shape && S.glyphFor(O.legend, pid);
       const across = loc.origin && O?.origin && O.parent === loc.parent && og ? S.acrossFn(sh, loc.origin, S.parse(O.shape), O.origin, og) : null;
       const r = S.derive(sh, loc.legend, pid, "n", across);
-      DOORS.set(key, r.gridDir || null);
+      let gd = r.gridDir || null;
+      if (!gd && r.reason === "ambiguous") {
+        // a corner: the side its direction names, else the first one it could be
+        const cells = S.cells(sh, S.glyphFor(loc.legend, pid));
+        const common = sh.dirs.filter((dd) => cells.every(([x, y]) => S.outward(sh, x, y).includes(dd)));
+        const w = W.passageDir(p, loc.id);
+        gd = common.find((dd) => S.toCompass(dd, W.up(loc)) === w) || common[0] || null;
+      }
+      DOORS.set(key, gd);
     }
-    const g = DOORS.get(key);
-    return g ? g === d : true;
+    return DOORS.get(key) === d;
   }
 
   function renderLevel() {
@@ -432,21 +449,24 @@ export function mount(element, options = {}) {
     // the bar above: where we are, what is painted
     const A = W.get(ACTIVE);
     const crumbs = W.ancestors(LEVEL).map((o) => `<button class="link" data-inside="${esc(o.id)}">${esc(W.nameOf(o))}</button>`).join(" › ");
-    const choices = [W.get(LEVEL), ...W.rooms(LEVEL).filter((r) => r.origin || !r.shape)].filter(Boolean);
+    const choices = [paintsOwn(W.get(LEVEL)) ? W.get(LEVEL) : null, ...W.rooms(LEVEL).filter((r) => r.origin || !r.shape)].filter(Boolean);
     $(".levelbar").innerHTML = `<span class="crumbs">${crumbs}</span>
-      <label class="active-pick">${esc(t("Drawing"))} <select data-active>${choices.map((r) => `<option value="${esc(r.id)}"${r.id === ACTIVE ? " selected" : ""}>${esc(W.nameOf(r))}${r.id === LEVEL ? ` (${esc(t("its own plan"))})` : r.shape ? "" : ` (${esc(t("not drawn yet"))})`}</option>`).join("")}</select></label>
+      <label class="active-pick">${esc(t("Drawing"))} <select data-active>${paintsOwn(W.get(LEVEL)) ? "" : `<option value="${esc(LEVEL)}"${ACTIVE === LEVEL ? " selected" : ""}>${esc(t("— a new room —"))}</option>`}${choices.map((r) => `<option value="${esc(r.id)}"${r.id === ACTIVE ? " selected" : ""}>${esc(W.nameOf(r))}${r.id === LEVEL ? ` (${esc(t("its own plan"))})` : r.shape ? "" : ` (${esc(t("not drawn yet"))})`}</option>`).join("")}</select></label>
       <button class="btn small" data-add-room="${esc(LEVEL)}">+ ${esc(t("Room here"))}</button>
       <span class="quiet hint">${esc(hintText(A))}</span>`;
     const empty = !items.length;
     const eh = $(".empty-hint");
     eh.hidden = !empty;
-    if (empty) eh.innerHTML = `${esc(t("Nothing drawn in {0} yet.", W.nameOf(W.get(LEVEL))))}<br>${esc(t("Choose Paint and click the grid to draw its plan, or add a room inside it."))}`;
+    if (empty) eh.innerHTML = `${esc(t("Nothing drawn in {0} yet.", W.nameOf(W.get(LEVEL))))}<br>${esc(t(paintsOwn(W.get(LEVEL)) ? "Choose Paint and click the grid to draw its plan, or add a room inside it." : "Choose Paint and drag on the grid to draw a room."))}`;
   }
 
+  /** whether a place's own plan is painted: never the world's first place, unless it has one already */
+  const paintsOwn = (loc) => !!loc && (loc.shape || loc.id !== W.root.id);
   function hintText(A) {
     const name = W.nameOf(A);
+    if (TOOL === "paint" && !paintsOwn(A)) return t("Drag to draw a new room; you name it next.");
+    if (TOOL === "passage") return PSTROKE ? t("Release to make the passage.") : t("Click or drag along a wall between two spaces for a door; in a room for stairs, a ladder, a trapdoor…");
     if (TOOL === "paint") return A && !A.shape && A.id !== LEVEL ? t("Click where {0} goes: its first cell places it.", name) : t("Click or drag to paint the cells of {0}.", name);
-    if (TOOL === "passage") return t("Click near a wall of {0} for a door, or in the middle of a cell for stairs, a ladder, a trapdoor…", name);
     if (TOOL === "thing") return t("Click a cell of {0}.", name);
     return t("Click a room or a thing to edit it.");
   }
@@ -497,11 +517,17 @@ export function mount(element, options = {}) {
     let h = `<div class="row-actions">`;
     if (o.id !== LEVEL && rooms.length) h += `<button class="btn small" data-inside="${esc(o.id)}">${esc(t("Open inside"))}</button>`;
     h += `<button class="btn small" data-add-room="${esc(o.id)}">+ ${esc(t("Room inside"))}</button>`;
+    if (o !== W.root) {
+      h += `<button class="btn small" data-reparent="${esc(o.id)}" title="${esc(t("Put it under another place"))}">${esc(t("Move to…"))}</button>`;
+      h += `<button class="btn small" data-wrap="${esc(o.id)}" title="${esc(t("Make a new place around it, such as the building around a flat"))}">${esc(t("Put inside a new place…"))}</button>`;
+    }
     if (o.origin) {
       h += `<span class="move" title="${esc(t("Move it on its parent's plan"))}">${esc(t("Move"))}
         <button class="btn small" data-move="-1,0" aria-label="${esc(t("left"))}">←</button><button class="btn small" data-move="0,-1" aria-label="${esc(t("up"))}">↑</button><button class="btn small" data-move="0,1" aria-label="${esc(t("down"))}">↓</button><button class="btn small" data-move="1,0" aria-label="${esc(t("right"))}">→</button></span>`;
     }
     h += `</div>`;
+    const same = W.sameName(W.nameOf(o), o.id);
+    if (o.name && same.length) h += `<p class="warn">${esc(t("Another place has this name: {0}.", same.map((x) => W.ancestors(x.id).map((a) => W.nameOf(a)).join(" › ")).join("; ")))}</p>`;
     if (rooms.length) h += `<h3>${esc(t("Rooms"))}</h3><ul class="list">${rooms.map((r) => `<li><button class="link" data-sel="${esc(r.id)}">${esc(W.nameOf(r))}</button></li>`).join("")}</ul>`;
     h += `<h3>${esc(t("In it"))}</h3>${thingList(things)}${addInside(o)}`;
     h += `<h3>${esc(t("Passages"))}</h3>`;
@@ -629,7 +655,10 @@ export function mount(element, options = {}) {
       case "ids": {
         const cands = W.doc.objects.filter((x) => f.of.includes(x.type) && !x.template);
         const chips = (v || []).map((id2) => `<span class="chip">${esc(W.nameOf(W.get(id2)) || id2)}<button type="button" data-id-del="${esc(path)}" data-val="${esc(id2)}" aria-label="${esc(t("Remove"))}">×</button></span>`).join("");
-        return wrap(`<span class="chips">${chips}<select data-id-add="${esc(path)}"><option value="">${esc(t("+ add…"))}</option>${cands.filter((c) => !(v || []).includes(c.id)).map((c) => `<option value="${esc(c.id)}">${esc(W.nameOf(c))}</option>`).join("")}</select></span>`, "wide");
+        const left = cands.filter((c) => !(v || []).includes(c.id));
+        const isKey = path === "key";
+        const none = !cands.length ? `<span class="quiet small">${esc(t(isKey ? "No loot or document yet. A key is loot." : "Nothing to choose yet."))}</span>` : "";
+        return wrap(`<span class="chips">${chips}<select data-id-add="${esc(path)}"><option value="">${esc(t("+ add…"))}</option>${left.map((c) => `<option value="${esc(c.id)}">${esc(W.nameOf(c))}</option>`).join("")}${isKey ? `<option value="__new">${esc(t("+ New key…"))}</option>` : ""}</select>${none}</span>`, "wide");
       }
       case "side":
         return `<fieldset class="side"><legend>${esc(label)}</legend>${SIDE.map((sf) => field(sf, o, `${path}.${sf.key}`)).join("")}</fieldset>`;
@@ -710,7 +739,7 @@ export function mount(element, options = {}) {
       if (dd < bd) { bd = dd; side = d; }
     }
     const middle = Math.hypot(cx - ux, cy - uy) < (GEO.hex ? 0.22 : 0.25);
-    return { x, y, side, middle };
+    return { x, y, side, middle, ux, uy };
   }
   /** what is at a cell of the level: the room (placed rooms before the owner), and what the cell holds */
   function at(x, y) {
@@ -779,6 +808,14 @@ export function mount(element, options = {}) {
       if (here.info.id) return select(here.info.id);
       return select(here.loc.id);
     }
+    if (TOOL === "paint" && !paintsOwn(W.get(ACTIVE))) {
+      // in the world itself: a rectangle that becomes a new room
+      if (BRUSH === "erase" || BRUSH === "solid") return;
+      ev.preventDefault();
+      svg.setPointerCapture(ev.pointerId);
+      STROKE = { newRoom: true, rect: true, done: new Set(), start: [h.x, h.y], changed: false };
+      return;
+    }
     if (TOOL === "paint") {
       ev.preventDefault();
       svg.setPointerCapture(ev.pointerId);
@@ -786,6 +823,17 @@ export function mount(element, options = {}) {
       STROKE = { done: new Set([`${h.x},${h.y}`]), changed: false, start: [h.x, h.y], rect: SHAPE === "rect" || ev.shiftKey };
       if (!STROKE.rect) { STROKE.changed = paintCells([[h.x, h.y]]); renderLevel(); }
       return;
+    }
+    if (TOOL === "passage") {
+      if (!here || here.c === "#") return;
+      // an existing passage or thing: selected, not drawn over
+      if (here.info.id) return select(here.info.id);
+      const kind = h.middle ? "inside" : edgeKind(here.loc, here.lx, here.ly, h.side);
+      if (kind === "solid") return;
+      ev.preventDefault();
+      svg.setPointerCapture(ev.pointerId);
+      PSTROKE = { loc: here.loc, side: kind === "wall" ? h.side : null, start: [here.lx, here.ly], cells: [[here.lx, here.ly]], at: [h.ux, h.uy], level: [h.x, h.y] };
+      return hover(h, ev);
     }
     const A = W.get(ACTIVE);
     const mine = here && here.loc.id === ACTIVE && here.c !== "#";
@@ -802,14 +850,50 @@ export function mount(element, options = {}) {
       }
       return newThing(A, here.lx, here.ly);
     }
-    if (TOOL === "passage") {
-      const outer = W.grid(A);
-      const [nx, ny] = World.step(outer.hex, World.shifted(outer, here.ly), here.lx, here.ly, h.side);
-      const c2 = World.at(outer, nx, ny);
-      const wall = c2 === " " || c2 === "#";
-      return newPassage(A, here.lx, here.ly, h.middle || !wall ? null : h.side, h);
-    }
   });
+
+  /** what is across side `d` of a room's cell: "wall" (another space: a room, outside), "inside" (the same room), "solid" */
+  function edgeKind(R, lx, ly, d) {
+    const g = W.grid(R);
+    const c2 = World.at(g, ...World.step(g.hex, World.shifted(g, ly), lx, ly, d));
+    return c2 === "#" ? "solid" : c2 === " " ? "wall" : "inside";
+  }
+  /** the cells a passage being drawn takes, from its first cell to (x, y) of the level */
+  function passageCells(x, y) {
+    const { loc: R, side, start } = PSTROKE;
+    const end = R.id === LEVEL ? [x, y] : [x - R.origin.x, y - R.origin.y];
+    // a door runs along its wall: one row, or one column
+    if (side && !GEO.hex) { if (side === "up" || side === "down") end[1] = start[1]; else end[0] = start[0]; }
+    const g = W.grid(R);
+    const ok = ([cx, cy]) => {
+      const k = W.cellInfo(R, World.at(g, cx, cy)).kind;
+      if (!["floor", "road", "terrain"].includes(k)) return false;
+      return side ? edgeKind(R, cx, cy, side) === "wall" : true;
+    };
+    const list = rectCells(start, end).filter(ok);
+    return list.length ? list : [start];
+  }
+  function endPassage() {
+    const { loc: A, side, cells } = PSTROKE;
+    PSTROKE = null;
+    if (!side) return newPassage(A, cells, null);
+    // across the wall: the room (or the plan of the place) on the other side
+    const g = W.grid(A);
+    const owners = new Set(cells.map(([cx, cy]) => {
+      const [nx, ny] = World.step(g.hex, World.shifted(g, cy), cx, cy, side);
+      const o = at(A.id === LEVEL ? nx : nx + A.origin.x, A.id === LEVEL ? ny : ny + A.origin.y);
+      return o && o.c !== "#" ? o.loc.id : "";
+    }));
+    const [other] = owners;
+    // two spaces that exist: the passage is made at once, as the last one was
+    if (owners.size === 1 && other && other !== A.id) {
+      let p;
+      edit(() => { p = W.addPassage({ fromId: A.id, cells, side, nature: LAST_NATURE, target: { existing: other } }); });
+      if (p) select(p.id);
+      return;
+    }
+    newPassage(A, cells, side);
+  }
   on(svg, "pointermove", (ev) => {
     if (!W) return;
     const h = hit(ev);
@@ -817,11 +901,33 @@ export function mount(element, options = {}) {
       STROKE.done.add(`${h.x},${h.y}`);
       if (paintCells([[h.x, h.y]])) { STROKE.changed = true; renderLevel(); }
     }
+    if (PSTROKE && ev.buttons & 1) {
+      // a drag along a wall says which wall: across the drag, on the side nearer where it started
+      if (!GEO.hex && (h.x !== PSTROKE.level[0] || h.y !== PSTROKE.level[1])) {
+        const along = Math.abs(h.ux - PSTROKE.at[0]) > Math.abs(h.uy - PSTROKE.at[1]) ? "x" : "y";
+        const [sx, sy] = PSTROKE.level;
+        const pick = along === "y" ? (PSTROKE.at[0] - sx < 0.5 ? ["left", "right"] : ["right", "left"]) : (PSTROKE.at[1] - sy < 0.5 ? ["up", "down"] : ["down", "up"]);
+        const R = PSTROKE.loc;
+        const walls = pick.filter((d) => edgeKind(R, PSTROKE.start[0], PSTROKE.start[1], d) === "wall");
+        if (walls.length) PSTROKE.side = walls[0];
+        else if (PSTROKE.side && (along === "y") === (PSTROKE.side === "up" || PSTROKE.side === "down")) PSTROKE.side = null;
+      }
+      PSTROKE.cells = passageCells(h.x, h.y);
+    }
     STROKE_END = [h.x, h.y];
     hover(h, ev);
   });
   let STROKE_END = null;
   const endStroke = () => {
+    if (PSTROKE) return endPassage();
+    if (STROKE?.newRoom) {
+      const occ = W.occupancy(LEVEL);
+      const list = rectCells(STROKE.start, STROKE_END || STROKE.start).filter(([x, y]) => !occ.get(`${x},${y}`));
+      STROKE = null;
+      renderLevel();
+      if (list.length) newRoomFrom(list);
+      return;
+    }
     if (!STROKE) return;
     if (STROKE.rect && STROKE_END) STROKE.changed = paintCells(rectCells(STROKE.start, STROKE_END));
     const changed = STROKE.changed;
@@ -836,13 +942,24 @@ export function mount(element, options = {}) {
     const hv = svg.querySelector(".hover");
     const here = at(h.x, h.y);
     let d = "";
-    if (TOOL === "passage" && here?.loc.id === ACTIVE) {
-      if (h.middle) d = poly(corners(h.x, h.y));
-      else { const [a, b] = edgePts(h.x, h.y, h.side); d = `M${px(a).join(" ")}L${px(b).join(" ")}`; }
+    let edge = false;
+    if (PSTROKE) {
+      const { loc: R, side, cells } = PSTROKE;
+      const ox = R.id === LEVEL ? 0 : R.origin.x, oy = R.id === LEVEL ? 0 : R.origin.y;
+      edge = !!side;
+      d = cells.map(([cx, cy]) => {
+        if (!side) return poly(corners(cx + ox, cy + oy));
+        const [a, b] = edgePts(cx + ox, cy + oy, side);
+        return `M${px(a).join(" ")}L${px(b).join(" ")}`;
+      }).join("");
+    } else if (TOOL === "passage" && here && here.c !== "#" && !here.info.id) {
+      const kind = h.middle ? "inside" : edgeKind(here.loc, here.lx, here.ly, h.side);
+      if (kind === "wall") { const [a, b] = edgePts(h.x, h.y, h.side); d = `M${px(a).join(" ")}L${px(b).join(" ")}`; edge = true; }
+      else if (kind === "inside") d = poly(corners(h.x, h.y));
     } else if (STROKE?.rect) d = rectCells(STROKE.start, [h.x, h.y]).map(([x, y]) => poly(corners(x, y))).join("");
     else if (TOOL !== "select") d = poly(corners(h.x, h.y));
     hv.setAttribute("d", d);
-    hv.classList.toggle("edge", TOOL === "passage" && !h.middle);
+    hv.classList.toggle("edge", edge);
     if (!here) { tip.hidden = true; return; }
     const o = here.info.id ? W.get(here.info.id) : null;
     tip.textContent = o ? `${W.nameOf(o)} · ${W.nameOf(here.loc)}` : W.nameOf(here.loc);
@@ -879,17 +996,8 @@ export function mount(element, options = {}) {
     });
   }
 
-  function newPassage(A, x, y, side, h) {
+  function newPassage(A, cells, side) {
     const P = W.get(A.parent);
-    // what is across that wall
-    let acrossRoom = null;
-    if (side) {
-      const g = W.grid(A);
-      const [nx, ny] = World.step(g.hex, World.shifted(g, y), x, y, side);
-      const lx = A.id === LEVEL ? nx : nx + (A.origin?.x ?? 0), ly = A.id === LEVEL ? ny : ny + (A.origin?.y ?? 0);
-      const other = at(lx, ly);
-      if (other && other.loc.id !== A.id) acrossRoom = other.loc;
-    }
     const placeParent = P ? W.get(P.parent) || P : A;
     const roomParent = P || A;
     const locs = W.doc.objects.filter((o) => o.type === "location" && !o.template && o.id !== A.id);
@@ -898,8 +1006,7 @@ export function mount(element, options = {}) {
       <label class="f">${esc(t("What it is"))}<select name="nature">${natures.map((n) => `<option value="${n}">${esc(t(n))}</option>`).join("")}</select></label>
       ${side ? "" : `<label class="f">${esc(t("It goes"))}<select name="vertical"><option value="down">${esc(t("down"))}</option><option value="up">${esc(t("up"))}</option></select></label>`}
       <fieldset class="f"><legend>${esc(t("It leads to"))}</legend>
-        ${acrossRoom ? `<label class="radio"><input type="radio" name="to" value="across" checked> ${esc(t("{0}, across this wall", W.nameOf(acrossRoom)))}</label>` : ""}
-        <label class="radio"><input type="radio" name="to" value="sibling"${acrossRoom ? "" : " checked"}> ${esc(t("a new room in {0}", W.nameOf(roomParent)))}</label>
+        <label class="radio"><input type="radio" name="to" value="sibling" checked> ${esc(t("a new room in {0}", W.nameOf(roomParent)))}</label>
         <input name="sibling" placeholder="${esc(t("Name of the room"))}" autocomplete="off">
         <label class="radio"><input type="radio" name="to" value="place"> ${esc(t("a new place in {0}, with its first room", W.nameOf(placeParent)))}</label>
         <span class="pair"><input name="place" placeholder="${esc(t("Name of the place (a building, a floor…)"))}" autocomplete="off"><input name="room" placeholder="${esc(t("Name of its first room"))}" autocomplete="off"></span>
@@ -910,12 +1017,13 @@ export function mount(element, options = {}) {
       <label class="f">${esc(t("Name of the passage (optional)"))}<input name="name" autocomplete="off"></label>`;
     ask(side ? t("New passage in the wall") : t("New passage in the floor or ceiling"), html, (fd) => {
       const to = fd.get("to");
-      const target = to === "across" ? { existing: acrossRoom.id }
-        : to === "existing" ? { existing: fd.get("existing") }
+      const target = to === "existing" ? { existing: fd.get("existing") }
         : to === "place" ? { place: String(fd.get("place")).trim() || t("New place"), room: String(fd.get("room")).trim() || t("Entrance"), kind: fd.get("kind") }
         : { sibling: String(fd.get("sibling")).trim() || t("New room") };
+      if (target.sibling !== undefined && !nameOk(target.sibling)) return;
+      if (target.place !== undefined && (!nameOk(target.place) || !nameOk(target.room))) return;
       let p;
-      edit(() => { p = W.addPassage({ fromId: A.id, x, y, side, vertical: fd.get("vertical"), nature: fd.get("nature"), name: String(fd.get("name") || "").trim(), target }); });
+      edit(() => { p = W.addPassage({ fromId: A.id, cells, side, vertical: fd.get("vertical"), nature: fd.get("nature"), name: String(fd.get("name") || "").trim(), target }); });
       if (p) { SEL = p.id; render(); }
     });
     // typing a name picks its choice
@@ -925,10 +1033,66 @@ export function mount(element, options = {}) {
     }));
   }
 
+  /** a room drawn in the world itself: named, then made of those cells */
+  function newRoomFrom(list) {
+    const P = W.get(LEVEL);
+    ask(t("New room in {0}", W.nameOf(P)), `<label class="f">${esc(t("Name"))}<input name="name" required autocomplete="off"></label>`, (fd) => {
+      const name = String(fd.get("name")).trim();
+      if (!nameOk(name)) return;
+      let r;
+      edit(() => {
+        r = W.addLocation({ name, parent: P.id, kind: W.levelKind(P.id) });
+        ACTIVE = r.id;
+        paintCells(list);
+      });
+      ACTIVE = r.id;
+      select(r.id);
+    });
+  }
+
+  /** a place named like another: the user is warned, and may keep the name */
+  function nameOk(name, exceptId) {
+    const same = W.sameName(name, exceptId);
+    if (!same.length) return true;
+    const where = same.map((o) => W.ancestors(o.id).map((a) => W.nameOf(a)).join(" › ")).join("; ");
+    return confirm(t("There is already a place named “{0}”: {1}. Keep this name anyway?", name, where));
+  }
+
+  /** a key made for a passage: loot in a room the user picks, linked as what opens it */
+  function newKey(p) {
+    const locs = W.doc.objects.filter((l) => l.type === "location" && !l.template);
+    const path = (l) => W.ancestors(l.id).map((a) => W.nameOf(a)).join(" › ");
+    ask(t("New key"), `<label class="f">${esc(t("Name"))}<input name="name" required autocomplete="off" value="${esc(t("Key: {0}", W.nameOf(p)))}"></label>
+      <label class="f">${esc(t("Where it is found"))}<select name="room">${locs.map((l) => `<option value="${esc(l.id)}"${l.id === p.a ? " selected" : ""}>${esc(path(l))}</option>`).join("")}</select></label>`, (fd) => {
+      const name = String(fd.get("name")).trim();
+      edit(() => {
+        const k = W.addThing("loot", fd.get("room"), name);
+        k.items = [{ name }];
+        p.key = [...(p.key || []), k.id];
+      });
+    });
+  }
+
+  function moveTo(id) {
+    const o = W.get(id);
+    const list = W.parentsFor(id);
+    const path = (l) => W.ancestors(l.id).map((a) => W.nameOf(a)).join(" › ");
+    ask(t("Move {0}", W.nameOf(o)), `<label class="f">${esc(t("Into"))}<select name="parent">${list.map((l) => `<option value="${esc(l.id)}">${esc(path(l))}</option>`).join("")}</select></label>
+      <p class="quiet small">${esc(t("What is inside it moves with it. Its passages stay."))}</p>`, (fd) => reparent(id, fd.get("parent")), t("Move"));
+  }
+  function reparent(id, parentId) {
+    let ok = false;
+    edit(() => { ok = W.reparent(id, parentId); });
+    if (!ok) { UNDO.pop(); return; }
+    LEVEL = null;
+    select(id);
+  }
+
   function addRoom(parentId) {
     const P = W.get(parentId);
     ask(t("New room in {0}", W.nameOf(P)), `<label class="f">${esc(t("Name"))}<input name="name" required autocomplete="off"></label>
       ${!P.shape && !W.rooms(P.id).some((r) => r.shape) ? `<label class="f">${esc(t("Grid"))}<select name="kind"><option value="${W.levelKind(P.id)}">${esc(t(W.levelKind(P.id) === "hex" ? "hexes" : "squares"))}</option><option value="${W.levelKind(P.id) === "hex" ? "square" : "hex"}">${esc(t(W.levelKind(P.id) === "hex" ? "squares" : "hexes"))}</option></select></label>` : ""}`, (fd) => {
+      if (!nameOk(String(fd.get("name")).trim())) return;
       let r;
       edit(() => {
         const kind = fd.get("kind") || W.levelKind(P.id);
@@ -1004,7 +1168,7 @@ export function mount(element, options = {}) {
     if (T("[data-preview]")) return preview();
     if (T("[data-preview-close]")) return closePreview();
     if ((b = T("[data-action]"))) return OPT.actions?.[Number(b.dataset.action)]?.onSelect?.();
-    if ((b = T("[data-tool]"))) { TOOL = b.dataset.tool; PENDING = null; return render({ panel: false }); }
+    if ((b = T("[data-tool]"))) return setTool(b.dataset.tool);
     if ((b = T("[data-shape]"))) { SHAPE = b.dataset.shape; return renderToolOpts(); }
     if ((b = T("[data-brush]"))) { BRUSH = b.dataset.brush; return renderToolOpts(); }
     if (T("[data-cancel-pending]")) { PENDING = null; return render({ panel: false }); }
@@ -1017,6 +1181,17 @@ export function mount(element, options = {}) {
       let ok = true;
       edit(() => { ok = W.move(SEL, dx, dy); });
       if (!ok) { UNDO.pop(); alert(t("Another room is in the way.")); }
+      return;
+    }
+    if ((b = T("[data-reparent]"))) return moveTo(b.dataset.reparent);
+    if ((b = T("[data-wrap]"))) {
+      const id = b.dataset.wrap;
+      ask(t("A new place around {0}", W.nameOf(W.get(id))), `<label class="f">${esc(t("Name"))}<input name="name" required autocomplete="off" placeholder="${esc(t("a building, a floor, a district…"))}"></label>`, (fd) => {
+        const name = String(fd.get("name")).trim();
+        if (!nameOk(name)) return;
+        edit(() => W.wrap(id, name));
+        select(id);
+      });
       return;
     }
     if ((b = T("[data-add-thing]"))) {
@@ -1086,6 +1261,7 @@ export function mount(element, options = {}) {
     if (el.matches("[data-id-add]")) {
       const o = formObj(el);
       const path = el.dataset.idAdd;
+      if (el.value === "__new") { el.value = ""; return newKey(o); }
       if (el.value) edit(() => setPath(o, path, [...(getPath(o, path) || []), el.value]));
       return;
     }
@@ -1096,7 +1272,8 @@ export function mount(element, options = {}) {
     try { v = coerce(el); el.classList.remove("bad"); } catch (err) { el.classList.add("bad"); el.title = err.message; return; }
     const path = el.dataset.path;
     // the panel is drawn again only when what it shows around the fields depends on it
-    const structural = /(^|\.)direction$|^nature$|^flow$/.test(path);
+    const structural = /(^|\.)direction$|^nature$|^flow$/.test(path) || (path === "name" && o.type === "location");
+    if (path === "nature" && o.type === "passage" && v && !FLOOR_NATURES.has(v)) LAST_NATURE = v;
     edit(() => {
       setPath(o, path, v);
       // a grid is a whole: size and unit together, or neither
@@ -1104,6 +1281,36 @@ export function mount(element, options = {}) {
       if (whole) { const g = getPath(o, whole); if (g && (g.size === undefined || !g.unit)) { if (g.size === undefined && !g.unit) setPath(o, whole, undefined); } }
     }, { panel: structural });
   });
+  // the tree: a place dropped on another goes inside it
+  let DRAGGED = null;
+  const dropOn = (ev) => {
+    const n = ev.target.closest?.(".tree .node[data-sel]");
+    return n && DRAGGED && W.parentsFor(DRAGGED).some((l) => l.id === n.dataset.sel) ? n : null;
+  };
+  on(ROOT, "dragstart", (ev) => {
+    const n = ev.target.closest?.("[data-drag]");
+    if (!n) return;
+    DRAGGED = n.dataset.drag;
+    ev.dataTransfer.effectAllowed = "move";
+    ev.dataTransfer.setData("text/plain", W.nameOf(W.get(DRAGGED)));
+  });
+  on(ROOT, "dragover", (ev) => {
+    const n = dropOn(ev);
+    ROOT.querySelectorAll(".tree .drop").forEach((e) => e !== n && e.classList.remove("drop"));
+    if (!n) return;
+    ev.preventDefault();
+    n.classList.add("drop");
+  });
+  on(ROOT, "drop", (ev) => {
+    const n = dropOn(ev);
+    ROOT.querySelectorAll(".tree .drop").forEach((e) => e.classList.remove("drop"));
+    if (!n) return;
+    ev.preventDefault();
+    const id = DRAGGED;
+    DRAGGED = null;
+    reparent(id, n.dataset.sel);
+  });
+  on(ROOT, "dragend", () => { DRAGGED = null; ROOT.querySelectorAll(".tree .drop").forEach((e) => e.classList.remove("drop")); });
   on(ROOT, "input", (ev) => { if (ev.target.matches("textarea")) grow(ev.target); });
   on(document, "keydown", (ev) => {
     if (!W || !$(".preview").hidden || dlg.open) return;
@@ -1113,9 +1320,8 @@ export function mount(element, options = {}) {
     if (mod_ && !typing && (ev.key === "z" || ev.key === "Z")) { ev.preventDefault(); return ev.shiftKey ? redo() : undo(); }
     if (mod_ && !typing && ev.key === "y") { ev.preventDefault(); return redo(); }
     if (typing || mod_ || ev.altKey) return;
-    const tool = { s: "select", b: "paint", p: "passage", t: "thing" }[ev.key.toLowerCase()];
-    if (tool) { TOOL = tool; PENDING = null; render({ panel: false }); }
-    else if (ev.key === "Escape" && PENDING) { PENDING = null; render({ panel: false }); }
+    const tool = ev.key === "Escape" ? "select" : { p: "paint", d: "passage", t: "thing" }[ev.key.toLowerCase()];
+    if (tool) setTool(tool);
   });
   on(window, "beforeunload", (ev) => { if (DIRTY && !STORE && !OPT.onChange) { ev.preventDefault(); ev.returnValue = ""; } });
 

@@ -106,3 +106,72 @@ test("hex: a door to a new sibling room across a hex side", () => {
   assert.deepEqual(ford.origin, { x: 4, y: 4 }, "down-right of a shifted row");
   assert.ok(w.derives(p, "a") && w.derives(p, "b"));
 });
+
+test("a door along a whole wall, between two rooms that exist", () => {
+  const w = new World(blankWorld({ title: "Flat" }));
+  const a = w.addLocation({ name: "Lobby", parent: w.root.id, kind: "square" });
+  w.placeAt(a.id, 0, 0);
+  w.paint(a.id, [0, 1, 2].flatMap((y) => [0, 1].map((x) => ({ x, y, c: "." }))));
+  const b = w.addLocation({ name: "Salon", parent: w.root.id, kind: "square" });
+  w.placeAt(b.id, 2, 0);
+  w.paint(b.id, [0, 1, 2].map((y) => ({ x: 0, y, c: "." })));
+  const p = w.addPassage({ fromId: a.id, cells: [[1, 0], [1, 1], [1, 2]], side: "right", nature: "opening", target: { existing: b.id } });
+  const ga = S.glyphFor(a.legend, p.id), gb = S.glyphFor(b.legend, p.id);
+  assert.equal(a.shape, `.${ga}\n.${ga}\n.${ga}`);
+  assert.equal(b.shape, `${gb}\n${gb}\n${gb}`);
+  assert.ok(w.derives(p, "a") && w.derives(p, "b"));
+});
+
+test("a door in a corner keeps the wall it was put on", () => {
+  const w = new World(blankWorld({ title: "Flat" }));
+  const a = w.addLocation({ name: "Lobby", parent: w.root.id, kind: "square" });
+  w.placeAt(a.id, 0, 0);
+  w.paint(a.id, [{ x: 1, y: 0, c: "." }, { x: 0, y: 1, c: "." }, { x: 1, y: 1, c: "." }]);
+  const p = w.addPassage({ fromId: a.id, x: 0, y: 0, side: "up", nature: "door", target: { sibling: "Hall" } });
+  // the new room above it says which wall; with no room across, the written direction does
+  assert.ok(w.derives(p, "a"));
+  const q = w.addPassage({ fromId: a.id, x: 1, y: 1, side: "right", nature: "door", target: { place: "Garden", room: "Lawn", kind: "hex" } });
+  assert.equal(q.side_a.direction, "e");
+});
+
+test("stairs to a floor that exists: the room at the same spot, both ends drawn", () => {
+  const w = new World(blankWorld({ title: "House" }));
+  const f1 = w.addLocation({ name: "First floor", parent: w.root.id, kind: "square" });
+  const f2 = w.addLocation({ name: "Second floor", parent: w.root.id, kind: "square" });
+  const hall = w.addLocation({ name: "Hall", parent: f1.id, kind: "square" });
+  w.placeAt(hall.id, 0, 0);
+  w.paint(hall.id, [0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => ({ x, y, c: "." }))));
+  const landing = w.addLocation({ name: "Landing", parent: f2.id, kind: "square" });
+  w.placeAt(landing.id, 0, 0);
+  w.paint(landing.id, [0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => ({ x, y, c: "." }))));
+  const p = w.addPassage({ fromId: landing.id, cells: [[1, 1], [1, 2]], vertical: "down", nature: "stairs", target: { existing: f1.id } });
+  assert.equal(p.b, hall.id, "the room of the floor below");
+  assert.deepEqual(S.cells(S.parse(hall.shape), S.glyphFor(hall.legend, p.id)), [[1, 1], [1, 2]]);
+  assert.equal(p.side_a.direction, "down");
+  assert.equal(p.side_b.direction, "up");
+});
+
+test("moving places: a building put around the flat", () => {
+  const w = new World(blankWorld({ title: "Test" }));
+  const flat = w.addLocation({ name: "Flat", parent: w.root.id, kind: "square" });
+  const building = w.addLocation({ name: "Building", parent: flat.id, kind: "square" });
+  assert.equal(w.reparent(flat.id, building.id), false, "not inside itself");
+  assert.ok(w.reparent(building.id, w.root.id));
+  assert.ok(w.reparent(flat.id, building.id));
+  assert.equal(flat.parent, building.id);
+  assert.equal(building.parent, w.root.id);
+  const floor = w.wrap(flat.id, "Third floor");
+  assert.equal(flat.parent, floor.id);
+  assert.equal(floor.parent, building.id);
+  assert.deepEqual(w.sameName("flat", "x").map((o) => o.id), [flat.id]);
+});
+
+test("stairs against a wall still go down", () => {
+  const w = new World(blankWorld({ title: "House" }));
+  const r = w.addLocation({ name: "Landing", parent: w.root.id, kind: "square" });
+  w.placeAt(r.id, 0, 0);
+  w.paint(r.id, [{ x: 1, y: 0, c: "." }]);
+  const p = w.addPassage({ fromId: r.id, x: 1, y: 0, vertical: "down", nature: "stairs", target: { place: "Cellar", room: "Stair foot" } });
+  assert.equal(p.side_a.direction, "down");
+  assert.equal(p.side_b.direction, "up");
+});

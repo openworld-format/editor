@@ -107,6 +107,8 @@
   .tree ul ul .node { padding-left: 6px; }
   .tree .node small { color: var(--quiet); font-size: 11px; }
   .tree .node:hover { background: var(--bg); }
+  .tree .node.drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
+  .tree .node[draggable="true"] { cursor: grab; }
   .tree .node.level { font-weight: 600; }
   .tree .node.active { color: var(--accent); }
   .tree .node.sel { background: var(--accent-soft); }
