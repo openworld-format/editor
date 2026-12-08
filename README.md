@@ -71,7 +71,7 @@ npm run demo       # builds, then serves the demo at http://localhost:8644/demo/
 
 The demo keeps its world in the browser; `?example` opens Brackenford, the format's example world (CC BY 4.0, see `demo/README.md`), and `?fr` shows the editor in French.
 
-To release a version: set it in `package.json`, add its section to `CHANGELOG.md`, commit, then push a tag `vX.Y.Z`. The [release workflow](.github/workflows/release.yml) builds the package, stages it on npm (with provenance) and creates the GitHub release with the `dist/` files attached. The npm version goes live once a maintainer approves it with 2FA, on npmjs.com or with `npm stage approve`.
+To release a version: set it in `package.json`, add its section to `CHANGELOG.md`, commit, then push a tag `vX.Y.Z`. The [release workflow](.github/workflows/release.yml) builds the package, publishes it on npm (with provenance) and creates the GitHub release with the `dist/` files attached.
 
 ## Licence
 

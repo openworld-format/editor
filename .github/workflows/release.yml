@@ -1,8 +1,7 @@
 # Releases a version: push a tag "vX.Y.Z" matching package.json, and this workflow
 #   1. builds dist/,
-#   2. stages the package on npm (trusted publishing: no token, provenance attached), unless that
-#      version is already there. A staged version goes live once a maintainer approves it with
-#      2FA: npmjs.com, or `npm stage list openworld-editor` then `npm stage approve <stage-id>`,
+#   2. publishes the package on npm (trusted publishing: no token, provenance attached), unless
+#      that version is already there,
 #   3. creates the GitHub release, with its notes from CHANGELOG.md and the dist/ files attached.
 #
 # npm side, once: npmjs.com → openworld-editor → Settings → Trusted Publisher → GitHub Actions,
@@ -28,7 +27,7 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
-      # staged publishing (`npm stage`) needs a recent npm, newer than the one Node ships with
+      # trusted publishing needs a recent npm, newer than the one Node ships with
       - name: Latest npm
         run: npm install -g npm@latest && npm --version
 
@@ -47,12 +46,12 @@ jobs:
           npm run build
           npm test
 
-      - name: Stage on npm
+      - name: Publish on npm
         run: |
           if [ "$(npm view "openworld-editor@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
             echo "openworld-editor@$VERSION is already on npm: not publishing it again."
           else
-            npm stage publish --access public
+            npm publish --access public
           fi
 
       - name: Create the GitHub release
