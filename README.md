@@ -1,0 +1,78 @@
+# OpenWorld Editor
+
+Editor for [OpenWorld Format](https://openworld.observer) (`.owf`) tabletop RPG worlds: draw square or hex floor plans, place doors, creatures, loot and traps, and link rooms and places together. Embeddable in any page.
+
+It writes worlds that the [OpenWorld Viewer](https://github.com/gavrilo-bozovic/openworld-viewer) shows, and opens any `.owf` file to change it.
+
+- **Plans**: paint the cells of a room (floor, road, difficult terrain, water, solid), by rectangle or cell by cell, on squares or hexes. Rooms sit on their parent's grid; the editor keeps their positions right as plans grow.
+- **Passages**: click a wall for a door, or a cell for stairs or a trapdoor, and say where it leads: the room across the wall, a new room, a new place (a building, a floor) with its first room, or a place that exists.
+- **Things**: creatures, loot, traps, NPCs, features, documents, events, encounter tables and services, with all their attributes.
+- **The tree of places**: Barovia contains Vallaki, Vallaki contains the Blue Water Inn…
+- **Nothing is lost**: what the editor does not show (quests, scenes, clues, game-system data) is kept as it was, and a saved file differs from the one opened only where it was edited.
+
+Quests, scenes and clues are not edited here yet.
+
+## Include it
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/openworld-editor@0.1/dist/openworld-editor.min.css">
+<script src="https://cdn.jsdelivr.net/npm/openworld-editor@0.1/dist/openworld-editor.min.js"></script>
+```
+
+or `npm install openworld-editor`, then
+
+```js
+import { mount } from "openworld-editor";
+import "openworld-editor/css";
+```
+
+## Use it
+
+```html
+<div id="editor" style="height: 100vh"></div>
+<script>
+  OpenWorldEditor.mount("#editor");
+</script>
+```
+
+The editor fills the element it is mounted in, so give that element a height. Without a `world`, it reopens the one kept in this browser, or starts a new one.
+
+### Options
+
+| Option | |
+|---|---|
+| `world` | The world to edit: an `.owf` object, or its JSON text. |
+| `fileName` | The name it is downloaded as (default: from its title). |
+| `onChange(world)` | Called with a copy of the world after each change. When given, the page keeps the world and the editor stores nothing. |
+| `storageKey` | Without `onChange`, the world is kept in `localStorage` under this key (default `openworld-editor:world`). `false` keeps nothing. |
+| `preview` | The OpenWorld Viewer (`window.OpenWorldViewer`, or the module): adds a Preview button that shows the world in it. Include the viewer's script and stylesheet yourself. |
+| `home` | `{ href, label, title }`: a link before the world's title, back to your site. |
+| `actions` | `[{ label, onSelect }]`: more buttons in the top bar. |
+| `locale` | `"en"` (default), `"fr"`, or an object `{ "English text": "translation" }`. |
+| `setTitle` | `false` leaves `document.title` alone. |
+
+`mount` returns `{ getWorld(), getText(), setWorld(world, fileName), destroy() }`. One editor per page.
+
+### Keys
+
+`S` select, `B` paint, `P` passage, `T` thing, `Ctrl`/`⌘`+`Z` undo, `Ctrl`/`⌘`+`Shift`+`Z` redo. Shift while painting draws a rectangle.
+
+### The model alone
+
+`import { World, readWorld } from "openworld-editor/model"` gives the editing operations without the interface (painting cells, adding passages and things, deleting, upgrading old versions), for scripts and other tools.
+
+## Develop
+
+```sh
+npm install        # also builds dist/
+npm test           # the model's tests
+npm run demo       # builds, then serves the demo at http://localhost:8644/demo/
+```
+
+The demo keeps its world in the browser; `?example` opens Brackenford, the format's example world (CC BY 4.0, see `demo/README.md`), and `?fr` shows the editor in French.
+
+To release a version: set it in `package.json`, add its section to `CHANGELOG.md`, commit, then push a tag `vX.Y.Z`. The [release workflow](.github/workflows/release.yml) builds the package, stages it on npm (with provenance) and creates the GitHub release with the `dist/` files attached. The npm version goes live once a maintainer approves it with 2FA, on npmjs.com or with `npm stage approve`.
+
+## Licence
+
+[MIT](LICENSE)

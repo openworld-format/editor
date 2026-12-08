@@ -1,0 +1,1155 @@
+// OpenWorld Editor: draws and edits an OpenWorld Format world in the element it is mounted in.
+import { World, readWorld, blankWorld, THINGS, NATURES, FLOOR_NATURES, FORMAT_VERSION, DMShape as S } from "./model.js";
+import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck } from "./fields.js";
+import { LOCALES } from "./locales.js";
+
+const R3 = Math.sqrt(3);
+const ROW_H = R3 / 2;
+const HR = 1 / R3;
+const mod = (n, m) => ((n % m) + m) % m;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const SQ_EDGE = { up: [0, 1], right: [1, 2], down: [2, 3], left: [3, 0] };
+const HEX_EDGE = { "up-right": [0, 1], right: [1, 2], "down-right": [2, 3], "down-left": [3, 4], left: [4, 5], "up-left": [5, 0] };
+const BRUSHES = [
+  ["floor", "Floor"], ["road", "Road"], ["difficult", "Difficult"], ["shallow-water", "Shallow water"],
+  ["deep-water", "Deep water"], ["solid", "Solid"], ["erase", "Erase"],
+];
+const BRUSH_TITLE = { difficult: "Difficult terrain: rubble, undergrowth, mud…", solid: "Solid: a pillar, a block of rock, not part of the room", erase: "Erase: the cell is no longer part of the room" };
+const BRUSH_CHAR = { floor: ".", road: "_", solid: "#", erase: " " };
+// what may sit inside what (SPEC §6.3), for "add inside"
+const INSIDE = {
+  location: THINGS, passage: ["mob", "trap", "fixture", "event", "npc", "loot", "document"],
+  npc: ["loot", "document", "mob", "trap", "fixture", "event", "service"], fixture: THINGS.filter((t) => t !== "npc"),
+  loot: THINGS.filter((t) => t !== "npc"), event: THINGS.filter((t) => t !== "npc"), mob: ["loot", "document"],
+};
+const older = (a, b) => {
+  const [x, y] = String(a).split(".").map(Number), [u, v] = String(b).split(".").map(Number);
+  return x < u || (x === u && y < v);
+};
+
+let CURRENT = null; // the editor on the page
+
+/**
+ * Shows the editor in `element`.
+ * @param {Element|string} element  the element to draw into (or a CSS selector); give it a height
+ * @param {object} options
+ *   world       the world to edit: an .owf object or its JSON text. Without it, the world kept in
+ *               this browser is reopened, else a new world is started.
+ *   fileName    the name to download it as (default: from the world's title)
+ *   onChange    (world) => {}: called with a copy of the world after each change. When given, the
+ *               page keeps the world and the editor stores nothing.
+ *   storageKey  without onChange, the localStorage key the world is kept under
+ *               (default "openworld-editor:world"); false: keep nothing
+ *   preview     the OpenWorld Viewer (window.OpenWorldViewer, or the module): adds a Preview button
+ *   home        { href, label, title }: a link before the world's title, back to the host's page
+ *   actions     [{ label, onSelect }]: more buttons in the top bar
+ *   locale      "en" (default), "fr", or { "English text": "translation" }
+ *   setTitle    false: leave document.title alone
+ * @returns {{ getWorld, getText, setWorld, destroy }}
+ */
+export function mount(element, options = {}) {
+  const ROOT = typeof element === "string" ? document.querySelector(element) : element;
+  if (!ROOT) throw new Error("OpenWorldEditor.mount: no element to draw into.");
+  if (CURRENT) CURRENT.destroy();
+  const OPT = options;
+  const DICT = OPT.locale && typeof OPT.locale === "object" ? OPT.locale : LOCALES[OPT.locale] || {};
+  const t = (s, ...a) => String(DICT[s] ?? s).replace(/\{(\d)\}/g, (_, i) => a[i] ?? "");
+  const CLEANUP = [];
+  const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); CLEANUP.push(() => target.removeEventListener(type, fn, opts)); };
+  const STORE = OPT.onChange || OPT.storageKey === false ? null : OPT.storageKey || "openworld-editor:world";
+
+  ROOT.classList.add("owe");
+  ROOT.innerHTML = template();
+  const $ = (sel) => ROOT.querySelector(sel);
+  const svg = $(".plan");
+  const canvas = $(".canvas");
+  const tip = $(".tip");
+  const dlg = $(".dlg");
+
+  // ---------- state ----------
+  let W = null; // the World
+  let FMT = { indent: 2, newline: true };
+  let FILE = null; // the file name, when it came from a file
+  let DIRTY = false; // changed since opened or downloaded
+  let SEL = null; // the selected object's id, or "world"
+  let LEVEL = null; // the location whose inside is drawn: its own plan and its placed rooms
+  let ACTIVE = null; // the location painted on
+  let TOOL = "select";
+  let BRUSH = "floor";
+  let SHAPE = "rect"; // paint a rectangle, or cell by cell
+  let THING = "mob";
+  let PENDING = null; // an object waiting to be put on the plan
+  let U = 30; // pixels per cell
+  let VIEW = { minX: 0, minY: 0 };
+  let GEO = { hex: false, phase: 0 };
+  let STROKE = null;
+  let PV = null; // the preview viewer
+  const UNDO = [], REDO = [];
+
+  function template() {
+    const home = OPT.home?.href ? `<a class="home-link" href="${esc(OPT.home.href)}" title="${esc(OPT.home.title || "")}">${esc(OPT.home.label || "Home")}</a>` : "";
+    const actions = (OPT.actions || []).map((a, i) => `<button class="btn" data-action="${i}">${esc(a.label)}</button>`).join("");
+    return `<header class="topbar">
+      <h1>${home}<button class="world-title" data-sel="world" title="${esc(t("The world: title, game system, cell size"))}"></button></h1>
+      <div class="top-actions">
+        <button class="btn" data-new>${esc(t("New"))}</button>
+        <label class="btn">${esc(t("Open"))}<input data-open type="file" accept=".owf,.json,application/json" hidden></label>
+        <button class="btn" data-download title="${esc(t("Save the world as an .owf file"))}">${esc(t("Download .owf"))}</button>
+        <span class="sep"></span>
+        <button class="btn" data-undo title="${esc(t("Undo"))} (Ctrl+Z)" aria-label="${esc(t("Undo"))}">↶</button>
+        <button class="btn" data-redo title="${esc(t("Redo"))} (Ctrl+Shift+Z)" aria-label="${esc(t("Redo"))}">↷</button>
+        ${OPT.preview ? `<button class="btn primary" data-preview title="${esc(t("See it in the viewer"))}">${esc(t("Preview"))}</button>` : ""}
+        ${actions}
+      </div>
+    </header>
+    <div class="body">
+      <aside class="tree-pane" aria-label="${esc(t("Places"))}">
+        <div class="pane-head">${esc(t("Places"))}</div>
+        <nav class="tree"></nav>
+      </aside>
+      <section class="work">
+        <div class="toolbar">
+          <div class="tools" role="toolbar">
+            <button data-tool="select" title="${esc(t("Select (S)"))}">${esc(t("Select"))}</button>
+            <button data-tool="paint" title="${esc(t("Paint cells (B)"))}">${esc(t("Paint"))}</button>
+            <button data-tool="passage" title="${esc(t("Doors, stairs and other passages (P)"))}">${esc(t("Passage"))}</button>
+            <button data-tool="thing" title="${esc(t("Creatures, loot, traps… (T)"))}">${esc(t("Thing"))}</button>
+          </div>
+          <div class="tool-opts"></div>
+          <div class="zoom">
+            <button class="btn" data-zoom="-1" aria-label="${esc(t("Zoom out"))}">−</button>
+            <button class="btn" data-zoom="1" aria-label="${esc(t("Zoom in"))}">+</button>
+          </div>
+        </div>
+        <div class="levelbar"></div>
+        <div class="stage"><div class="canvas"><svg class="plan" xmlns="http://www.w3.org/2000/svg"></svg><div class="tip" hidden></div></div><div class="empty-hint" hidden></div></div>
+      </section>
+      <aside class="panel" aria-live="polite"></aside>
+    </div>
+    <dialog class="dlg"></dialog>
+    <div class="preview" hidden>
+      <div class="preview-bar"><strong>${esc(t("Preview"))}</strong><span class="quiet">${esc(t("as the viewer shows it; changes made here are not kept"))}</span><button class="btn" data-preview-close>${esc(t("Back to the editor"))}</button></div>
+      <div class="preview-body"></div>
+    </div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <pattern id="owe-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" class="hatch-bg"/><path d="M0 0V6" class="hatch-line"/></pattern>
+    </defs></svg>`;
+  }
+
+  // ---------- loading and saving ----------
+
+  function load(world, name, kinds) {
+    let doc, fmt = { indent: 2, newline: true };
+    if (typeof world === "string") { const r = readWorld(world); doc = r.doc; fmt = { indent: r.indent, newline: r.newline }; }
+    else {
+      doc = structuredClone(world);
+      if (!doc || doc.format !== "openworld" || !Array.isArray(doc.objects)) throw new Error(t("This file is not a valid OpenWorld Format file."));
+    }
+    const w = new World(doc, { kinds });
+    if (!w.root) throw new Error(t("No root location (a location without a parent)."));
+    const notes = w.upgrade();
+    if (older(FORMAT_VERSION, doc.version)) notes.push(["This world follows version {0} of the format, newer than this editor ({1}). What the editor does not know is kept as it is.", doc.version, FORMAT_VERSION]);
+    W = w; FMT = fmt; FILE = name || null; DIRTY = false;
+    UNDO.length = REDO.length = 0;
+    PENDING = null;
+    select(W.root.id);
+    if (notes.length) message(t("Opened"), notes.map((n) => t(n[0], ...n.slice(1))));
+    if (notes.length) save();
+  }
+
+  const text = () => JSON.stringify(W.doc, null, FMT.indent) + (FMT.newline ? "\n" : "");
+  let saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      if (OPT.onChange) OPT.onChange(structuredClone(W.doc));
+      if (STORE) {
+        try { localStorage.setItem(STORE, JSON.stringify({ text: text(), name: FILE, kinds: [...W.kinds] })); }
+        catch (err) { console.warn("openworld-editor: the world could not be kept in this browser", err); }
+      }
+    }, 250);
+  }
+  CLEANUP.push(() => clearTimeout(saveTimer));
+
+  function download() {
+    const name = FILE || `${(W.info.title || "world").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "world"}.owf`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text()], { type: "application/json" }));
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    DIRTY = false;
+  }
+
+  // ---------- changes and undo ----------
+
+  const snapshot = () => JSON.stringify({ doc: W.doc, kinds: [...W.kinds] });
+  function begin() {
+    UNDO.push(snapshot());
+    if (UNDO.length > 300) UNDO.shift();
+    REDO.length = 0;
+  }
+  function done({ panel = true } = {}) {
+    W.reindex();
+    DIRTY = true;
+    if (SEL && SEL !== "world" && !W.get(SEL)) select(W.root.id, false);
+    if (ACTIVE && !W.get(ACTIVE)) ACTIVE = LEVEL && W.get(LEVEL) ? LEVEL : W.root.id;
+    if (!W.get(LEVEL)) LEVEL = levelOf(W.get(ACTIVE));
+    render({ panel });
+    save();
+  }
+  function edit(fn, opts) {
+    begin();
+    try { fn(); } catch (err) { console.error(err); restore(UNDO.pop()); alert(err.message); }
+    done(opts);
+  }
+  function restore(s) {
+    if (!s) return;
+    const o = JSON.parse(s);
+    const retired = W.retired;
+    W = new World(o.doc, { kinds: o.kinds });
+    W.retired = retired;
+  }
+  function undo() {
+    if (!UNDO.length) return;
+    REDO.push(snapshot());
+    restore(UNDO.pop());
+    done();
+  }
+  function redo() {
+    if (!REDO.length) return;
+    UNDO.push(snapshot());
+    restore(REDO.pop());
+    done();
+  }
+
+  // ---------- selection and levels ----------
+
+  /** the location whose inside shows `loc`: its parent if it is placed there, else itself */
+  function levelOf(loc) {
+    if (!loc) return W.root.id;
+    if (loc.origin && W.get(loc.parent)) return loc.parent;
+    if (W.rooms(loc.id).length || loc.shape || !loc.parent) return loc.id;
+    return loc.parent;
+  }
+  const drawnHere = (loc) => loc && (loc.id === LEVEL || (loc.parent === LEVEL && (loc.origin || !loc.shape)));
+
+  function select(id, draw = true) {
+    SEL = id;
+    PENDING = null;
+    const o = id === "world" ? null : W.get(id);
+    let loc = !o ? null : o.type === "location" ? o : o.type === "passage" ? W.get(o.a) : W.placeOf(id);
+    if (o?.type === "passage" && !drawnHere(loc) && drawnHere(W.get(o.b))) loc = W.get(o.b);
+    if (loc) {
+      if (!drawnHere(loc)) LEVEL = levelOf(loc);
+      ACTIVE = loc.id;
+    }
+    if (!LEVEL || !W.get(LEVEL)) LEVEL = levelOf(W.root);
+    if (!ACTIVE || !W.get(ACTIVE)) ACTIVE = LEVEL;
+    if (draw) render();
+  }
+  function openInside(id) {
+    LEVEL = id;
+    ACTIVE = id;
+    SEL = id;
+    render();
+  }
+
+  // ---------- rendering ----------
+
+  function render({ panel = true } = {}) {
+    const title = W.info.title || t("Untitled world");
+    $(".world-title").textContent = title;
+    $(".world-title").classList.toggle("sel", SEL === "world");
+    if (OPT.setTitle !== false) document.title = `${title} — ${t("OpenWorld Editor")}`;
+    $("[data-undo]").disabled = !UNDO.length;
+    $("[data-redo]").disabled = !REDO.length;
+    ROOT.querySelectorAll("[data-tool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tool === TOOL)));
+    ROOT.dataset.current = TOOL;
+    renderToolOpts();
+    renderTree();
+    renderLevel();
+    if (panel) renderPanel();
+    else updatePanelHead();
+  }
+
+  function renderToolOpts() {
+    const box = $(".tool-opts");
+    if (TOOL === "paint") {
+      box.innerHTML = `<span class="seg"><button data-shape="rect" aria-pressed="${SHAPE === "rect"}" title="${esc(t("Drag to paint a rectangle"))}">▭ ${esc(t("Rectangle"))}</button><button data-shape="cell" aria-pressed="${SHAPE === "cell"}" title="${esc(t("Drag to paint cell by cell"))}">✎ ${esc(t("Cells"))}</button></span>` + BRUSHES.map(([k, label]) => `<button class="brush b-${k}" data-brush="${k}" aria-pressed="${BRUSH === k}" title="${esc(t(BRUSH_TITLE[k] || label))}"><span class="sw"></span>${esc(t(label))}</button>`).join("");
+    } else if (TOOL === "thing") {
+      box.innerHTML = PENDING
+        ? `<span class="quiet">${esc(t("Click a cell to put “{0}” there.", W.nameOf(W.get(PENDING))))}</span> <button class="btn" data-cancel-pending>${esc(t("Cancel"))}</button>`
+        : `<label>${esc(t("Add"))} <select data-thing>${THINGS.map((k) => `<option value="${k}"${k === THING ? " selected" : ""}>${esc(t(TYPE_LABEL[k]))}</option>`).join("")}</select></label>`;
+    } else box.innerHTML = "";
+  }
+
+  function renderTree() {
+    const node = (loc, depth) => {
+      if (depth > 40) return "";
+      const kids = W.rooms(loc.id);
+      const cls = [loc.id === SEL ? "sel" : "", loc.id === ACTIVE ? "active" : "", loc.id === LEVEL ? "level" : ""].join(" ");
+      return `<li><button class="node ${cls}" data-sel="${esc(loc.id)}">${esc(W.nameOf(loc))}${loc.shape ? "" : `<small>${esc(t("no plan"))}</small>`}</button>${kids.length ? `<ul>${kids.map((k) => node(k, depth + 1)).join("")}</ul>` : ""}</li>`;
+    };
+    const orphans = W.doc.objects.filter((o) => o.type === "location" && !o.template && o.parent && !W.get(o.parent));
+    $(".tree").innerHTML = `<ul>${node(W.root, 0)}</ul>` + (orphans.length ? `<div class="pane-head">${esc(t("Outside the world"))}</div><ul>${orphans.map((o) => node(o, 0)).join("")}</ul>` : "");
+  }
+
+  // the level drawn: the owner's own plan at (0, 0) and its placed rooms, in the owner's frame
+  function levelItems() {
+    const O = W.get(LEVEL);
+    const items = [];
+    if (O?.shape) items.push({ loc: O, ox: 0, oy: 0, g: W.grid(O), owner: true });
+    for (const r of W.rooms(LEVEL)) if (r.shape && r.origin) items.push({ loc: r, ox: r.origin.x, oy: r.origin.y, g: W.grid(r) });
+    return items;
+  }
+  const shifted = (y) => GEO.hex && mod(y + GEO.phase, 2) === 1;
+  function centre(x, y) { return GEO.hex ? [x + 0.5 + (shifted(y) ? 0.5 : 0), y * ROW_H + HR] : [x + 0.5, y + 0.5]; }
+  function corners(x, y) {
+    if (!GEO.hex) return [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
+    const [cx, cy] = centre(x, y);
+    return [[cx, cy - HR], [cx + 0.5, cy - HR / 2], [cx + 0.5, cy + HR / 2], [cx, cy + HR], [cx - 0.5, cy + HR / 2], [cx - 0.5, cy - HR / 2]];
+  }
+  const DIRS = () => (GEO.hex ? S.HEX : S.GRID);
+  const px = ([x, y]) => [((x - VIEW.minX) * U).toFixed(1), ((y - VIEW.minY * (GEO.hex ? ROW_H : 1)) * U).toFixed(1)];
+  const poly = (pts) => "M" + pts.map((p) => px(p).join(" ")).join("L") + "Z";
+  function edgePts(x, y, d) { const c = corners(x, y); const [i, j] = (GEO.hex ? HEX_EDGE : SQ_EDGE)[d]; return [c[i], c[j]]; }
+
+  // whether side d of a passage's cells is where the passage is (the rest of their outline is wall)
+  let DOORS = new Map();
+  function doorSide(loc, pid, d) {
+    const key = `${loc.id} ${pid}`;
+    if (!DOORS.has(key)) {
+      const p = W.get(pid);
+      const O = W.get(p?.a === loc.id ? p.b : p?.a);
+      const sh = S.parse(loc.shape);
+      const og = O?.shape && S.glyphFor(O.legend, pid);
+      const across = loc.origin && O?.origin && O.parent === loc.parent && og ? S.acrossFn(sh, loc.origin, S.parse(O.shape), O.origin, og) : null;
+      const r = S.derive(sh, loc.legend, pid, "n", across);
+      DOORS.set(key, r.gridDir || null);
+    }
+    const g = DOORS.get(key);
+    return g ? g === d : true;
+  }
+
+  function renderLevel() {
+    DOORS = new Map();
+    const O = W.get(LEVEL);
+    GEO = { hex: W.levelKind(LEVEL) === "hex", phase: O?.shape ? W.grid(O).phase : 0 };
+    const items = levelItems();
+    // bounds, with room around to paint
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const it of items) it.g.rows.forEach((r, y) => r.forEach((c, x) => {
+      if (c === " ") return;
+      x0 = Math.min(x0, it.ox + x); x1 = Math.max(x1, it.ox + x);
+      y0 = Math.min(y0, it.oy + y); y1 = Math.max(y1, it.oy + y);
+    }));
+    if (x0 === Infinity) { x0 = 0; y0 = 0; x1 = 11; y1 = 7; }
+    const M = 6;
+    const old = { ...VIEW };
+    VIEW = { minX: x0 - M, minY: y0 - M - (GEO.hex ? mod(y0 - M, 2) : 0), maxX: x1 + M, maxY: y1 + M };
+    const rh = GEO.hex ? ROW_H : 1;
+    // the grid fills the visible area
+    const wantX = Math.ceil(canvas.clientWidth / U) - (VIEW.maxX - VIEW.minX + 2);
+    if (wantX > 0) { VIEW.minX -= Math.floor(wantX / 2); VIEW.maxX += Math.ceil(wantX / 2); }
+    const wantY = Math.ceil(canvas.clientHeight / (U * rh)) - (VIEW.maxY - VIEW.minY + 2);
+    if (wantY > 0) { const up = Math.floor(wantY / 2); VIEW.minY -= up + (GEO.hex ? mod(up, 2) : 0); VIEW.maxY += Math.ceil(wantY / 2); }
+    const Wpx = (VIEW.maxX - VIEW.minX + 1.5) * U, Hpx = ((VIEW.maxY - VIEW.minY + 1) * rh + (GEO.hex ? 0.3 : 0)) * U;
+    svg.setAttribute("width", Wpx.toFixed(0));
+    svg.setAttribute("height", Hpx.toFixed(0));
+    svg.setAttribute("viewBox", `0 0 ${Wpx.toFixed(0)} ${Hpx.toFixed(0)}`);
+    svg.classList.toggle("hex", GEO.hex);
+
+    // the empty grid
+    let grid = "";
+    for (let y = VIEW.minY; y <= VIEW.maxY; y++) for (let x = VIEW.minX; x <= VIEW.maxX; x++) grid += poly(corners(x, y));
+    const out = [`<path class="grid" d="${grid}"/>`];
+    const walls = [], doors = [], marks = [], labels = [];
+    for (const it of items) {
+      const { loc, g, ox, oy } = it;
+      const cls = it.owner ? "owner" : "room";
+      const state = loc.id === ACTIVE ? " active" : loc.id === SEL ? " sel" : "";
+      const fills = {};
+      const inside = (x, y) => { const c = World.at(g, x - ox, y - oy); return c !== " " && c !== "#"; };
+      let sx = 0, sy = 0, n = 0;
+      g.rows.forEach((row, ly) => row.forEach((c, lx) => {
+        if (c === " ") return;
+        const x = ox + lx, y = oy + ly;
+        const info = W.cellInfo(loc, c);
+        const k = info.kind === "terrain" ? info.terrain : info.kind;
+        (fills[k] ||= []).push(poly(corners(x, y)));
+        if (c === "#") return;
+        const [cx, cy] = centre(x, y);
+        sx += cx; sy += cy; n++;
+        for (const d of DIRS()) {
+          const [nx, ny] = World.step(GEO.hex, shifted(y), x, y, d);
+          if (inside(nx, ny)) continue;
+          const [a, b] = edgePts(x, y, d);
+          if (info.kind === "passage" && !FLOOR_NATURES.has(W.get(info.id)?.nature) && doorSide(loc, info.id, d)) {
+            const p = W.get(info.id);
+            doors.push(`<path class="door${p?.nature === "opening" ? " opening" : ""}" d="M${px(a).join(" ")}L${px(b).join(" ")}"/>`);
+          } else walls.push(`M${px(a).join(" ")}L${px(b).join(" ")}`);
+        }
+        if (info.kind === "thing" || (info.kind === "passage" && FLOOR_NATURES.has(W.get(info.id)?.nature))) {
+          const o = W.get(info.id);
+          const [X, Y] = px([cx, cy]);
+          const floorP = info.kind === "passage" && FLOOR_NATURES.has(o?.nature);
+          const label = floorP ? (W.passageDir(o, loc.id) === "up" ? "↑" : "↓") : c;
+          marks.push(`<g class="mk t-${o?.type || "x"}${o?.id === SEL ? " sel" : ""}" data-id="${esc(info.id)}"><circle cx="${X}" cy="${Y}" r="${(U * 0.32).toFixed(1)}"/><text x="${X}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
+        }
+      }));
+      out.push(`<g class="${cls}${state}" data-loc="${esc(loc.id)}">${Object.entries(fills).map(([k, d]) => `<path class="c-${k}" d="${d.join("")}"/>`).join("")}</g>`);
+      out.push(`<path class="wall ${cls}${state}" d="${walls.splice(0).join("")}"/>`);
+      if (n && !it.owner) {
+        const [X, Y] = px([sx / n, sy / n]);
+        labels.push(`<text class="room-name${state}" x="${X}" y="${Y}" dy=".35em">${esc(W.nameOf(loc))}</text>`);
+      }
+    }
+    out.push(...doors, ...marks, ...labels, `<path class="hover" d=""/>`);
+    svg.innerHTML = out.join("");
+
+    // keep what was under the pointer where it was, when the level grew or moved
+    const sh = W.lastShift && W.lastShift.level === LEVEL ? W.lastShift : { dx: 0, dy: 0 };
+    W.lastShift = null;
+    if (STROKE && (sh.dx || sh.dy)) {
+      STROKE.done = new Set([...STROKE.done].map((k) => { const [a, b] = k.split(",").map(Number); return `${a + sh.dx},${b + sh.dy}`; }));
+      STROKE.start = [STROKE.start[0] + sh.dx, STROKE.start[1] + sh.dy];
+    }
+    if (old.maxX !== undefined && old.level === LEVEL) {
+      canvas.scrollLeft += (old.minX - VIEW.minX + sh.dx) * U;
+      canvas.scrollTop += (old.minY - VIEW.minY + sh.dy) * rh * U;
+    } else if (old.level !== LEVEL) {
+      // a new level: show its middle
+      requestAnimationFrame(() => {
+        canvas.scrollLeft = (svg.clientWidth - canvas.clientWidth) / 2;
+        canvas.scrollTop = (svg.clientHeight - canvas.clientHeight) / 2;
+      });
+    }
+    VIEW.level = LEVEL;
+
+    // the bar above: where we are, what is painted
+    const A = W.get(ACTIVE);
+    const crumbs = W.ancestors(LEVEL).map((o) => `<button class="link" data-inside="${esc(o.id)}">${esc(W.nameOf(o))}</button>`).join(" › ");
+    const choices = [W.get(LEVEL), ...W.rooms(LEVEL).filter((r) => r.origin || !r.shape)].filter(Boolean);
+    $(".levelbar").innerHTML = `<span class="crumbs">${crumbs}</span>
+      <label class="active-pick">${esc(t("Drawing"))} <select data-active>${choices.map((r) => `<option value="${esc(r.id)}"${r.id === ACTIVE ? " selected" : ""}>${esc(W.nameOf(r))}${r.id === LEVEL ? ` (${esc(t("its own plan"))})` : r.shape ? "" : ` (${esc(t("not drawn yet"))})`}</option>`).join("")}</select></label>
+      <button class="btn small" data-add-room="${esc(LEVEL)}">+ ${esc(t("Room here"))}</button>
+      <span class="quiet hint">${esc(hintText(A))}</span>`;
+    const empty = !items.length;
+    const eh = $(".empty-hint");
+    eh.hidden = !empty;
+    if (empty) eh.innerHTML = `${esc(t("Nothing drawn in {0} yet.", W.nameOf(W.get(LEVEL))))}<br>${esc(t("Choose Paint and click the grid to draw its plan, or add a room inside it."))}`;
+  }
+
+  function hintText(A) {
+    const name = W.nameOf(A);
+    if (TOOL === "paint") return A && !A.shape && A.id !== LEVEL ? t("Click where {0} goes: its first cell places it.", name) : t("Click or drag to paint the cells of {0}.", name);
+    if (TOOL === "passage") return t("Click near a wall of {0} for a door, or in the middle of a cell for stairs, a ladder, a trapdoor…", name);
+    if (TOOL === "thing") return t("Click a cell of {0}.", name);
+    return t("Click a room or a thing to edit it.");
+  }
+
+  // ---------- the panel ----------
+
+  function renderPanel() {
+    const P = $(".panel");
+    if (SEL === "world") { P.innerHTML = worldPanel(); return; }
+    const o = W.get(SEL);
+    if (!o) { P.innerHTML = `<p class="quiet">${esc(t("Select a place, a room or a thing."))}</p>`; return; }
+    const head = `<div class="ph"><span class="type t-${o.type}">${esc(t(TYPE_LABEL[o.type] || o.type))}</span><h2>${esc(W.nameOf(o))}</h2><code title="${esc(t("Its id never changes: the play state and links use it."))}">${esc(o.id)}</code></div>`;
+    const path = W.ancestors(o.parent).map((a) => `<button class="link" data-sel="${esc(a.id)}">${esc(W.nameOf(a))}</button>`).join(" › ");
+    let body = "";
+    if (o.from) body += `<p class="note">${esc(t("Made from the template “{0}”: what you leave empty comes from it.", W.nameOf(W.templateOf(o))))}</p>`;
+    if (o.type === "location") body += locationTop(o);
+    else if (o.type === "passage") body += passageTop(o);
+    else body += thingTop(o);
+    const fields = FIELDS[o.type];
+    if (!fields) body += `<p class="note">${esc(t("This kind of object is edited outside the editor. It is kept as it is."))}</p>`;
+    else {
+      body += `<form class="fields" data-obj="${esc(o.id)}" onsubmit="return false">${fields.map((f) => field(f, o, f.key)).join("")}
+        <details class="more"><summary>${esc(t("More"))}</summary>${MORE.map((f) => field(f, o, f.key)).join("")}</details></form>`;
+    }
+    body += `<div class="danger"><button class="btn danger-btn" data-delete="${esc(o.id)}">${esc(t("Delete"))}</button></div>`;
+    P.innerHTML = (path ? `<nav class="path">${path}</nav>` : "") + head + body;
+    P.querySelectorAll("textarea").forEach(grow);
+  }
+  function updatePanelHead() {
+    const h = $(".panel .ph h2");
+    const o = W.get(SEL);
+    if (h && o) h.textContent = W.nameOf(o);
+  }
+
+  function worldPanel() {
+    const fields = WORLD_FIELDS.map((f) => field(f, W.info, f.key)).join("");
+    const counts = {};
+    for (const o of W.doc.objects) counts[o.type] = (counts[o.type] || 0) + 1;
+    return `<div class="ph"><span class="type">${esc(t("World"))}</span><h2>${esc(W.info.title || "")}</h2></div>
+      <form class="fields" data-obj="world" onsubmit="return false">${fields}</form>
+      <p class="quiet small">${esc(t("Format version {0}.", W.doc.version))} ${Object.entries(counts).map(([k, n]) => `${n} ${esc(t(TYPE_LABEL[k] || k))}`).join(" · ")}</p>`;
+  }
+
+  function locationTop(o) {
+    const rooms = W.rooms(o.id);
+    const things = W.children(o.id).filter((c) => c.type !== "location");
+    const passages = W.passagesOf(o.id);
+    let h = `<div class="row-actions">`;
+    if (o.id !== LEVEL && rooms.length) h += `<button class="btn small" data-inside="${esc(o.id)}">${esc(t("Open inside"))}</button>`;
+    h += `<button class="btn small" data-add-room="${esc(o.id)}">+ ${esc(t("Room inside"))}</button>`;
+    if (o.origin) {
+      h += `<span class="move" title="${esc(t("Move it on its parent's plan"))}">${esc(t("Move"))}
+        <button class="btn small" data-move="-1,0" aria-label="${esc(t("left"))}">←</button><button class="btn small" data-move="0,-1" aria-label="${esc(t("up"))}">↑</button><button class="btn small" data-move="0,1" aria-label="${esc(t("down"))}">↓</button><button class="btn small" data-move="1,0" aria-label="${esc(t("right"))}">→</button></span>`;
+    }
+    h += `</div>`;
+    if (rooms.length) h += `<h3>${esc(t("Rooms"))}</h3><ul class="list">${rooms.map((r) => `<li><button class="link" data-sel="${esc(r.id)}">${esc(W.nameOf(r))}</button></li>`).join("")}</ul>`;
+    h += `<h3>${esc(t("In it"))}</h3>${thingList(things)}${addInside(o)}`;
+    h += `<h3>${esc(t("Passages"))}</h3>`;
+    h += passages.length ? `<ul class="list">${passages.map((p) => {
+      const other = W.get(p.a === o.id ? p.b : p.a);
+      return `<li><button class="link" data-sel="${esc(p.id)}">${esc(p.name || p.nature || t("passage"))}</button> → ${other ? `<button class="link" data-sel="${esc(other.id)}">${esc(W.nameOf(other))}</button>` : esc(p.a === o.id ? p.b : p.a)}${W.placements(p.id).some((pl) => pl.loc.id === o.id) ? "" : ` <small class="quiet">${esc(t("not on the plan"))}</small>`}</li>`;
+    }).join("")}</ul>` : `<p class="quiet small">${esc(t("None yet. Use the Passage tool on a wall or a cell."))}</p>`;
+    return h;
+  }
+  function thingList(things) {
+    if (!things.length) return `<p class="quiet small">${esc(t("Nothing yet."))}</p>`;
+    return `<ul class="list">${things.map((c) => `<li><span class="dot t-${c.type}"></span><button class="link" data-sel="${esc(c.id)}">${esc(W.nameOf(c))}</button> <small class="quiet">${esc(t(TYPE_LABEL[c.type] || c.type))}</small></li>`).join("")}</ul>`;
+  }
+  function addInside(o) {
+    const types = INSIDE[o.type];
+    if (!types?.length) return "";
+    return `<div class="add-inside"><select data-add-type>${types.map((k) => `<option value="${k}">${esc(t(TYPE_LABEL[k]))}</option>`).join("")}</select><button class="btn small" data-add-thing="${esc(o.id)}">+ ${esc(t("Add"))}</button></div>`;
+  }
+  function thingTop(o) {
+    const pl = W.placements(o.id);
+    const place = W.placeOf(o.id);
+    let h = `<div class="row-actions">`;
+    if (pl.length) h += `<span class="quiet small">${esc(t("On the plan of {0}.", pl.map((p) => W.nameOf(p.loc)).join(", ")))}</span><button class="btn small" data-unplace="${esc(o.id)}">${esc(t("Take it off the plan"))}</button>`;
+    else if (place) h += `<span class="quiet small">${esc(t("Not on the plan."))}</span><button class="btn small" data-place="${esc(o.id)}">${esc(t("Put it on the plan"))}</button>`;
+    h += `</div>`;
+    const kids = W.children(o.id);
+    if (INSIDE[o.type] || kids.length) h += `<h3>${esc(o.type === "mob" ? t("What they carry") : t("Inside"))}</h3>${thingList(kids)}${addInside(o)}`;
+    return h;
+  }
+  function passageTop(p) {
+    let h = `<p class="ends">${["a", "b"].map((e) => {
+      const L = W.get(p[e]);
+      return L ? `<button class="link" data-sel="${esc(L.id)}">${esc(W.nameOf(L))}</button>` : `<code>${esc(p[e])}</code>`;
+    }).join(` <span aria-hidden="true">${p.flow === "a-to-b" ? "→" : p.flow === "b-to-a" ? "←" : "↔"}</span> `)}</p>`;
+    for (const e of ["a", "b"]) {
+      const L = W.get(p[e]);
+      const side = p[e === "a" ? "side_a" : "side_b"];
+      if (L?.shape && !side?.direction && !W.derives(p, e)) h += `<p class="warn">${esc(t("From {0}, its plan does not show which way this passage leaves: choose a direction below.", W.nameOf(L)))}</p>`;
+    }
+    const pl = W.placements(p.id);
+    h += `<div class="row-actions">`;
+    for (const e of ["a", "b"]) {
+      const L = W.get(p[e]);
+      if (!L) continue;
+      if (pl.some((x) => x.loc.id === L.id)) h += `<button class="btn small" data-unplace-at="${esc(L.id)}">${esc(t("Take it off the plan of {0}", W.nameOf(L)))}</button>`;
+      else h += `<button class="btn small" data-place-at="${esc(L.id)}">${esc(t("Put it on the plan of {0}", W.nameOf(L)))}</button>`;
+    }
+    return h + `</div>`;
+  }
+
+  // ---------- form fields ----------
+
+  const getPath = (obj, path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+  function setPath(obj, path, value) {
+    const keys = path.split(".");
+    const chain = [obj];
+    let o = obj;
+    for (const k of keys.slice(0, -1)) {
+      if (o[k] == null) o[k] = /^\d+$/.test(keys[keys.indexOf(k) + 1] || "") ? [] : {};
+      o = o[k];
+      chain.push(o);
+    }
+    const last = keys[keys.length - 1];
+    const empty = value === undefined || value === "" || (Array.isArray(value) && !value.length) || (value && typeof value === "object" && !Array.isArray(value) && !Object.keys(value).length);
+    if (empty) delete o[last]; else o[last] = value;
+    // an object left empty goes too (a side, the coins), but never an entry of a list
+    for (let i = chain.length - 1; i > 0; i--) {
+      const c = chain[i];
+      if (Array.isArray(c) || Object.keys(c).length) break;
+      const parent = chain[i - 1];
+      if (Array.isArray(parent)) break;
+      delete parent[keys[i - 1]];
+    }
+  }
+
+  function field(f, o, path) {
+    const v = getPath(o, path);
+    const tpl = W.templateOf(o);
+    const tv = tpl ? getPath(tpl, path) : undefined;
+    const label = t(f.label).replace("{a}", W.nameOf(W.get(o.a))).replace("{b}", W.nameOf(W.get(o.b)));
+    const id = `owe-f-${path.replace(/\W/g, "-")}`;
+    const ph = (x) => (x !== undefined ? ` placeholder="${esc(typeof x === "object" ? checkText(x) : x)}"` : f.hint ? ` placeholder="${esc(t(f.hint))}"` : "");
+    const attrs = `id="${id}" data-path="${esc(path)}" data-type="${f.type}"`;
+    const wrap = (inner, cls = "") => `<div class="f ${cls}"><label for="${id}">${esc(label)}</label>${inner}</div>`;
+    switch (f.type) {
+      case "text": case "nature": {
+        const list = f.type === "nature" ? NATURES : f.list;
+        const dl = list ? `<datalist id="${id}-l">${list.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>` : "";
+        return wrap(`<input ${attrs} value="${esc(v ?? "")}"${ph(tv)}${list ? ` list="${id}-l"` : ""}>${dl}`);
+      }
+      case "md":
+        return wrap(`<textarea ${attrs} rows="2"${ph(tv)}>${esc(v ?? "")}</textarea>`, "wide");
+      case "int":
+        return wrap(`<input type="number" min="0" step="1" ${attrs} value="${esc(v ?? "")}"${ph(tv)}>`);
+      case "check":
+        return wrap(`<input ${attrs} value="${esc(checkText(v))}"${tv !== undefined ? ph(tv) : ` placeholder="${esc(t("Skill DC, e.g. Perception 15, or any text"))}"`}>`);
+      case "list":
+        return wrap(`<input ${attrs} value="${esc((v || []).join(", "))}"${ph(tv?.join?.(", "))}>`);
+      case "enum": {
+        let def = tv ?? f.def;
+        if (path === "closure") def = ["door", "gate", "trapdoor"].includes(W.value(o, "nature")) ? "closed" : "open";
+        const opts = f.options.map((k) => {
+          const text = k === "" ? (def !== undefined ? t("— default: {0}", optLabel(f, def, o)) : "—") : optLabel(f, k, o);
+          return `<option value="${esc(k)}"${(v ?? "") === k ? " selected" : ""}>${esc(text)}</option>`;
+        }).join("");
+        return wrap(`<select ${attrs}>${opts}</select>`);
+      }
+      case "bool": {
+        const cur = v ?? tv ?? f.def;
+        return `<div class="f check"><label><input type="checkbox" ${attrs} data-def="${f.def}"${cur ? " checked" : ""}> ${esc(label)}</label></div>`;
+      }
+      case "coins":
+        return wrap(`<span class="coins">${["pp", "gp", "ep", "sp", "cp"].map((c) => `<label>${c} <input type="number" min="0" data-path="${esc(`${path}.${c}`)}" data-type="int" value="${esc(v?.[c] ?? "")}"></label>`).join("")}</span>`, "wide");
+      case "grid": {
+        const inh = o === W.info ? null : W.inherited(W.get(o.parent), "grid");
+        return wrap(`<span class="pair"><input type="number" min="0" step="any" data-path="${esc(path)}.size" data-type="num" data-whole="${esc(path)}" value="${esc(v?.size ?? "")}"${inh ? ` placeholder="${esc(inh.size)}"` : ""} aria-label="${esc(t("size"))}">
+          <input data-path="${esc(path)}.unit" data-type="text" data-whole="${esc(path)}" value="${esc(v?.unit ?? "")}"${inh ? ` placeholder="${esc(inh.unit)}"` : ` placeholder="ft"`} aria-label="${esc(t("unit"))}" list="owe-units"><datalist id="owe-units"><option value="ft"><option value="m"><option value="mi"><option value="km"></datalist></span>`);
+      }
+      case "orientation": {
+        const inh = o === W.info ? "n" : W.up(W.get(o.parent));
+        return wrap(`<select data-path="${esc(path)}.up" data-type="text" id="${id}"><option value="">${esc(t("— default: {0}", t(inh)))}</option>${["n", "e", "s", "w"].map((k) => `<option value="${k}"${v?.up === k ? " selected" : ""}>${esc(t(k))}</option>`).join("")}</select>`);
+      }
+      case "json":
+        return wrap(`<textarea ${attrs} rows="2" class="mono"${ph(tv !== undefined ? JSON.stringify(tv) : undefined)}>${esc(v !== undefined ? JSON.stringify(v, null, 1) : "")}</textarea>`, "wide");
+      case "ids": {
+        const cands = W.doc.objects.filter((x) => f.of.includes(x.type) && !x.template);
+        const chips = (v || []).map((id2) => `<span class="chip">${esc(W.nameOf(W.get(id2)) || id2)}<button type="button" data-id-del="${esc(path)}" data-val="${esc(id2)}" aria-label="${esc(t("Remove"))}">×</button></span>`).join("");
+        return wrap(`<span class="chips">${chips}<select data-id-add="${esc(path)}"><option value="">${esc(t("+ add…"))}</option>${cands.filter((c) => !(v || []).includes(c.id)).map((c) => `<option value="${esc(c.id)}">${esc(W.nameOf(c))}</option>`).join("")}</select></span>`, "wide");
+      }
+      case "side":
+        return `<fieldset class="side"><legend>${esc(label)}</legend>${SIDE.map((sf) => field(sf, o, `${path}.${sf.key}`)).join("")}</fieldset>`;
+      case "entries": {
+        const rows = (v || []).map((e, i) => `<tr>${f.cols.map((c) => `<td>${cell(c, e, `${path}.${i}.${c.key}`)}</td>`).join("")}<td><button type="button" class="x" data-row-del="${esc(path)}" data-i="${i}" aria-label="${esc(t("Remove"))}">×</button></td></tr>`).join("");
+        const shown = !v && tv ? `<p class="quiet small">${esc(t("From the template: {0}", tv.map((e) => e.name || e.text || "").join(", ")))}</p>` : "";
+        return `<div class="f wide"><label>${esc(label)}</label>${shown}<table class="entries"><thead><tr>${f.cols.map((c) => `<th>${esc(t(c.label))}</th>`).join("")}<th></th></tr></thead><tbody>${rows}</tbody></table><button type="button" class="btn small" data-row-add="${esc(path)}">+ ${esc(t("Add a line"))}</button></div>`;
+      }
+    }
+    return "";
+  }
+  function cell(c, e, path) {
+    const v = e?.[c.key];
+    const style = c.width ? ` style="width:${c.width}em"` : "";
+    if (c.type === "int") return `<input type="number" min="1" data-path="${esc(path)}" data-type="int" value="${esc(v ?? "")}"${style}>`;
+    if (c.type === "enum") return `<select data-path="${esc(path)}" data-type="text">${c.options.map((k) => `<option value="${k}"${(v ?? "") === k ? " selected" : ""}>${esc(k ? t(k) : "—")}</option>`).join("")}</select>`;
+    if (c.type === "id") {
+      const cands = W.doc.objects.filter((x) => c.of.includes(x.type));
+      return `<select data-path="${esc(path)}" data-type="text"><option value="">—</option>${cands.map((x) => `<option value="${esc(x.id)}"${x.id === v ? " selected" : ""}>${esc(W.nameOf(x))}${x.template ? ` (${esc(t("template"))})` : ""}</option>`).join("")}</select>`;
+    }
+    const range = c.key === "range" && typeof v === "number";
+    return `<input data-path="${esc(path)}" data-type="${range ? "range" : c.key === "range" ? "range" : "text"}" value="${esc(v ?? "")}"${c.hint ? ` placeholder="${esc(c.hint)}"` : ""}${style}>`;
+  }
+  function optLabel(f, k, o) {
+    const l = f.labels?.[k];
+    if (!l) return t(k);
+    return t(l).replace("{a}", W.nameOf(W.get(o.a))).replace("{b}", W.nameOf(W.get(o.b)));
+  }
+  function coerce(el) {
+    const v = el.type === "checkbox" ? el.checked : el.value;
+    switch (el.dataset.type) {
+      case "int": return v === "" ? undefined : Math.max(0, Math.round(Number(v)));
+      case "num": return v === "" ? undefined : Number(v);
+      case "range": return v === "" ? undefined : /^\d+$/.test(v.trim()) ? Number(v) : v.trim();
+      case "check": return parseCheck(v);
+      case "list": return v.split(",").map((s) => s.trim()).filter(Boolean);
+      case "bool": return v === (el.dataset.def === "true") ? undefined : v;
+      case "json": {
+        if (!v.trim()) return undefined;
+        const j = JSON.parse(v);
+        if (!j || typeof j !== "object" || Array.isArray(j)) throw new Error(t("Game-system data is an object: { \"namespace\": { … } }"));
+        return j;
+      }
+      case "md": return v.replace(/\s+$/, "") || undefined;
+      default: return v.trim() || undefined;
+    }
+  }
+  const formObj = (el) => { const id = el.closest("[data-obj]")?.dataset.obj; return id === "world" ? W.info : W.get(id); };
+  function grow(ta) { ta.style.height = "auto"; ta.style.height = `${Math.min(400, ta.scrollHeight + 2)}px`; }
+
+  // ---------- the plan: pointer ----------
+
+  /** the cell under the pointer, in the level's frame, and where in it */
+  function hit(ev) {
+    const r = svg.getBoundingClientRect();
+    const ux = (ev.clientX - r.left) / U + VIEW.minX;
+    const uy = (ev.clientY - r.top) / U + VIEW.minY * (GEO.hex ? ROW_H : 1);
+    let x, y;
+    if (!GEO.hex) { x = Math.floor(ux); y = Math.floor(uy); }
+    else {
+      let best = Infinity;
+      const yr = Math.floor((uy - HR + ROW_H / 2) / ROW_H);
+      for (let yy = yr - 1; yy <= yr + 1; yy++) {
+        const xr = Math.round(ux - 0.5 - (shifted(yy) ? 0.5 : 0));
+        for (let xx = xr - 1; xx <= xr + 1; xx++) {
+          const [cx, cy] = centre(xx, yy);
+          const d = (cx - ux) ** 2 + (cy - uy) ** 2;
+          if (d < best) { best = d; x = xx; y = yy; }
+        }
+      }
+    }
+    const [cx, cy] = centre(x, y);
+    // the nearest side, unless the pointer is near the middle
+    let side = null, bd = Infinity;
+    for (const d of DIRS()) {
+      const [a, b] = edgePts(x, y, d);
+      const dd = ((a[0] + b[0]) / 2 - ux) ** 2 + ((a[1] + b[1]) / 2 - uy) ** 2;
+      if (dd < bd) { bd = dd; side = d; }
+    }
+    const middle = Math.hypot(cx - ux, cy - uy) < (GEO.hex ? 0.22 : 0.25);
+    return { x, y, side, middle };
+  }
+  /** what is at a cell of the level: the room (placed rooms before the owner), and what the cell holds */
+  function at(x, y) {
+    const items = levelItems().reverse();
+    for (const it of items) {
+      const c = World.at(it.g, x - it.ox, y - it.oy);
+      if (c === " ") continue;
+      return { loc: it.loc, lx: x - it.ox, ly: y - it.oy, c, info: W.cellInfo(it.loc, c) };
+    }
+    return null;
+  }
+  /** a level cell in the frame of the location painted */
+  function local(A, x, y) {
+    if (A.id === LEVEL) return { x, y };
+    if (A.origin) return { x: x - A.origin.x, y: y - A.origin.y };
+    return null;
+  }
+
+  /** paints cells of the level (its coordinates) into the location being drawn */
+  function paintCells(list) {
+    const A = W.get(ACTIVE);
+    if (!A || !list.length) return false;
+    const erase = BRUSH === "erase";
+    // never over another room of this level
+    if (A.id !== LEVEL) {
+      const occ = W.occupancy(LEVEL);
+      list = list.filter(([x, y]) => { const o = occ.get(`${x},${y}`); return !o || o === A.id; });
+      if (!list.length) return false;
+    }
+    let shift = [0, 0], placed = false;
+    if (!local(A, ...list[0])) {
+      // a room not drawn yet: its first cell places it
+      if (erase || A.parent !== LEVEL) return false;
+      W.placeAt(A.id, list[0][0], list[0][1], ".");
+      placed = true;
+      if (W.lastShift) shift = [W.lastShift.dx, W.lastShift.dy];
+    }
+    const g = W.grid(A);
+    const c = erase ? " " : BRUSH_CHAR[BRUSH] ?? W.terrainGlyph(A, BRUSH);
+    const cells = [];
+    for (const [x0, y0] of list) {
+      const l = local(A, x0 + shift[0], y0 + shift[1]);
+      const cur = World.at(g, l.x, l.y);
+      const kind = W.cellInfo(A, cur).kind;
+      if (!erase && (kind === "thing" || kind === "passage")) continue;
+      if (cur === c || (erase && cur === " ")) continue;
+      cells.push({ x: l.x, y: l.y, c });
+    }
+    if (cells.length) W.paint(A.id, cells);
+    else if (A.shape) W.writeGrid(A, W.grid(A)); // a terrain character given but not drawn goes away
+    return cells.length > 0 || placed;
+  }
+  // the cells between two corners, by rows and columns
+  function rectCells(a, b) {
+    const out = [];
+    for (let y = Math.min(a[1], b[1]); y <= Math.max(a[1], b[1]); y++) for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) out.push([x, y]);
+    return out;
+  }
+
+  on(svg, "pointerdown", (ev) => {
+    if (ev.button !== 0 || !W) return;
+    const h = hit(ev);
+    const here = at(h.x, h.y);
+    if (TOOL === "select") {
+      if (!here) return;
+      if (here.info.id) return select(here.info.id);
+      return select(here.loc.id);
+    }
+    if (TOOL === "paint") {
+      ev.preventDefault();
+      svg.setPointerCapture(ev.pointerId);
+      begin();
+      STROKE = { done: new Set([`${h.x},${h.y}`]), changed: false, start: [h.x, h.y], rect: SHAPE === "rect" || ev.shiftKey };
+      if (!STROKE.rect) { STROKE.changed = paintCells([[h.x, h.y]]); renderLevel(); }
+      return;
+    }
+    const A = W.get(ACTIVE);
+    const mine = here && here.loc.id === ACTIVE && here.c !== "#";
+    if (!mine) {
+      if (here && here.loc.id !== ACTIVE && here.loc.id !== LEVEL) { ACTIVE = here.loc.id; SEL = here.loc.id; render(); }
+      return;
+    }
+    if (TOOL === "thing") {
+      if (PENDING) {
+        const id = PENDING;
+        PENDING = null;
+        edit(() => W.place(A.id, id, here.lx, here.ly));
+        return select(id);
+      }
+      return newThing(A, here.lx, here.ly);
+    }
+    if (TOOL === "passage") {
+      const outer = W.grid(A);
+      const [nx, ny] = World.step(outer.hex, World.shifted(outer, here.ly), here.lx, here.ly, h.side);
+      const c2 = World.at(outer, nx, ny);
+      const wall = c2 === " " || c2 === "#";
+      return newPassage(A, here.lx, here.ly, h.middle || !wall ? null : h.side, h);
+    }
+  });
+  on(svg, "pointermove", (ev) => {
+    if (!W) return;
+    const h = hit(ev);
+    if (STROKE && TOOL === "paint" && ev.buttons & 1 && !STROKE.rect && !STROKE.done.has(`${h.x},${h.y}`)) {
+      STROKE.done.add(`${h.x},${h.y}`);
+      if (paintCells([[h.x, h.y]])) { STROKE.changed = true; renderLevel(); }
+    }
+    STROKE_END = [h.x, h.y];
+    hover(h, ev);
+  });
+  let STROKE_END = null;
+  const endStroke = () => {
+    if (!STROKE) return;
+    if (STROKE.rect && STROKE_END) STROKE.changed = paintCells(rectCells(STROKE.start, STROKE_END));
+    const changed = STROKE.changed;
+    STROKE = null;
+    if (changed) done(); else UNDO.pop();
+  };
+  on(svg, "pointerup", endStroke);
+  on(svg, "pointercancel", endStroke);
+  on(svg, "pointerleave", () => { tip.hidden = true; const hv = svg.querySelector(".hover"); if (hv) hv.setAttribute("d", ""); });
+
+  function hover(h, ev) {
+    const hv = svg.querySelector(".hover");
+    const here = at(h.x, h.y);
+    let d = "";
+    if (TOOL === "passage" && here?.loc.id === ACTIVE) {
+      if (h.middle) d = poly(corners(h.x, h.y));
+      else { const [a, b] = edgePts(h.x, h.y, h.side); d = `M${px(a).join(" ")}L${px(b).join(" ")}`; }
+    } else if (STROKE?.rect) d = rectCells(STROKE.start, [h.x, h.y]).map(([x, y]) => poly(corners(x, y))).join("");
+    else if (TOOL !== "select") d = poly(corners(h.x, h.y));
+    hv.setAttribute("d", d);
+    hv.classList.toggle("edge", TOOL === "passage" && !h.middle);
+    if (!here) { tip.hidden = true; return; }
+    const o = here.info.id ? W.get(here.info.id) : null;
+    tip.textContent = o ? `${W.nameOf(o)} · ${W.nameOf(here.loc)}` : W.nameOf(here.loc);
+    const r = canvas.getBoundingClientRect();
+    tip.style.left = `${ev.clientX - r.left + canvas.scrollLeft + 14}px`;
+    tip.style.top = `${ev.clientY - r.top + canvas.scrollTop + 14}px`;
+    tip.hidden = false;
+  }
+
+  // ---------- dialogs ----------
+
+  function ask(title, html, onOk, okLabel = t("Create")) {
+    dlg.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${html}<menu><button value="ok" class="btn primary">${esc(okLabel)}</button><button value="cancel" class="btn" formnovalidate>${esc(t("Cancel"))}</button></menu></form>`;
+    dlg.returnValue = "";
+    dlg.onclose = () => { if (dlg.returnValue === "ok") onOk(new FormData(dlg.querySelector("form"))); };
+    dlg.showModal();
+    dlg.querySelector("input:not([type=radio]), select")?.focus();
+  }
+  function message(title, lines) {
+    dlg.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul><menu><button value="ok" class="btn primary">OK</button></menu></form>`;
+    dlg.onclose = null;
+    dlg.showModal();
+  }
+
+  function newThing(A, x, y) {
+    ask(t("New: {0}", t(TYPE_LABEL[THING])), `<label class="f">${esc(t("Name"))}<input name="name" required autocomplete="off"></label>`, (fd) => {
+      let id;
+      edit(() => {
+        const o = W.addThing(THING, A.id, String(fd.get("name")).trim());
+        W.place(A.id, o.id, x, y);
+        id = o.id;
+      });
+      select(id);
+    });
+  }
+
+  function newPassage(A, x, y, side, h) {
+    const P = W.get(A.parent);
+    // what is across that wall
+    let acrossRoom = null;
+    if (side) {
+      const g = W.grid(A);
+      const [nx, ny] = World.step(g.hex, World.shifted(g, y), x, y, side);
+      const lx = A.id === LEVEL ? nx : nx + (A.origin?.x ?? 0), ly = A.id === LEVEL ? ny : ny + (A.origin?.y ?? 0);
+      const other = at(lx, ly);
+      if (other && other.loc.id !== A.id) acrossRoom = other.loc;
+    }
+    const placeParent = P ? W.get(P.parent) || P : A;
+    const roomParent = P || A;
+    const locs = W.doc.objects.filter((o) => o.type === "location" && !o.template && o.id !== A.id);
+    const natures = side ? NATURES.filter((n) => !FLOOR_NATURES.has(n)) : [...FLOOR_NATURES];
+    const html = `
+      <label class="f">${esc(t("What it is"))}<select name="nature">${natures.map((n) => `<option value="${n}">${esc(t(n))}</option>`).join("")}</select></label>
+      ${side ? "" : `<label class="f">${esc(t("It goes"))}<select name="vertical"><option value="down">${esc(t("down"))}</option><option value="up">${esc(t("up"))}</option></select></label>`}
+      <fieldset class="f"><legend>${esc(t("It leads to"))}</legend>
+        ${acrossRoom ? `<label class="radio"><input type="radio" name="to" value="across" checked> ${esc(t("{0}, across this wall", W.nameOf(acrossRoom)))}</label>` : ""}
+        <label class="radio"><input type="radio" name="to" value="sibling"${acrossRoom ? "" : " checked"}> ${esc(t("a new room in {0}", W.nameOf(roomParent)))}</label>
+        <input name="sibling" placeholder="${esc(t("Name of the room"))}" autocomplete="off">
+        <label class="radio"><input type="radio" name="to" value="place"> ${esc(t("a new place in {0}, with its first room", W.nameOf(placeParent)))}</label>
+        <span class="pair"><input name="place" placeholder="${esc(t("Name of the place (a building, a floor…)"))}" autocomplete="off"><input name="room" placeholder="${esc(t("Name of its first room"))}" autocomplete="off"></span>
+        <select name="kind"><option value="${W.kindOf(A)}">${esc(t(W.kindOf(A) === "hex" ? "hexes" : "squares"))}</option><option value="${W.kindOf(A) === "hex" ? "square" : "hex"}">${esc(t(W.kindOf(A) === "hex" ? "squares" : "hexes"))}</option></select>
+        <label class="radio"><input type="radio" name="to" value="existing"> ${esc(t("a place that exists"))}</label>
+        <select name="existing">${locs.map((l) => `<option value="${esc(l.id)}">${esc(W.ancestors(l.id).map((a) => W.nameOf(a)).join(" › "))}</option>`).join("")}</select>
+      </fieldset>
+      <label class="f">${esc(t("Name of the passage (optional)"))}<input name="name" autocomplete="off"></label>`;
+    ask(side ? t("New passage in the wall") : t("New passage in the floor or ceiling"), html, (fd) => {
+      const to = fd.get("to");
+      const target = to === "across" ? { existing: acrossRoom.id }
+        : to === "existing" ? { existing: fd.get("existing") }
+        : to === "place" ? { place: String(fd.get("place")).trim() || t("New place"), room: String(fd.get("room")).trim() || t("Entrance"), kind: fd.get("kind") }
+        : { sibling: String(fd.get("sibling")).trim() || t("New room") };
+      let p;
+      edit(() => { p = W.addPassage({ fromId: A.id, x, y, side, vertical: fd.get("vertical"), nature: fd.get("nature"), name: String(fd.get("name") || "").trim(), target }); });
+      if (p) { SEL = p.id; render(); }
+    });
+    // typing a name picks its choice
+    dlg.querySelectorAll("input[name=sibling], input[name=place], input[name=room], select[name=kind], select[name=existing]").forEach((i) => i.addEventListener("focus", () => {
+      const v = i.name === "existing" ? "existing" : i.name === "sibling" ? "sibling" : "place";
+      dlg.querySelector(`input[type=radio][value=${v}]`).checked = true;
+    }));
+  }
+
+  function addRoom(parentId) {
+    const P = W.get(parentId);
+    ask(t("New room in {0}", W.nameOf(P)), `<label class="f">${esc(t("Name"))}<input name="name" required autocomplete="off"></label>
+      ${!P.shape && !W.rooms(P.id).some((r) => r.shape) ? `<label class="f">${esc(t("Grid"))}<select name="kind"><option value="${W.levelKind(P.id)}">${esc(t(W.levelKind(P.id) === "hex" ? "hexes" : "squares"))}</option><option value="${W.levelKind(P.id) === "hex" ? "square" : "hex"}">${esc(t(W.levelKind(P.id) === "hex" ? "squares" : "hexes"))}</option></select></label>` : ""}`, (fd) => {
+      let r;
+      edit(() => {
+        const kind = fd.get("kind") || W.levelKind(P.id);
+        if (fd.get("kind")) W.kinds.set(`level:${P.id}`, kind);
+        r = W.addLocation({ name: String(fd.get("name")).trim(), parent: P.id, kind });
+      });
+      LEVEL = P.id;
+      ACTIVE = r.id;
+      SEL = r.id;
+      TOOL = "paint";
+      render();
+    });
+  }
+
+  function newWorld() {
+    if (DIRTY && !confirm(t("Start a new world? “{0}” will be closed: download it first to keep your changes.", W.info.title || ""))) return;
+    ask(t("New world"), `<label class="f">${esc(t("Title"))}<input name="title" required autocomplete="off"></label>
+      <label class="f">${esc(t("Grid"))}<select name="kind"><option value="square">${esc(t("squares"))}</option><option value="hex">${esc(t("hexes"))}</option></select></label>
+      <label class="f">${esc(t("Cell size"))}<span class="pair"><input name="size" type="number" min="0" step="any" value="5"><input name="unit" value="ft" list="owe-units"></span></label>`, (fd) => {
+      const doc = blankWorld({ title: String(fd.get("title")).trim(), size: Number(fd.get("size")) || 5, unit: String(fd.get("unit")).trim() || "ft" });
+      const kind = fd.get("kind");
+      load(doc, null, [[doc.objects[0].id, kind], [`level:${doc.objects[0].id}`, kind]]);
+      save();
+    });
+    const kindSel = dlg.querySelector("select[name=kind]");
+    kindSel.addEventListener("change", () => {
+      dlg.querySelector("input[name=size]").value = kindSel.value === "hex" ? 1 : 5;
+      dlg.querySelector("input[name=unit]").value = kindSel.value === "hex" ? "mi" : "ft";
+    });
+  }
+
+  function remove(id) {
+    const o = W.get(id);
+    if (o === W.root) return alert(t("The world's first place cannot be deleted."));
+    const { gone, refs } = W.removal(id);
+    const others = gone.filter((g) => g.id !== id);
+    let msg = t("Delete “{0}”?", W.nameOf(o));
+    if (others.length) msg += "\n\n" + t("This also deletes: {0}.", others.map((g) => W.nameOf(g)).join(", "));
+    if (refs.length) msg += "\n\n" + t("These point at it and will no longer: {0}.", refs.map((r) => W.nameOf(r)).join(", "));
+    if (!confirm(msg)) return;
+    const back = o.type === "location" ? o.parent : o.type === "passage" ? ACTIVE : o.parent;
+    edit(() => W.remove(id));
+    select(W.get(back) ? back : W.root.id);
+  }
+
+  // ---------- preview ----------
+
+  function preview() {
+    const V = OPT.preview;
+    if (!V?.mount) return;
+    const box = $(".preview");
+    box.hidden = false;
+    const start = W.get(ACTIVE)?.type === "location" ? ACTIVE : W.root.id;
+    history.replaceState(history.state, "", `${location.pathname}${location.search}#${encodeURIComponent(start)}`);
+    PV = V.mount(box.querySelector(".preview-body"), { world: structuredClone(W.doc), start, storageKey: false, setTitle: false, locale: OPT.locale });
+  }
+  function closePreview() {
+    if (PV) { PV.destroy(); PV = null; }
+    $(".preview").hidden = true;
+    history.replaceState(history.state, "", `${location.pathname}${location.search}`);
+    render();
+  }
+
+  // ---------- events ----------
+
+  on(ROOT, "click", (ev) => {
+    const T = (s) => ev.target.closest(s);
+    let b;
+    if (T("[data-new]")) return newWorld();
+    if (T("[data-download]")) return download();
+    if (T("[data-undo]")) return undo();
+    if (T("[data-redo]")) return redo();
+    if (T("[data-preview]")) return preview();
+    if (T("[data-preview-close]")) return closePreview();
+    if ((b = T("[data-action]"))) return OPT.actions?.[Number(b.dataset.action)]?.onSelect?.();
+    if ((b = T("[data-tool]"))) { TOOL = b.dataset.tool; PENDING = null; return render({ panel: false }); }
+    if ((b = T("[data-shape]"))) { SHAPE = b.dataset.shape; return renderToolOpts(); }
+    if ((b = T("[data-brush]"))) { BRUSH = b.dataset.brush; return renderToolOpts(); }
+    if (T("[data-cancel-pending]")) { PENDING = null; return render({ panel: false }); }
+    if ((b = T("[data-zoom]"))) { U = Math.max(10, Math.min(80, Math.round(U * (b.dataset.zoom > 0 ? 1.25 : 0.8)))); return renderLevel(); }
+    if ((b = T("[data-inside]"))) return openInside(b.dataset.inside);
+    if ((b = T("[data-add-room]"))) return addRoom(b.dataset.addRoom);
+    if ((b = T("[data-sel]"))) return select(b.dataset.sel);
+    if ((b = T("[data-move]"))) {
+      const [dx, dy] = b.dataset.move.split(",").map(Number);
+      let ok = true;
+      edit(() => { ok = W.move(SEL, dx, dy); });
+      if (!ok) { UNDO.pop(); alert(t("Another room is in the way.")); }
+      return;
+    }
+    if ((b = T("[data-add-thing]"))) {
+      const type = b.parentElement.querySelector("[data-add-type]").value;
+      const parent = b.dataset.addThing;
+      ask(t("New: {0}", t(TYPE_LABEL[type])), `<label class="f">${esc(t("Name"))}<input name="name" required autocomplete="off"></label>`, (fd) => {
+        let id;
+        edit(() => { id = W.addThing(type, parent, String(fd.get("name")).trim()).id; });
+        select(id);
+      });
+      return;
+    }
+    if ((b = T("[data-place]"))) {
+      PENDING = b.dataset.place;
+      const place = W.placeOf(PENDING);
+      if (place) { if (!drawnHere(place)) LEVEL = levelOf(place); ACTIVE = place.id; }
+      TOOL = "thing";
+      return render({ panel: false });
+    }
+    if ((b = T("[data-unplace]"))) { const id = b.dataset.unplace; return edit(() => W.placements(id).forEach((p) => W.unplace(p.loc.id, id))); }
+    if ((b = T("[data-place-at]"))) {
+      PENDING = SEL;
+      const L = W.get(b.dataset.placeAt);
+      if (!drawnHere(L)) LEVEL = levelOf(L);
+      ACTIVE = L.id;
+      TOOL = "thing";
+      return render({ panel: false });
+    }
+    if ((b = T("[data-unplace-at]"))) { const L = b.dataset.unplaceAt; return edit(() => W.unplace(L, SEL)); }
+    if ((b = T("[data-delete]"))) return remove(b.dataset.delete);
+    if ((b = T("[data-row-add]"))) {
+      const o = formObj(b);
+      const path = b.dataset.rowAdd;
+      return edit(() => {
+        const list = getPath(o, path) || structuredClone(W.templateOf(o) ? getPath(W.templateOf(o), path) || [] : []);
+        list.push(path.endsWith("entries") ? { text: "" } : { name: "" });
+        setPath(o, path, list);
+      });
+    }
+    if ((b = T("[data-row-del]"))) {
+      const o = formObj(b);
+      const path = b.dataset.rowDel;
+      return edit(() => { const list = getPath(o, path); list.splice(Number(b.dataset.i), 1); setPath(o, path, list); });
+    }
+    if ((b = T("[data-id-del]"))) {
+      const o = formObj(b);
+      const path = b.dataset.idDel;
+      return edit(() => setPath(o, path, (getPath(o, path) || []).filter((x) => x !== b.dataset.val)));
+    }
+  });
+  on(ROOT, "change", (ev) => {
+    const el = ev.target;
+    if (el.matches("[data-open]")) {
+      const f = el.files[0];
+      el.value = "";
+      if (!f) return;
+      if (DIRTY && !confirm(t("Open “{0}”? “{1}” will be closed: download it first to keep your changes.", f.name, W.info.title || ""))) return;
+      f.text().then((txt) => { try { load(txt, f.name); save(); } catch (err) { alert(err instanceof SyntaxError ? t("This file is not valid JSON.") : err.message); } });
+      return;
+    }
+    if (el.matches("[data-thing]")) { THING = el.value; return; }
+    if (el.matches("[data-active]")) {
+      ACTIVE = el.value;
+      SEL = el.value;
+      return render();
+    }
+    if (el.matches("[data-id-add]")) {
+      const o = formObj(el);
+      const path = el.dataset.idAdd;
+      if (el.value) edit(() => setPath(o, path, [...(getPath(o, path) || []), el.value]));
+      return;
+    }
+    if (!el.matches("[data-path]")) return;
+    const o = formObj(el);
+    if (!o) return;
+    let v;
+    try { v = coerce(el); el.classList.remove("bad"); } catch (err) { el.classList.add("bad"); el.title = err.message; return; }
+    const path = el.dataset.path;
+    // the panel is drawn again only when what it shows around the fields depends on it
+    const structural = /(^|\.)direction$|^nature$|^flow$/.test(path);
+    edit(() => {
+      setPath(o, path, v);
+      // a grid is a whole: size and unit together, or neither
+      const whole = el.dataset.whole;
+      if (whole) { const g = getPath(o, whole); if (g && (g.size === undefined || !g.unit)) { if (g.size === undefined && !g.unit) setPath(o, whole, undefined); } }
+    }, { panel: structural });
+  });
+  on(ROOT, "input", (ev) => { if (ev.target.matches("textarea")) grow(ev.target); });
+  on(document, "keydown", (ev) => {
+    if (!W || !$(".preview").hidden || dlg.open) return;
+    if (ev.target !== document.body && !ROOT.contains(ev.target)) return;
+    const typing = ev.target.closest("input, textarea, select, [contenteditable]");
+    const mod_ = ev.metaKey || ev.ctrlKey;
+    if (mod_ && !typing && (ev.key === "z" || ev.key === "Z")) { ev.preventDefault(); return ev.shiftKey ? redo() : undo(); }
+    if (mod_ && !typing && ev.key === "y") { ev.preventDefault(); return redo(); }
+    if (typing || mod_ || ev.altKey) return;
+    const tool = { s: "select", b: "paint", p: "passage", t: "thing" }[ev.key.toLowerCase()];
+    if (tool) { TOOL = tool; PENDING = null; render({ panel: false }); }
+    else if (ev.key === "Escape" && PENDING) { PENDING = null; render({ panel: false }); }
+  });
+  on(window, "beforeunload", (ev) => { if (DIRTY && !STORE && !OPT.onChange) { ev.preventDefault(); ev.returnValue = ""; } });
+
+  // ---------- start ----------
+
+  let start = OPT.world;
+  let kinds = null;
+  if (!start && STORE) {
+    try {
+      const kept = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (kept?.text) { start = kept.text; FILE = kept.name; kinds = kept.kinds; }
+    } catch { /* nothing kept */ }
+  }
+  const name = OPT.fileName || FILE;
+  load(start || blankWorld({ title: t("New world") }), name, kinds);
+  if (!start) save();
+
+  const api = {
+    /** a copy of the world being edited */
+    getWorld: () => structuredClone(W.doc),
+    /** the world as the text of an .owf file */
+    getText: text,
+    /** opens another world */
+    setWorld(world, fileName) { load(world, fileName); save(); },
+    /** removes the editor and its listeners */
+    destroy() {
+      if (PV) { PV.destroy(); PV = null; }
+      CLEANUP.splice(0).forEach((f) => f());
+      ROOT.innerHTML = "";
+      ROOT.classList.remove("owe");
+      delete ROOT.dataset.current;
+      if (CURRENT === api) CURRENT = null;
+    },
+  };
+  CURRENT = api;
+  return api;
+}

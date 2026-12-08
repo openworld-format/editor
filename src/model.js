@@ -1,0 +1,572 @@
+// OpenWorld Editor: the world being edited, and every change made to it.
+// No DOM here. The world is the .owf document itself, changed in place: what the editor does
+// not know (quests, scenes, clues, `ext`, attributes of later versions) stays as it was read.
+import "openworld-viewer/shape";
+
+const S = globalThis.DMShape;
+export const FORMAT_VERSION = "0.5";
+export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
+// the contained objects the editor creates (clues belong to the scenario, which it leaves alone)
+export const THINGS = ["mob", "loot", "trap", "npc", "fixture", "document", "event", "encounter-table", "service"];
+export const NATURES = ["door", "opening", "gate", "stairs", "ladder", "trapdoor", "dumbwaiter", "lift", "shaft", "tunnel", "corridor", "street", "road", "path", "bridge", "window", "portal"];
+export const FLOOR_NATURES = new Set(["stairs", "ladder", "trapdoor", "dumbwaiter", "lift", "shaft"]);
+export const TERRAIN = ["difficult", "shallow-water", "deep-water"];
+const TERRAIN_GLYPH = { difficult: ":", "shallow-water": "~", "deep-water": "=" };
+const RESERVED = new Set([".", "#", "_", ">", " ", "\t", "\r", "\n"]);
+const GLYPHS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!$%&*+=?@^~:;"];
+const mod = (n, m) => ((n % m) + m) % m;
+const HEX_STEP = {
+  plain: { "up-right": [0, -1], right: [1, 0], "down-right": [0, 1], "down-left": [-1, 1], left: [-1, 0], "up-left": [-1, -1] },
+  shifted: { "up-right": [1, -1], right: [1, 0], "down-right": [1, 1], "down-left": [0, 1], left: [-1, 0], "up-left": [0, -1] },
+};
+const older = (a, b) => {
+  const [x, y] = String(a).split(".").map(Number), [u, v] = String(b).split(".").map(Number);
+  return x < u || (x === u && y < v);
+};
+
+/** an id from a name (SPEC §4.1): lowercase, no accents, hyphens */
+export function slug(s) {
+  return String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+/** a new, empty world */
+export function blankWorld({ title = "New world", size = 5, unit = "ft" } = {}) {
+  return {
+    format: "openworld",
+    version: FORMAT_VERSION,
+    world: { title, grid: { size, unit } },
+    objects: [{ id: slug(title) || "world", type: "location", name: title }],
+  };
+}
+
+/** reads a world's text; remembers its indentation so a saved file differs only where it was edited */
+export function readWorld(text) {
+  const doc = JSON.parse(text);
+  if (!doc || doc.format !== "openworld" || !Array.isArray(doc.objects)) throw new Error("This file is not a valid OpenWorld Format file.");
+  const indent = (String(text).match(/^\{\s*\n([ \t]+)"/) || [])[1] ?? (String(text).includes("\n") ? 2 : 0);
+  return { doc, indent, newline: /\n$/.test(text) };
+}
+
+export class World {
+  constructor(doc, { kinds } = {}) {
+    this.doc = doc;
+    this.retired = new Set(); // ids deleted in this session: never given again (SPEC §4.1)
+    this.kinds = new Map(kinds || []); // square or hex, for places that have no cell yet
+    this.positions = new Map(); // where a room was, when its last cell is erased
+    this.reindex();
+  }
+
+  // ---------- reading ----------
+
+  reindex() {
+    this.byId = new Map();
+    this.kids = new Map();
+    this.ends = new Map();
+    for (const o of this.doc.objects) if (o && o.id) this.byId.set(o.id, o);
+    for (const o of this.doc.objects) {
+      if (!o || !o.id) continue;
+      if (o.parent) (this.kids.get(o.parent) || this.kids.set(o.parent, []).get(o.parent)).push(o);
+      if (o.type === "passage") for (const e of [o.a, o.b]) if (e) (this.ends.get(e) || this.ends.set(e, []).get(e)).push(o);
+    }
+  }
+  get(id) { return this.byId.get(id); }
+  get info() { return this.doc.world || (this.doc.world = {}); }
+  get root() { return this.doc.objects.find((o) => o.type === "location" && !o.parent && !o.template); }
+  children(id) { return this.kids.get(id) || []; }
+  rooms(id) { return this.children(id).filter((o) => o.type === "location" && !o.template); }
+  passagesOf(id) { return this.ends.get(id) || []; }
+  templateOf(o) { return o?.from ? this.get(o.from) : null; }
+  /** the attribute as the viewer reads it: the object's own, else its template's */
+  value(o, key) { return o?.[key] !== undefined ? o[key] : this.templateOf(o)?.[key]; }
+  ancestors(id) {
+    const out = [];
+    for (let o = this.get(id), n = 0; o && n < 100; o = this.get(o.parent), n++) out.unshift(o);
+    return out;
+  }
+  /** the location an object sits in, through its parents */
+  placeOf(id) {
+    for (let o = this.get(id), n = 0; o && n < 100; o = this.get(o.parent), n++) if (o.type === "location") return o;
+    return null;
+  }
+  inherited(loc, key) {
+    for (let o = loc, n = 0; o && n < 100; o = this.get(o.parent), n++) if (o[key]) return o[key];
+    return this.info[key] || null;
+  }
+  up(loc) { return this.inherited(loc, "orientation")?.up || "n"; }
+  nameOf(o) {
+    if (!o) return "";
+    const n = this.value(o, "name");
+    if (n) return n;
+    if (o.type === "passage") return `${this.nameOf(this.get(o.a))} ↔ ${this.nameOf(this.get(o.b))}`;
+    const c = this.value(o, "creatures")?.[0]?.name || this.value(o, "items")?.[0]?.name || this.value(o, "form");
+    return c || o.id;
+  }
+  newId(name, fallback = "thing") {
+    const base = slug(name) || fallback;
+    let id = base;
+    for (let n = 2; this.byId.has(id) || this.retired.has(id); n++) id = `${base}-${n}`;
+    return id;
+  }
+
+  /** "hex" or "square": its own plan, else the level it is on, else the places around it */
+  kindOf(loc, seen = new Set()) {
+    if (!loc || seen.has(loc.id)) return "square";
+    seen.add(loc.id);
+    if (loc.shape) return S.parse(loc.shape).hex ? "hex" : "square";
+    if (this.kinds.has(loc.id)) return this.kinds.get(loc.id);
+    const parent = this.get(loc.parent);
+    for (const sib of parent ? this.rooms(parent.id) : []) if (sib.shape && sib.origin) return S.parse(sib.shape).hex ? "hex" : "square";
+    if (parent?.shape) return S.parse(parent.shape).hex ? "hex" : "square";
+    for (const c of this.rooms(loc.id)) if (c.shape) return S.parse(c.shape).hex ? "hex" : "square";
+    return parent ? this.kindOf(parent, seen) : "square";
+  }
+  /** the kind of grid of the level inside `id`: its own plan, its rooms' */
+  levelKind(id) {
+    const P = this.get(id);
+    if (P?.shape) return this.kindOf(P);
+    const placed = this.rooms(id).find((c) => c.shape && c.origin);
+    return placed ? this.kindOf(placed) : this.kinds.get(`level:${id}`) || this.kindOf(P);
+  }
+
+  // ---------- plans as grids ----------
+
+  /** an editable copy of a location's plan: rows of characters, with the hex row parity */
+  grid(loc) {
+    const sh = S.parse(loc.shape || "");
+    const hex = loc.shape ? sh.hex : this.kindOf(loc) === "hex";
+    let phase = 0; // row y is shifted when (y + phase) is odd
+    if (hex && loc.origin) phase = mod(loc.origin.y, 2);
+    else if (hex && loc.shape) {
+      const y0 = Math.max(0, sh.rows.findIndex((r) => /\S/.test(r)));
+      phase = mod((sh.marked[y0] ? 1 : 0) - y0, 2);
+    }
+    return { hex, phase, rows: sh.rows.map((r) => [...r]) };
+  }
+  static at(g, x, y) { return y < 0 || x < 0 ? " " : g.rows[y]?.[x] ?? " "; }
+  static shifted(g, y) { return g.hex && mod(y + g.phase, 2) === 1; }
+  /** the cell across side `dir` of (x, y) */
+  static step(hex, shifted, x, y, dir) {
+    const [dx, dy] = hex ? HEX_STEP[shifted ? "shifted" : "plain"][dir] : S.STEP[dir];
+    return [x + dx, y + dy];
+  }
+
+  /** writes the grid back as the location's shape, and keeps its legend and terrain to what is drawn */
+  writeGrid(loc, g) {
+    let rows = g.rows.map((r) => r.join("").replace(/\s+$/, ""));
+    while (rows.length && !rows[rows.length - 1]) rows.pop();
+    if (!rows.length) {
+      if (loc.origin) this.positions.set(loc.id, loc.origin);
+      this.kinds.set(loc.id, g.hex ? "hex" : "square");
+      for (const k of ["shape", "legend", "terrain", "origin"]) delete loc[k];
+      return;
+    }
+    // empty rows above and columns on the left are taken away; the rooms placed inside stay where they are
+    const placed = this.rooms(loc.id).filter((c) => c.origin);
+    let top = rows.findIndex((r) => r.length);
+    let left = Math.min(...rows.filter((r) => r).map((r) => r.match(/^ */)[0].length));
+    if (placed.length) {
+      top = Math.min(top, ...placed.map((c) => c.origin.y));
+      left = Math.min(left, ...placed.map((c) => c.origin.x));
+    }
+    if (g.hex) top -= mod(top, 2);
+    if (top > 0 || left > 0) {
+      rows = rows.slice(top).map((r) => r.slice(left));
+      this.shiftFrame(loc, -left, -top);
+    }
+    const out = rows.map((r, y) => (g.hex && mod(y + g.phase, 2) === 1 ? S.SHIFT : "") + r);
+    // a hex plan needs one marked row to be read as hex
+    if (g.hex && !out.some((r) => r.startsWith(S.SHIFT))) {
+      let y = out.length;
+      while (mod(y + g.phase, 2) !== 1) { out.push(""); y++; }
+      out.push(S.SHIFT);
+    }
+    const fresh = !loc.shape;
+    loc.shape = out.join("\n");
+    // a new plan: its keys read in their usual order
+    if (fresh) for (const k of ["shape", "legend", "terrain", "origin"]) if (k in loc) { const v = loc[k]; delete loc[k]; loc[k] = v; }
+    const drawn = new Set(rows.join(""));
+    for (const k of ["legend", "terrain"]) {
+      if (!loc[k]) continue;
+      for (const c of Object.keys(loc[k])) if (!drawn.has(c)) delete loc[k][c];
+      if (!Object.keys(loc[k]).length) delete loc[k];
+    }
+  }
+
+  /** the content of `loc` moved by (dx, dy) inside its own frame: its origin and its rooms follow */
+  shiftFrame(loc, dx, dy) {
+    if (!dx && !dy) return;
+    if (loc.origin) loc.origin = { x: loc.origin.x - dx, y: loc.origin.y - dy };
+    for (const c of this.rooms(loc.id)) if (c.origin) c.origin = { x: c.origin.x + dx, y: c.origin.y + dy };
+  }
+
+  /** origins are never negative: moves the whole level, or widens the parent's plan */
+  normalizeLevel(pid) {
+    const P = this.get(pid);
+    if (!P) return;
+    const placed = this.rooms(pid).filter((c) => c.origin);
+    let dx = -Math.min(0, ...placed.map((c) => c.origin.x));
+    let dy = -Math.min(0, ...placed.map((c) => c.origin.y));
+    if (!dx && !dy) return;
+    if (this.levelKind(pid) === "hex") dy += mod(dy, 2);
+    if (P.shape) {
+      const g = this.grid(P);
+      g.rows = [...Array(dy)].map(() => []).concat(g.rows.map((r) => [...Array(dx).fill(" "), ...r]));
+      this.shiftFrame(P, dx, dy);
+      this.writeGrid(P, g);
+      if (P.origin && P.parent) this.normalizeLevel(P.parent);
+    } else {
+      for (const c of placed) c.origin = { x: c.origin.x + dx, y: c.origin.y + dy };
+    }
+    const prev = this.lastShift?.level === pid ? this.lastShift : { dx: 0, dy: 0 };
+    this.lastShift = { level: pid, dx: prev.dx + dx, dy: prev.dy + dy };
+  }
+
+  /** sets cells of a location's plan; x, y in its own frame, and may be negative (the plan grows) */
+  paint(locId, cells) {
+    const loc = this.get(locId);
+    if (!loc || !cells.length) return;
+    const g = this.grid(loc);
+    let px = Math.max(0, -Math.min(...cells.map((c) => c.x)));
+    let py = Math.max(0, -Math.min(...cells.map((c) => c.y)));
+    if (g.hex) py += mod(py, 2);
+    if (px || py) {
+      g.rows = [...Array(py)].map(() => []).concat(g.rows.map((r) => [...Array(px).fill(" "), ...r]));
+      this.shiftFrame(loc, px, py);
+    }
+    for (const { x, y, c } of cells) {
+      const X = x + px, Y = y + py;
+      while (g.rows.length <= Y) g.rows.push([]);
+      const r = g.rows[Y];
+      while (r.length < X) r.push(" ");
+      r[X] = c;
+    }
+    this.writeGrid(loc, g);
+    if (loc.parent && loc.origin) this.normalizeLevel(loc.parent);
+    this.fixDirections(locId);
+  }
+
+  /** places a room that has no plan yet, its first cell at (x, y) of its parent's grid */
+  placeAt(locId, x, y, c = ".") {
+    const loc = this.get(locId);
+    loc.origin = { x, y };
+    this.paint(locId, [{ x: 0, y: 0, c }]);
+  }
+
+  /** the cells of each placed room of a level, in the level's coordinates */
+  occupancy(pid) {
+    const map = new Map();
+    for (const r of this.rooms(pid)) {
+      if (!r.shape || !r.origin) continue;
+      const g = this.grid(r);
+      g.rows.forEach((row, y) => row.forEach((c, x) => {
+        if (c !== " " && c !== "#") map.set(`${r.origin.x + x},${r.origin.y + y}`, r.id);
+      }));
+    }
+    return map;
+  }
+
+  /** a character free in this location's plan, for a thing or a terrain */
+  freeGlyph(loc, prefer = "") {
+    const used = new Set([...Object.keys(loc.legend || {}), ...Object.keys(loc.terrain || {}), ...(loc.shape || "")]);
+    const name = String(prefer).normalize("NFD").replace(/[^A-Za-z0-9]/g, "");
+    for (const c of [...name.slice(0, 1).toUpperCase(), ...name.slice(0, 1).toLowerCase(), ...String(prefer).slice(0, 1), ...GLYPHS]) {
+      if (c && !RESERVED.has(c) && !used.has(c)) return c;
+    }
+    for (let code = 0x3b1; ; code++) { const c = String.fromCodePoint(code); if (!used.has(c)) return c; }
+  }
+  /** the character that stands for `id` in this location's plan, given one if it has none */
+  glyphOf(loc, id, create = true) {
+    const g = S.glyphFor(loc.legend, id);
+    if (g || !create) return g;
+    const c = this.freeGlyph(loc, this.nameOf(this.get(id)));
+    (loc.legend ||= {})[c] = id;
+    return c;
+  }
+  terrainGlyph(loc, kind) {
+    const have = Object.keys(loc.terrain || {}).find((c) => loc.terrain[c] === kind);
+    if (have) return have;
+    const c = this.freeGlyph(loc, TERRAIN_GLYPH[kind]);
+    (loc.terrain ||= {})[c] = kind;
+    return c;
+  }
+  /** what a cell of a plan is: { kind: floor | road | solid | terrain | thing | passage | empty, id?, terrain? } */
+  cellInfo(loc, c) {
+    if (c === " ") return { kind: "empty" };
+    if (c === ".") return { kind: "floor" };
+    if (c === "#") return { kind: "solid" };
+    if (loc.terrain?.[c]) return { kind: "terrain", terrain: loc.terrain[c] };
+    const id = loc.legend?.[c];
+    if (id) return { kind: this.get(id)?.type === "passage" ? "passage" : "thing", id };
+    if (c === "_") return { kind: "road" };
+    return { kind: "floor" };
+  }
+
+  // ---------- passages ----------
+
+  /** keeps the written directions of a location's passages equal to what its plan shows (SPEC §9.3) */
+  fixDirections(locId, hint) {
+    for (const p of this.passagesOf(locId)) {
+      for (const end of ["a", "b"]) {
+        const L = this.get(p[end]);
+        const key = end === "a" ? "side_a" : "side_b";
+        if (!L?.shape) continue;
+        const g = S.glyphFor(L.legend, p.id);
+        if (!g) continue;
+        const sh = S.parse(L.shape);
+        const O = this.get(p[end === "a" ? "b" : "a"]);
+        const og = O?.shape && S.glyphFor(O.legend, p.id);
+        const across = L.origin && O?.origin && O.parent === L.parent && og ? S.acrossFn(sh, L.origin, S.parse(O.shape), O.origin, og) : null;
+        const d = S.derive(sh, L.legend, p.id, this.up(L), across);
+        const cur = p[key]?.direction;
+        if (d.direction) {
+          if (COMPASS8.includes(cur) && cur !== d.direction) p[key].direction = d.direction;
+        } else if (!cur && hint?.[p.id]?.[end]) {
+          (p[key] ||= {}).direction = hint[p.id][end];
+        }
+      }
+    }
+  }
+
+  /**
+   * A new passage from a cell of `fromId` (x, y in its frame). `side`: the grid side of a door in
+   * the wall, or null for stairs, a ladder, a trapdoor… in the floor (then `vertical`: up or down).
+   * target: { existing: id } | { sibling: name } | { place: name, room: name, kind }
+   */
+  addPassage({ fromId, x, y, side, vertical, nature, name, target }) {
+    const from = this.get(fromId);
+    const fg = this.grid(from);
+    const compass = side ? S.toCompass(side, this.up(from)) : vertical || "down";
+    const back = OPPOSITE[compass];
+    // the cell across the wall, in the frame of the level the new room goes on
+    let across = null;
+    const acrossIn = (levelId) => {
+      if (!side) return null;
+      const [ax, ay] = World.step(fg.hex, World.shifted(fg, y), x, y, side);
+      if (levelId === from.id) return { x: ax, y: ay };
+      if (from.origin && levelId === from.parent) return { x: from.origin.x + ax, y: from.origin.y + ay };
+      return null;
+    };
+    let to;
+    if (target.existing) to = this.get(target.existing);
+    else if (target.sibling !== undefined) {
+      to = { id: this.newId(target.sibling, "room"), type: "location", name: target.sibling || undefined, parent: from.parent || from.id };
+      if (!to.name) delete to.name;
+      this.add(to);
+    } else {
+      const P = this.get(from.parent);
+      const place = { id: this.newId(target.place, "place"), type: "location", name: target.place, parent: P?.parent || P?.id || from.id };
+      this.add(place);
+      to = this.add({ id: this.newId(target.room || target.place, "room"), type: "location", name: target.room || target.place, parent: place.id });
+      this.reindex();
+      this.kinds.set(place.id, target.kind || this.kindOf(from));
+      this.kinds.set(`level:${place.id}`, target.kind || this.kindOf(from));
+      this.kinds.set(to.id, target.kind || this.kindOf(from));
+    }
+    const p = { id: this.newId(name || `${from.id}-${to.id}`, "passage"), type: "passage" };
+    if (name) p.name = name;
+    Object.assign(p, { nature, a: from.id, b: to.id });
+    this.doc.objects.push(p);
+    this.reindex();
+    // the passage on the first plan
+    const c = this.glyphOf(from, p.id);
+    this.paint(from.id, [{ x, y, c }]);
+    const hint = { [p.id]: { a: compass, b: back } };
+    // and on the other end's plan, when it is new or right across the wall
+    across = acrossIn(to.parent);
+    if (!target.existing && target.place === undefined && across) {
+      const occ = this.occupancy(to.parent).get(`${across.x},${across.y}`);
+      if (!occ) this.placeAt(to.id, across.x, across.y, this.glyphOf(to, p.id));
+    } else if (!target.existing && target.place !== undefined) {
+      // a new place: its first room where the passage leads, on a grid of its own (floors line up)
+      const [ax, ay] = side ? World.step(fg.hex, World.shifted(fg, y), x, y, side) : [x, y];
+      const at = { x: (from.origin?.x || 0) + ax, y: (from.origin?.y || 0) + ay };
+      if (this.kindOf(to) !== this.kindOf(from)) { at.x = 0; at.y = 0; }
+      this.placeAt(to.id, at.x, at.y, this.glyphOf(to, p.id));
+    } else if (target.existing && to.origin && to.shape && across) {
+      const lg = this.grid(to);
+      const lx = across.x - to.origin.x, ly = across.y - to.origin.y;
+      const kind = this.cellInfo(to, World.at(lg, lx, ly)).kind;
+      if (["floor", "road", "terrain"].includes(kind)) this.paint(to.id, [{ x: lx, y: ly, c: this.glyphOf(to, p.id) }]);
+    }
+    // a side whose direction the plans cannot show gets it written
+    this.reindex();
+    this.fixDirections(from.id, hint);
+    this.fixDirections(to.id, hint);
+    if (!p.side_a?.direction && !this.derives(p, "a")) (p.side_a ||= {}).direction = compass;
+    if (!p.side_b?.direction && !this.derives(p, "b")) (p.side_b ||= {}).direction = back;
+    reorderSides(p);
+    return p;
+  }
+  /** the direction a passage leaves `locId` by, as written */
+  passageDir(p, locId) {
+    const side = p.a === locId ? p.side_a : p.side_b;
+    return side?.direction || null;
+  }
+  /** whether the plan of that end shows the direction of the passage */
+  derives(p, end) {
+    const L = this.get(p[end]);
+    if (!L?.shape || !S.glyphFor(L.legend, p.id)) return false;
+    const sh = S.parse(L.shape);
+    const O = this.get(p[end === "a" ? "b" : "a"]);
+    const og = O?.shape && S.glyphFor(O.legend, p.id);
+    const across = L.origin && O?.origin && O.parent === L.parent && og ? S.acrossFn(sh, L.origin, S.parse(O.shape), O.origin, og) : null;
+    return !!S.derive(sh, L.legend, p.id, this.up(L), across).direction;
+  }
+
+  // ---------- objects ----------
+
+  add(obj) {
+    obj.id ||= this.newId(obj.name, obj.type);
+    // next to what it belongs with: after its parent and the parent's other children
+    let at = -1;
+    if (obj.parent) this.doc.objects.forEach((o, i) => { if (o.id === obj.parent || o.parent === obj.parent) at = i; });
+    if (at < 0) this.doc.objects.push(obj); else this.doc.objects.splice(at + 1, 0, obj);
+    this.reindex();
+    return obj;
+  }
+  addLocation({ name, parent, kind }) {
+    const loc = this.add({ id: this.newId(name, "place"), type: "location", name, parent });
+    if (kind) this.kinds.set(loc.id, kind);
+    return loc;
+  }
+  /** a contained object; `required` attributes get a first value so the world stays valid */
+  addThing(type, parent, name) {
+    const o = { id: this.newId(name, type), type };
+    if (name) o.name = name;
+    o.parent = parent;
+    if (type === "mob") o.creatures = [{ name: name || "Creature" }];
+    if (type === "event") o.trigger = "";
+    if (type === "encounter-table") Object.assign(o, { die: "d6", entries: [{ range: "1-6", text: "" }] });
+    return this.add(o);
+  }
+  /** puts an object on a cell of a location's plan */
+  place(locId, id, x, y) {
+    const loc = this.get(locId);
+    this.paint(locId, [{ x, y, c: this.glyphOf(loc, id) }]);
+  }
+  /** takes an object off its location's plan (the cells become floor) */
+  unplace(locId, id) {
+    const loc = this.get(locId);
+    const g = S.glyphFor(loc?.legend, id);
+    if (!g) return;
+    const grid = this.grid(loc);
+    grid.rows.forEach((r) => r.forEach((c, x) => { if (c === g) r[x] = "."; }));
+    this.writeGrid(loc, grid);
+    this.fixDirections(locId);
+  }
+  /** where an object is drawn: [{ loc, cells: [[x, y]] }] */
+  placements(id) {
+    const out = [];
+    for (const loc of this.doc.objects) {
+      if (loc.type !== "location" || !loc.shape) continue;
+      const g = S.glyphFor(loc.legend, id);
+      if (g) out.push({ loc, cells: S.cells(S.parse(loc.shape), g) });
+    }
+    return out;
+  }
+
+  /** moves a placed room on its parent's grid; false if it would cover another room */
+  move(locId, dx, dy) {
+    const loc = this.get(locId);
+    if (!loc?.origin) return false;
+    if (this.kindOf(loc) === "hex") dy *= 2;
+    const occ = this.occupancy(loc.parent);
+    const g = this.grid(loc);
+    for (let y = 0; y < g.rows.length; y++) for (let x = 0; x < g.rows[y].length; x++) {
+      const c = g.rows[y][x];
+      if (c === " " || c === "#") continue;
+      const o = occ.get(`${loc.origin.x + x + dx},${loc.origin.y + y + dy}`);
+      if (o && o !== locId) return false;
+    }
+    loc.origin = { x: loc.origin.x + dx, y: loc.origin.y + dy };
+    this.normalizeLevel(loc.parent);
+    this.fixDirections(locId);
+    for (const p of this.passagesOf(locId)) this.fixDirections(p.a === locId ? p.b : p.a);
+    return true;
+  }
+
+  /** what deleting an object takes with it, and what still points at it */
+  removal(id) {
+    const gone = new Set();
+    const walk = (oid) => { if (gone.has(oid)) return; gone.add(oid); for (const c of this.children(oid)) walk(c.id); };
+    walk(id);
+    for (const oid of [...gone]) {
+      if (this.get(oid)?.type === "location") for (const p of this.passagesOf(oid)) walk(p.id);
+    }
+    const refs = [];
+    for (const o of this.doc.objects) {
+      if (gone.has(o.id)) continue;
+      if (o.from && gone.has(o.from)) refs.push(o);
+      else if ((o.targets || []).some((t) => gone.has(t)) || (o.key || []).some((t) => gone.has(t))) refs.push(o);
+      else if ((o.entries || []).some((e) => gone.has(e.mob))) refs.push(o);
+      else if ([o.side_a, o.side_b].some((s) => s && gone.has(s.revealed_by))) refs.push(o);
+      else if (o.node && gone.has(o.node)) refs.push(o);
+    }
+    return { gone: [...gone].map((i) => this.get(i)).filter(Boolean), refs };
+  }
+  remove(id) {
+    const { gone } = this.removal(id);
+    const ids = new Set(gone.map((o) => o.id));
+    const touched = new Set();
+    for (const loc of this.doc.objects) {
+      if (loc.type !== "location" || !loc.legend || ids.has(loc.id)) continue;
+      const glyphs = Object.keys(loc.legend).filter((g) => ids.has(loc.legend[g]));
+      if (!glyphs.length) continue;
+      const grid = this.grid(loc);
+      grid.rows.forEach((r) => r.forEach((c, x) => { if (glyphs.includes(c)) r[x] = "."; }));
+      this.writeGrid(loc, grid);
+      touched.add(loc.id);
+    }
+    this.doc.objects = this.doc.objects.filter((o) => !ids.has(o.id));
+    for (const o of this.doc.objects) {
+      if (o.targets) { o.targets = o.targets.filter((t) => !ids.has(t)); if (!o.targets.length) delete o.targets; }
+      if (o.key) { o.key = o.key.filter((t) => !ids.has(t)); if (!o.key.length) delete o.key; }
+      for (const e of o.entries || []) if (ids.has(e.mob)) delete e.mob;
+      for (const s of [o.side_a, o.side_b]) if (s && ids.has(s.revealed_by)) delete s.revealed_by;
+    }
+    ids.forEach((i) => this.retired.add(i));
+    this.reindex();
+    touched.forEach((l) => this.fixDirections(l));
+  }
+
+  // ---------- versions ----------
+
+  /** brings a world of an older version to this one; returns what it changed, for the user */
+  upgrade() {
+    const notes = [];
+    const v = this.doc.version || "0.1";
+    if (!older(v, FORMAT_VERSION)) return notes;
+    if (older(v, "0.4")) {
+      // doors without closure were open before 0.4
+      let n = 0;
+      for (const p of this.doc.objects) if (p.type === "passage" && ["door", "gate", "trapdoor"].includes(p.nature) && !p.closure) { p.closure = "open"; n++; }
+      if (n) notes.push(["{0} doors had no closure: written “open”, as version {1} meant.", n, v]);
+    }
+    if (older(v, "0.5")) {
+      // "_" is a road since 0.5: a key "_" gets another character
+      for (const loc of this.doc.objects) {
+        for (const k of ["legend", "terrain"]) {
+          if (loc.type !== "location" || !loc[k] || !("_" in loc[k])) continue;
+          const c = this.freeGlyph(loc, "");
+          loc[k][c] = loc[k]._;
+          delete loc[k]._;
+          loc.shape = loc.shape.split("_").join(c);
+          notes.push(["In {0}, the character “_” (a road since 0.5) is now “{1}”.", this.nameOf(loc), c]);
+        }
+      }
+    }
+    this.doc.version = FORMAT_VERSION;
+    notes.unshift(["This world was written for version {0} of the format; it is saved in version {1}.", v, FORMAT_VERSION]);
+    this.reindex();
+    return notes;
+  }
+}
+
+// a passage reads better with its sides after its ends
+function reorderSides(p) {
+  for (const k of ["side_a", "side_b"]) if (p[k]) { const v = p[k]; delete p[k]; p[k] = v; }
+}
+
+export { S as DMShape };

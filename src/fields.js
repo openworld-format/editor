@@ -1,0 +1,143 @@
+// The attributes the editor shows for each type of object (SPEC.md §6.2, §7, §9, §10).
+// Field types: text, md (Markdown), enum, bool, int, check, list (strings), entries (a table),
+// coins, ids, grid, orientation, side, json, nature.
+import { NATURES } from "./model.js";
+
+const DIRS = ["", "n", "ne", "e", "se", "s", "sw", "w", "nw", "up", "down", "in", "out"];
+export const TYPE_LABEL = {
+  location: "Place", passage: "Passage", mob: "Creatures", loot: "Loot", trap: "Trap", npc: "NPC",
+  fixture: "Feature", document: "Document", event: "Event", "encounter-table": "Encounter table",
+  service: "Service", clue: "Clue", quest: "Quest", node: "Scene",
+};
+
+// shown on every object, after its own attributes; the rarer ones under "More"
+const SHARED = [
+  { key: "description", label: "Description", type: "md", hint: "What the players perceive. A quote starting with [!read] is read aloud." },
+  { key: "notes", label: "DM notes", type: "md" },
+];
+export const MORE = [
+  { key: "visibility", label: "Visibility", type: "enum", options: ["", "visible", "hidden", "dm-only"], def: "visible" },
+  { key: "discovery", label: "Found with", type: "check" },
+  { key: "where", label: "Where in its place", type: "text", hint: "south alcove, near the square…" },
+  { key: "presence", label: "When it is there", type: "text", hint: "only at night…" },
+  { key: "tags", label: "Tags", type: "list" },
+  { key: "ext", label: "Game-system data (JSON)", type: "json", hint: "e.g. { \"dnd5e\": { \"hp\": 27 } }" },
+];
+const NAME = { key: "name", label: "Name", type: "text" };
+
+export const FIELDS = {
+  location: [
+    NAME,
+    { key: "access", label: "Its rooms are reached", type: "enum", options: ["", "open", "passages"], def: "open", labels: { open: "freely (a region, a town)", passages: "only through passages (a building)" } },
+    ...SHARED,
+    { key: "conditions", label: "Conditions", type: "list", hint: "darkness, fog… separated by commas" },
+    { key: "grid", label: "Cell size", type: "grid" },
+    { key: "orientation", label: "Top of the plan", type: "orientation" },
+  ],
+  passage: [
+    NAME,
+    { key: "nature", label: "What it is", type: "nature", options: NATURES },
+    { key: "closure", label: "At the start", type: "enum", options: ["", "open", "closed", "locked", "barred"] },
+    { key: "lock", label: "Lock", type: "check" },
+    { key: "key", label: "Opened by", type: "ids", of: ["loot", "document"] },
+    { key: "flow", label: "Crossed", type: "enum", options: ["", "both", "a-to-b", "b-to-a"], def: "both", labels: { both: "both ways", "a-to-b": "only from {a}", "b-to-a": "only from {b}" } },
+    ...SHARED,
+    { key: "side_a", label: "From {a}", type: "side" },
+    { key: "side_b", label: "From {b}", type: "side" },
+  ],
+  mob: [
+    NAME,
+    { key: "creatures", label: "Creatures", type: "entries", cols: [{ key: "name", label: "Name", required: true }, { key: "count", label: "Count", type: "int", width: 4 }, { key: "catalog", label: "Catalog", hint: "srd-5.1:goblin" }] },
+    { key: "behavior", label: "Behaviour", type: "md" },
+    ...SHARED,
+  ],
+  loot: [
+    NAME,
+    { key: "items", label: "Items", type: "entries", cols: [{ key: "name", label: "Name", required: true }, { key: "quantity", label: "Qty", type: "int", width: 4 }, { key: "rarity", label: "Rarity", type: "enum", options: ["", "common", "uncommon", "rare", "very-rare", "legendary", "artifact"] }, { key: "value", label: "Value", width: 6 }, { key: "catalog", label: "Catalog" }, { key: "notes", label: "Notes" }] },
+    { key: "coins", label: "Coins", type: "coins" },
+    { key: "container", label: "Container", type: "text", hint: "chest, corpse, under the floorboards" },
+    ...SHARED,
+  ],
+  trap: [
+    NAME,
+    { key: "trigger", label: "Trigger", type: "text" },
+    { key: "detect", label: "Spotted with", type: "check" },
+    { key: "disarm", label: "Disarmed with", type: "check" },
+    { key: "save", label: "Resisted with", type: "check" },
+    { key: "effect", label: "Effect", type: "md" },
+    { key: "armed", label: "Armed at the start", type: "bool", def: true },
+    { key: "resets", label: "Re-arms after triggering", type: "bool", def: false },
+    ...SHARED,
+  ],
+  npc: [
+    NAME,
+    { key: "role", label: "Role", type: "text", hint: "innkeeper, spy…" },
+    { key: "attitude", label: "Attitude", type: "enum", options: ["", "friendly", "neutral", "hostile"], def: "neutral" },
+    { key: "catalog", label: "Stat block", type: "text", hint: "srd-5.1:veteran" },
+    { key: "goals", label: "Goals", type: "md" },
+    { key: "personality", label: "Personality", type: "md" },
+    ...SHARED,
+  ],
+  fixture: [NAME, { key: "interactions", label: "When used", type: "md" }, ...SHARED],
+  document: [
+    NAME,
+    { key: "form", label: "Form", type: "text", hint: "letter, map, journal…" },
+    { key: "text", label: "Text, as the players read it", type: "md" },
+    ...SHARED,
+  ],
+  event: [
+    NAME,
+    { key: "trigger", label: "When", type: "text", required: true },
+    { key: "effect", label: "What happens", type: "md" },
+    { key: "repeat", label: "Happens", type: "enum", options: ["", "once", "each"], def: "once", labels: { once: "once", each: "each time" } },
+    ...SHARED,
+  ],
+  "encounter-table": [
+    NAME,
+    { key: "mode", label: "Mode", type: "enum", options: ["", "roll", "sequence"], def: "roll", labels: { roll: "roll a die", sequence: "in order" } },
+    { key: "die", label: "Die", type: "text", hint: "d12" },
+    { key: "when", label: "When", type: "text", hint: "each hour of travel" },
+    { key: "entries", label: "Entries", type: "entries", cols: [{ key: "range", label: "Roll", width: 5 }, { key: "text", label: "What happens" }, { key: "mob", label: "Creatures", type: "id", of: ["mob"] }] },
+    ...SHARED,
+  ],
+  service: [
+    NAME,
+    { key: "offers", label: "Offers", type: "entries", cols: [{ key: "name", label: "Name", required: true }, { key: "price", label: "Price", width: 8 }, { key: "catalog", label: "Catalog" }] },
+    { key: "hours", label: "Hours", type: "text" },
+    ...SHARED,
+  ],
+  clue: [NAME, { key: "content", label: "What is learned", type: "md" }, ...SHARED],
+};
+
+export const SIDE = [
+  { key: "direction", label: "Direction", type: "enum", options: DIRS },
+  { key: "label", label: "Label", type: "text", hint: "north wall, behind the tapestry" },
+  { key: "description", label: "Description", type: "md" },
+  { key: "visibility", label: "Hidden from this side", type: "enum", options: ["", "visible", "hidden"], def: "visible" },
+  { key: "discovery", label: "Found with", type: "check" },
+  { key: "revealed_by", label: "Revealed by", type: "text", hint: "other-side, or the id of an event" },
+];
+
+export const WORLD_FIELDS = [
+  { key: "title", label: "Title", type: "text", required: true },
+  { key: "system", label: "Game system", type: "text", hint: "dnd5e, dnd5e-2024…", list: ["dnd5e", "dnd5e-2024"] },
+  { key: "description", label: "Description", type: "md" },
+  { key: "grid", label: "Cell size", type: "grid" },
+  { key: "orientation", label: "Top of the plans", type: "orientation" },
+];
+
+/** a check as one line: "Perception 15", "Perception 15 — with a light", or free text */
+export function checkText(v) {
+  if (!v) return "";
+  if (typeof v === "string") return v;
+  return `${v.skill ?? ""} ${v.dc ?? ""}`.trim() + (v.note ? ` — ${v.note}` : "");
+}
+export function parseCheck(s) {
+  s = String(s).trim();
+  if (!s) return undefined;
+  const m = s.match(/^(.+?)\s+(\d+)(?:\s+[—–-]\s+(.+))?$/);
+  if (!m) return s;
+  const c = { skill: m[1], dc: Number(m[2]) };
+  if (m[3]) c.note = m[3];
+  return c;
+}

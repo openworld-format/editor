@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenWorld Editor demo</title>
+  <!-- the viewer, for the Preview button -->
+  <link rel="stylesheet" href="../node_modules/openworld-viewer/dist/openworld-viewer.css">
+  <script src="../node_modules/openworld-viewer/dist/openworld-viewer.js"></script>
+  <link rel="stylesheet" href="../dist/openworld-editor.css">
+  <style>
+    html, body { margin: 0; height: 100%; }
+    #editor { height: 100vh; height: 100dvh; }
+  </style>
+</head>
+<body>
+  <div id="editor"></div>
+  <script src="../dist/openworld-editor.js"></script>
+  <script>
+    // The world is kept in this browser (localStorage) between visits. ?example opens Brackenford,
+    // the format's example world; ?fr shows the editor in French.
+    const params = new URLSearchParams(location.search);
+    const options = { preview: window.OpenWorldViewer, locale: params.has("fr") ? "fr" : "en" };
+    if (params.has("example")) {
+      fetch("brackenford.owf").then((r) => r.text()).then((world) => OpenWorldEditor.mount("#editor", { ...options, world, fileName: "brackenford.owf" }));
+    } else OpenWorldEditor.mount("#editor", options);
+  </script>
+</body>
+</html>

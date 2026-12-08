@@ -1,0 +1,2970 @@
+{
+  "format": "openworld",
+  "version": "0.5",
+  "world": {
+    "title": "Brackenford",
+    "system": "dnd5e-2024",
+    "description": "A village at the ford of a small river, the vale of bracken and pasture around it, the Greywood beyond, and a cave in the hills that someone has been digging out.\n\nAn original example world for the OpenWorld Format: a village with an inn, a shop, a church and a manor, each with its plans; a hexcrawl with a road, a river, undergrowth and forest, and random encounters on and off the road; and a cave in two levels, the first natural, the second cut by human hands. It has no story yet: the places, people and creatures are ready for one.\n\nWritten for the OpenWorld Format and released under the Creative Commons Attribution 4.0 International License (CC BY 4.0). Creature and item names refer to the System Reference Document 5.2 by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd, licensed under CC BY 4.0.",
+    "orientation": {
+      "up": "n"
+    }
+  },
+  "objects": [
+    {
+      "id": "bf-caves",
+      "type": "location",
+      "name": "The Bracken Caves",
+      "parent": "bf-fields",
+      "access": "passages",
+      "description": "A cave in the north-east hills, hidden by bracken, that goes further down than anyone in the village knows."
+    },
+    {
+      "id": "bf-cave-bats",
+      "type": "location",
+      "name": "Bat roost",
+      "parent": "bf-caves-1",
+      "description": "A high cavern whose ceiling moves: thousands of bats. The floor is deep in guano.",
+      "shape": "A...\n>..D.B\n.....\n>C..\n",
+      "legend": {
+        "A": "bf-p-c1-mouth-bats",
+        "B": "bf-p-c1-bats-spiders",
+        "C": "bf-p-c1-bats-pool",
+        "D": "bf-bats"
+      },
+      "origin": {
+        "x": 7,
+        "y": 2
+      }
+    },
+    {
+      "id": "bf-bats",
+      "type": "mob",
+      "name": "Bat swarm",
+      "creatures": [
+        {
+          "name": "Swarm of Bats",
+          "count": 2,
+          "catalog": "srd-5.2:swarm-of-bats"
+        }
+      ],
+      "behavior": "Erupts at any bright light or loud noise, then scatters.",
+      "parent": "bf-cave-bats"
+    },
+    {
+      "id": "bf-cave-dig",
+      "type": "location",
+      "name": "The dig",
+      "parent": "bf-caves-1",
+      "description": "> [!read]\n> Here the cave changes: the walls are cut square, there are pick marks on the rock, and a stair of dressed stone goes down into a black doorway.",
+      "shape": ">AB\n.C.\n>..\n",
+      "legend": {
+        "A": "bf-p-c1-grotto-dig",
+        "B": "bf-dig-goblins",
+        "C": "bf-p-cave-stair"
+      },
+      "origin": {
+        "x": 12,
+        "y": 9
+      }
+    },
+    {
+      "id": "bf-dig-goblins",
+      "type": "mob",
+      "name": "Hired goblins",
+      "creatures": [
+        {
+          "name": "Goblin Warrior",
+          "count": 3,
+          "catalog": "srd-5.2:goblin-warrior"
+        }
+      ],
+      "behavior": "Paid to guard the stair. They demand a password (\"Deeper\") and fight if they don't hear it.",
+      "parent": "bf-cave-dig"
+    },
+    {
+      "id": "bf-goblin-pay",
+      "type": "loot",
+      "coins": {
+        "sp": 18
+      },
+      "items": [
+        {
+          "name": "Lead wage tokens stamped O",
+          "quantity": 3
+        }
+      ],
+      "parent": "bf-dig-goblins"
+    },
+    {
+      "id": "bf-cave-grotto",
+      "type": "location",
+      "name": "Fungus grotto",
+      "parent": "bf-caves-1",
+      "description": "A low grotto where fallen rock is furred with pale fungus that glows faintly.",
+      "shape": "> ..\nA.::.\n>.::.B\n C..\n",
+      "legend": {
+        "A": "bf-p-c1-pool-grotto",
+        "B": "bf-p-c1-grotto-dig",
+        "C": "bf-grotto-rats"
+      },
+      "terrain": {
+        ":": "difficult"
+      },
+      "origin": {
+        "x": 7,
+        "y": 7
+      }
+    },
+    {
+      "id": "bf-grotto-rats",
+      "type": "mob",
+      "name": "Giant rats",
+      "creatures": [
+        {
+          "name": "Giant Rat",
+          "count": 5,
+          "catalog": "srd-5.2:giant-rat"
+        }
+      ],
+      "behavior": "Swarm whatever is weakest; flee from fire.",
+      "parent": "bf-cave-grotto"
+    },
+    {
+      "id": "bf-cave-mouth",
+      "type": "location",
+      "name": "Cave mouth",
+      "parent": "bf-caves-1",
+      "description": "> [!read]\n> Behind a curtain of bracken the hillside opens into a low cave. Daylight reaches a few yards in; beyond, the floor slopes down into the dark and the air smells of wet stone.",
+      "shape": " ...\n>.B.A.\n....\n> ..\n",
+      "legend": {
+        "A": "bf-p-c1-mouth-bats",
+        "B": "bf-p-cave-mouth"
+      },
+      "origin": {
+        "x": 3,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-cave-pool",
+      "type": "location",
+      "name": "The black pool",
+      "parent": "bf-caves-1",
+      "description": "> [!read]\n> The cavern floor drops into still black water. Your light does not reach the bottom.",
+      "shape": "> ...\n.C~~DA\n>.~==B.\n .~.\n",
+      "legend": {
+        "A": "bf-p-c1-bats-pool",
+        "B": "bf-p-c1-pool-grotto",
+        "C": "bf-pool-ooze",
+        "D": "bf-pool-trap"
+      },
+      "terrain": {
+        "~": "shallow-water",
+        "=": "deep-water"
+      },
+      "origin": {
+        "x": 2,
+        "y": 5
+      }
+    },
+    {
+      "id": "bf-pool-ooze",
+      "type": "mob",
+      "name": "Gray ooze",
+      "creatures": [
+        {
+          "name": "Gray Ooze",
+          "catalog": "srd-5.2:gray-ooze"
+        }
+      ],
+      "behavior": "Lies on the ledge looking like wet rock.",
+      "parent": "bf-cave-pool"
+    },
+    {
+      "id": "bf-pool-trap",
+      "type": "trap",
+      "name": "Slick ledge",
+      "trigger": "crossing the pool's edge without care",
+      "detect": {
+        "skill": "Wisdom (Perception)",
+        "dc": 12
+      },
+      "save": {
+        "skill": "Dexterity",
+        "dc": 12
+      },
+      "effect": "The creature slides into the deep water and must swim.",
+      "parent": "bf-cave-pool"
+    },
+    {
+      "id": "bf-cave-spiders",
+      "type": "location",
+      "name": "Spider gallery",
+      "parent": "bf-caves-1",
+      "description": "A dry side cavern hung with old webs, thick as sailcloth, and the husks of things caught in them.",
+      "shape": " A.C\n>..B.\n...\n",
+      "legend": {
+        "A": "bf-p-c1-bats-spiders",
+        "B": "bf-cave-spiders-mob",
+        "C": "bf-web-husk"
+      },
+      "origin": {
+        "x": 11,
+        "y": 4
+      }
+    },
+    {
+      "id": "bf-cave-spiders-mob",
+      "type": "mob",
+      "name": "Giant spiders",
+      "creatures": [
+        {
+          "name": "Giant Spider",
+          "count": 2,
+          "catalog": "srd-5.2:giant-spider"
+        }
+      ],
+      "behavior": "Hide in the webs above the crawl and drop on whoever comes through.",
+      "parent": "bf-cave-spiders"
+    },
+    {
+      "id": "bf-web-husk",
+      "type": "loot",
+      "container": "a husk in the webs: a digger who wandered",
+      "coins": {
+        "sp": 9
+      },
+      "items": [
+        {
+          "name": "Miner's pick",
+          "catalog": "srd-5.2:miner-s-pick"
+        }
+      ],
+      "parent": "bf-cave-spiders"
+    },
+    {
+      "id": "bf-husk-token",
+      "type": "document",
+      "name": "A wage token",
+      "form": "token",
+      "text": "A lead token stamped O and a number: 7.",
+      "parent": "bf-web-husk"
+    },
+    {
+      "id": "bf-caves-1",
+      "type": "location",
+      "name": "Upper caves",
+      "parent": "bf-caves",
+      "access": "passages",
+      "description": "Natural caverns of wet limestone, joined by low openings.",
+      "grid": {
+        "size": 10,
+        "unit": "ft"
+      },
+      "conditions": [
+        "darkness"
+      ]
+    },
+    {
+      "id": "bf-caves-2",
+      "type": "location",
+      "name": "The workings",
+      "parent": "bf-caves",
+      "access": "passages",
+      "description": "Galleries and rooms cut square into the rock by miners: someone has been digging here for months.",
+      "grid": {
+        "size": 5,
+        "unit": "ft"
+      },
+      "conditions": [
+        "darkness"
+      ]
+    },
+    {
+      "id": "bf-w-barracks",
+      "type": "location",
+      "name": "Barracks",
+      "parent": "bf-caves-2",
+      "description": "Twenty bunks in rows, most of them empty. Those that are not hold men who do not wake.",
+      "shape": "....A.....\n..B...B...\n..........\n..........\n..........\n.........C\n",
+      "legend": {
+        "A": "bf-p-w-barracks",
+        "B": "bf-w-sleepers",
+        "C": "bf-jory"
+      },
+      "origin": {
+        "x": 16,
+        "y": 7
+      }
+    },
+    {
+      "id": "bf-w-sleepers",
+      "type": "mob",
+      "name": "The diggers who do not wake",
+      "creatures": [
+        {
+          "name": "Zombie",
+          "count": 4,
+          "catalog": "srd-5.2:zombie"
+        }
+      ],
+      "behavior": "Lie in their bunks until the master calls, then rise all at once.",
+      "parent": "bf-w-barracks"
+    },
+    {
+      "id": "bf-jory",
+      "type": "npc",
+      "name": "Jory Pollard",
+      "role": "digger",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "friendly",
+      "description": "A young man chained to the last bunk, grey with dust, still alive.",
+      "goals": "Go home.",
+      "parent": "bf-w-barracks"
+    },
+    {
+      "id": "bf-w-collapse",
+      "type": "location",
+      "name": "Collapsed drift",
+      "parent": "bf-caves-2",
+      "description": "A drift where the roof came down. Rubble fills it, and under the rubble, boots.",
+      "shape": "::::::::\n::::B:::\n::::::::\n::AAA:::\n",
+      "legend": {
+        "A": "bf-p-w-collapse",
+        "B": "bf-collapse-dead"
+      },
+      "terrain": {
+        ":": "difficult"
+      },
+      "origin": {
+        "x": 20,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-collapse-dead",
+      "type": "mob",
+      "name": "The buried",
+      "creatures": [
+        {
+          "name": "Zombie",
+          "count": 3,
+          "catalog": "srd-5.2:zombie"
+        }
+      ],
+      "behavior": "Claw their way out of the rubble when anyone walks over it.",
+      "parent": "bf-w-collapse"
+    },
+    {
+      "id": "bf-w-cross",
+      "type": "location",
+      "name": "Cross passage",
+      "parent": "bf-caves-2",
+      "description": "A narrow passage going south, cut more carefully than the rest, toward an iron door.",
+      "shape": "AAA\n...\n...\n...\n...\n...\n.C.\n...\n.B.\n",
+      "legend": {
+        "A": "bf-p-w-cross",
+        "B": "bf-p-w-iron-door",
+        "C": "bf-w-pit"
+      },
+      "origin": {
+        "x": 10,
+        "y": 7
+      }
+    },
+    {
+      "id": "bf-w-pit",
+      "type": "trap",
+      "name": "Pit",
+      "trigger": "the third flagstone from the iron door",
+      "detect": {
+        "skill": "Wisdom (Perception)",
+        "dc": 13
+      },
+      "disarm": {
+        "skill": "Dexterity (Thieves' Tools)",
+        "dc": 13
+      },
+      "save": {
+        "skill": "Dexterity",
+        "dc": 13
+      },
+      "effect": "A 20 ft pit: 2d6 bludgeoning damage.",
+      "armed": true,
+      "resets": true,
+      "parent": "bf-w-cross"
+    },
+    {
+      "id": "bf-w-gallery",
+      "type": "location",
+      "name": "Long gallery",
+      "parent": "bf-caves-2",
+      "description": "> [!read]\n> A straight gallery cut square through the rock, propped with new timber. Rails for ore carts run along the floor.",
+      "shape": "..AAAA....B...........CCC...\n............................\n....D.....EEE.......F.......\n",
+      "legend": {
+        "A": "bf-p-w-stairhead",
+        "B": "bf-p-w-ore",
+        "C": "bf-p-w-collapse",
+        "D": "bf-p-w-guardroom",
+        "E": "bf-p-w-cross",
+        "F": "bf-p-w-barracks"
+      },
+      "origin": {
+        "x": 0,
+        "y": 4
+      }
+    },
+    {
+      "id": "bf-w-guardroom",
+      "type": "location",
+      "name": "Guard room",
+      "parent": "bf-caves-2",
+      "description": "A table, stools, dice, a brazier and a rack of spears.",
+      "shape": "....A...\n........\n...B....\n........\n........\n........\n",
+      "legend": {
+        "A": "bf-p-w-guardroom",
+        "B": "bf-w-guards"
+      },
+      "origin": {
+        "x": 0,
+        "y": 7
+      }
+    },
+    {
+      "id": "bf-w-guards",
+      "type": "mob",
+      "name": "Orr's guards",
+      "creatures": [
+        {
+          "name": "Bandit",
+          "count": 3,
+          "catalog": "srd-5.2:bandit"
+        },
+        {
+          "name": "Bandit Captain",
+          "catalog": "srd-5.2:bandit-captain"
+        }
+      ],
+      "behavior": "Dicing. One runs to warn the master at the first sign of trouble.",
+      "parent": "bf-w-guardroom"
+    },
+    {
+      "id": "bf-guards-purse",
+      "type": "loot",
+      "coins": {
+        "gp": 24,
+        "sp": 66
+      },
+      "items": [
+        {
+          "name": "Key to Silas Crane's room at the inn"
+        }
+      ],
+      "parent": "bf-w-guards"
+    },
+    {
+      "id": "bf-w-hall",
+      "type": "location",
+      "name": "The master's hall",
+      "parent": "bf-caves-2",
+      "description": "> [!read]\n> A long hall cut smooth as glass, lit by cold blue lamps. At the far end, beneath a ring of carved symbols, someone is waiting for you.",
+      "shape": ".......A..........\n........D........E\n.............C...B\n.................E\n........D.........\n..................\n",
+      "legend": {
+        "A": "bf-p-w-iron-door",
+        "B": "bf-p-w-study",
+        "C": "bf-orr",
+        "D": "bf-orr-acolytes",
+        "E": "bf-sigil-ring"
+      },
+      "origin": {
+        "x": 4,
+        "y": 16
+      }
+    },
+    {
+      "id": "bf-orr",
+      "type": "npc",
+      "name": "Master Maelis Orr",
+      "role": "the master of the workings",
+      "catalog": "srd-5.2:mage",
+      "attitude": "hostile",
+      "description": "A tall, hollow-cheeked figure in a miner's leather coat over silk, with rings on every finger and blue fire in their eyes.",
+      "personality": "Courteous to the point of insult; never raises their voice.",
+      "goals": "Finish the dig and open what lies beneath the hill.",
+      "parent": "bf-w-hall"
+    },
+    {
+      "id": "bf-orr-acolytes",
+      "type": "mob",
+      "name": "Orr's acolytes",
+      "creatures": [
+        {
+          "name": "Cultist",
+          "count": 2,
+          "catalog": "srd-5.2:cultist"
+        },
+        {
+          "name": "Cultist Fanatic",
+          "catalog": "srd-5.2:cultist-fanatic"
+        }
+      ],
+      "behavior": "Stand between the party and their master; the fanatic casts from the back.",
+      "parent": "bf-w-hall"
+    },
+    {
+      "id": "bf-sigil-ring",
+      "type": "fixture",
+      "name": "Ring of carved symbols",
+      "description": "A ring of symbols cut into the far wall, around a smooth patch of rock that is warm to the touch.",
+      "parent": "bf-w-hall"
+    },
+    {
+      "id": "bf-w-ore",
+      "type": "location",
+      "name": "Ore store",
+      "parent": "bf-caves-2",
+      "description": "Heaps of broken grey rock flecked with silver, and empty sacks.",
+      "shape": "......\n...B..\n......\nC.A...\n",
+      "legend": {
+        "A": "bf-p-w-ore",
+        "B": "bf-ore-ooze",
+        "C": "bf-silver-ore"
+      },
+      "origin": {
+        "x": 8,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-ore-ooze",
+      "type": "mob",
+      "name": "Ochre jelly in the ore",
+      "creatures": [
+        {
+          "name": "Gray Ooze",
+          "count": 2,
+          "catalog": "srd-5.2:gray-ooze"
+        }
+      ],
+      "behavior": "Seeps out of the heaps of rock when disturbed.",
+      "parent": "bf-w-ore"
+    },
+    {
+      "id": "bf-silver-ore",
+      "type": "loot",
+      "name": "Silver ore",
+      "container": "sacks by the door",
+      "items": [
+        {
+          "name": "Sack of silver ore",
+          "quantity": 6,
+          "value": "20 gp each"
+        }
+      ],
+      "parent": "bf-w-ore"
+    },
+    {
+      "id": "bf-w-stairhead",
+      "type": "location",
+      "name": "Stair foot",
+      "parent": "bf-caves-2",
+      "description": "The stair from the caves above ends in a square room with a rack of lanterns.",
+      "shape": "C...\n.A..\n....\nBBBB\n",
+      "legend": {
+        "A": "bf-p-cave-stair",
+        "B": "bf-p-w-stairhead",
+        "C": "bf-lantern-rack"
+      },
+      "origin": {
+        "x": 2,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-lantern-rack",
+      "type": "fixture",
+      "name": "Lantern rack",
+      "description": "Six hooded lanterns, two of them filled.",
+      "parent": "bf-w-stairhead"
+    },
+    {
+      "id": "bf-w-study",
+      "type": "location",
+      "name": "Hidden study",
+      "parent": "bf-caves-2",
+      "description": "A small cell with a desk, a cot, a locked coffer and shelves of notebooks.",
+      "shape": ".C...B\n......\nA.....\n......\n......\n......\n",
+      "legend": {
+        "A": "bf-p-w-study",
+        "B": "bf-orr-coffer",
+        "C": "bf-orr-journal"
+      },
+      "origin": {
+        "x": 22,
+        "y": 16
+      }
+    },
+    {
+      "id": "bf-orr-coffer",
+      "type": "loot",
+      "container": "a locked iron coffer",
+      "coins": {
+        "gp": 310,
+        "pp": 20
+      },
+      "items": [
+        {
+          "name": "Spellbook",
+          "notes": "Orr's: Burning Hands, Detect Magic, Mage Armor, Misty Step, Hold Person, Animate Dead."
+        },
+        {
+          "name": "Wand of Magic Missiles",
+          "catalog": "srd-5.2:wand-of-magic-missiles",
+          "rarity": "uncommon"
+        }
+      ],
+      "parent": "bf-w-study"
+    },
+    {
+      "id": "bf-orr-journal",
+      "type": "document",
+      "name": "Orr's journal",
+      "form": "journal",
+      "text": "The hill is hollow, as the old maps said. Below the silver, the stone sings. Six diggers spent this month; the steward wants more gold, the smith more iron. Patience: three more yards.",
+      "parent": "bf-w-study"
+    },
+    {
+      "id": "bf-p-c1-bats-pool",
+      "type": "passage",
+      "name": "Slope down",
+      "a": "bf-cave-bats",
+      "b": "bf-cave-pool",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-c1-bats-spiders",
+      "type": "passage",
+      "name": "Dry crawl",
+      "a": "bf-cave-bats",
+      "b": "bf-cave-spiders",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-c1-grotto-dig",
+      "type": "passage",
+      "name": "Low arch",
+      "a": "bf-cave-grotto",
+      "b": "bf-cave-dig",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-c1-mouth-bats",
+      "type": "passage",
+      "name": "Into the dark",
+      "a": "bf-cave-mouth",
+      "b": "bf-cave-bats",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-c1-pool-grotto",
+      "type": "passage",
+      "name": "Ledge",
+      "a": "bf-cave-pool",
+      "b": "bf-cave-grotto",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-cave-mouth",
+      "type": "passage",
+      "name": "Cave mouth",
+      "a": "bf-brake",
+      "b": "bf-cave-mouth",
+      "nature": "path",
+      "side_a": {
+        "direction": "down",
+        "visibility": "hidden",
+        "discovery": {
+          "skill": "Wisdom (Survival)",
+          "dc": 13,
+          "note": "or following the cart tracks from the road"
+        },
+        "label": "a cleft hidden by bracken"
+      },
+      "side_b": {
+        "direction": "up",
+        "label": "out into the daylight"
+      }
+    },
+    {
+      "id": "bf-p-cave-stair",
+      "type": "passage",
+      "name": "Cut stair",
+      "a": "bf-cave-dig",
+      "b": "bf-w-stairhead",
+      "nature": "stairs",
+      "side_a": {
+        "direction": "down"
+      },
+      "side_b": {
+        "direction": "up"
+      }
+    },
+    {
+      "id": "bf-p-church-arch",
+      "type": "passage",
+      "name": "Archway",
+      "a": "bf-church-nave",
+      "b": "bf-church-apse",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-church-doors",
+      "type": "passage",
+      "name": "Great doors",
+      "a": "bf-street",
+      "b": "bf-church-nave",
+      "nature": "door",
+      "closure": "open"
+    },
+    {
+      "id": "bf-p-church-tower",
+      "type": "passage",
+      "name": "Tower door",
+      "a": "bf-church-nave",
+      "b": "bf-church-tower",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-church-vestry",
+      "type": "passage",
+      "name": "Vestry door",
+      "a": "bf-church-apse",
+      "b": "bf-church-vestry",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-church-yard-door",
+      "type": "passage",
+      "name": "Side door",
+      "a": "bf-church-nave",
+      "b": "bf-churchyard",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-green-street",
+      "type": "passage",
+      "name": "The green",
+      "a": "bf-green",
+      "b": "bf-street",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-inn-bryn",
+      "type": "passage",
+      "name": "Bryn's door",
+      "a": "bf-inn-corridor",
+      "b": "bf-inn-bryn",
+      "nature": "door",
+      "closure": "locked",
+      "lock": {
+        "skill": "Dexterity (Thieves' Tools)",
+        "dc": 15
+      },
+      "key": [
+        "bf-bryn-keys"
+      ]
+    },
+    {
+      "id": "bf-p-inn-door",
+      "type": "passage",
+      "name": "Front door",
+      "a": "bf-street",
+      "b": "bf-inn-common",
+      "nature": "door",
+      "closure": "open"
+    },
+    {
+      "id": "bf-p-inn-kitchen",
+      "type": "passage",
+      "name": "Kitchen door",
+      "a": "bf-inn-common",
+      "b": "bf-inn-kitchen",
+      "nature": "door",
+      "closure": "open"
+    },
+    {
+      "id": "bf-p-inn-landing",
+      "type": "passage",
+      "name": "Landing",
+      "a": "bf-inn-landing",
+      "b": "bf-inn-corridor",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-inn-pantry",
+      "type": "passage",
+      "name": "Pantry door",
+      "a": "bf-inn-kitchen",
+      "b": "bf-inn-pantry",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-inn-room-1",
+      "type": "passage",
+      "name": "Door 1",
+      "a": "bf-inn-corridor",
+      "b": "bf-inn-room-1",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-inn-room-2",
+      "type": "passage",
+      "name": "Door 2",
+      "a": "bf-inn-corridor",
+      "b": "bf-inn-room-2",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-inn-room-3",
+      "type": "passage",
+      "name": "Door 3",
+      "a": "bf-inn-corridor",
+      "b": "bf-inn-room-3",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-inn-side-door",
+      "type": "passage",
+      "name": "Side door",
+      "a": "bf-inn-hall",
+      "b": "bf-green",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-inn-snug-hall",
+      "type": "passage",
+      "name": "Back hall door",
+      "a": "bf-inn-snug",
+      "b": "bf-inn-hall",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-inn-snug",
+      "type": "passage",
+      "name": "Curtain",
+      "a": "bf-inn-common",
+      "b": "bf-inn-snug",
+      "nature": "opening",
+      "description": "A heavy curtain, usually drawn."
+    },
+    {
+      "id": "bf-p-inn-stable-door",
+      "type": "passage",
+      "name": "Stable door",
+      "a": "bf-inn-common",
+      "b": "bf-inn-stable",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-inn-stable-doors",
+      "type": "passage",
+      "name": "Stable doors",
+      "a": "bf-street",
+      "b": "bf-inn-stable",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-inn-stair",
+      "type": "passage",
+      "name": "Stair",
+      "a": "bf-inn-hall",
+      "b": "bf-inn-landing",
+      "nature": "stairs",
+      "side_a": {
+        "direction": "up"
+      },
+      "side_b": {
+        "direction": "down"
+      }
+    },
+    {
+      "id": "bf-p-lane-street",
+      "type": "passage",
+      "name": "Mill Lane",
+      "a": "bf-lane",
+      "b": "bf-street",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-lychgate",
+      "type": "passage",
+      "name": "Lych-gate",
+      "a": "bf-churchyard",
+      "b": "bf-street",
+      "nature": "gate"
+    },
+    {
+      "id": "bf-p-manor-back",
+      "type": "passage",
+      "name": "Back passage",
+      "a": "bf-manor-entrance",
+      "b": "bf-manor-back",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-manor-chamber",
+      "type": "passage",
+      "name": "Chamber door",
+      "a": "bf-manor-gallery",
+      "b": "bf-manor-chamber",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-manor-door",
+      "type": "passage",
+      "name": "Front door",
+      "a": "bf-manor-forecourt",
+      "b": "bf-manor-entrance",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-manor-gates",
+      "type": "passage",
+      "name": "Iron gates",
+      "a": "bf-street",
+      "b": "bf-manor-forecourt",
+      "nature": "gate",
+      "closure": "open",
+      "description": "Wrought-iron gates with a green boar on each; shut at sunset."
+    },
+    {
+      "id": "bf-p-manor-guest",
+      "type": "passage",
+      "name": "Guest door",
+      "a": "bf-manor-gallery",
+      "b": "bf-manor-guest",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-manor-hall-servants",
+      "type": "passage",
+      "name": "Service door",
+      "a": "bf-manor-great-hall",
+      "b": "bf-manor-servants",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-manor-hall",
+      "type": "passage",
+      "name": "Hall doors",
+      "a": "bf-manor-entrance",
+      "b": "bf-manor-great-hall",
+      "nature": "door",
+      "closure": "open"
+    },
+    {
+      "id": "bf-p-manor-kitchen",
+      "type": "passage",
+      "name": "Kitchen door",
+      "a": "bf-manor-back",
+      "b": "bf-manor-kitchen",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-manor-library",
+      "type": "passage",
+      "name": "Library door",
+      "a": "bf-manor-gallery",
+      "b": "bf-manor-library",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-manor-servants",
+      "type": "passage",
+      "name": "Servants' door",
+      "a": "bf-manor-back",
+      "b": "bf-manor-servants",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-manor-stair-down",
+      "type": "passage",
+      "name": "Cellar stair",
+      "a": "bf-manor-back",
+      "b": "bf-manor-stairfoot",
+      "nature": "stairs",
+      "side_a": {
+        "direction": "down"
+      },
+      "side_b": {
+        "direction": "up"
+      }
+    },
+    {
+      "id": "bf-p-manor-stair-up",
+      "type": "passage",
+      "name": "Main stair",
+      "a": "bf-manor-back",
+      "b": "bf-manor-gallery",
+      "nature": "stairs",
+      "side_a": {
+        "direction": "up"
+      },
+      "side_b": {
+        "direction": "down"
+      }
+    },
+    {
+      "id": "bf-p-manor-steward",
+      "type": "passage",
+      "name": "Steward's door",
+      "a": "bf-manor-gallery",
+      "b": "bf-manor-steward-room",
+      "nature": "door",
+      "closure": "locked",
+      "lock": {
+        "skill": "Dexterity (Thieves' Tools)",
+        "dc": 12
+      },
+      "key": [
+        "bf-steward-keys"
+      ]
+    },
+    {
+      "id": "bf-p-manor-storeroom",
+      "type": "passage",
+      "name": "Storeroom door",
+      "a": "bf-manor-stairfoot",
+      "b": "bf-manor-storeroom",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-manor-study",
+      "type": "passage",
+      "name": "Study door",
+      "a": "bf-manor-entrance",
+      "b": "bf-manor-study",
+      "nature": "door",
+      "closure": "locked",
+      "lock": {
+        "skill": "Dexterity (Thieves' Tools)",
+        "dc": 15
+      },
+      "key": [
+        "bf-steward-keys"
+      ]
+    },
+    {
+      "id": "bf-p-manor-vault",
+      "type": "passage",
+      "name": "Hidden door",
+      "a": "bf-manor-stairfoot",
+      "b": "bf-manor-vault",
+      "nature": "door",
+      "side_a": {
+        "visibility": "hidden",
+        "discovery": {
+          "skill": "Wisdom (Perception)",
+          "dc": 15
+        },
+        "label": "behind a rack of empty bottles"
+      },
+      "description": "A plain oak door behind a wine rack that swings out on hidden hinges."
+    },
+    {
+      "id": "bf-p-manor-wine",
+      "type": "passage",
+      "name": "Wine cellar",
+      "a": "bf-manor-stairfoot",
+      "b": "bf-manor-wine",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-shop-door",
+      "type": "passage",
+      "name": "Shop door",
+      "a": "bf-street",
+      "b": "bf-shop-floor",
+      "nature": "door",
+      "closure": "open"
+    },
+    {
+      "id": "bf-p-shop-hobb",
+      "type": "passage",
+      "name": "Parlour door",
+      "a": "bf-shop-floor",
+      "b": "bf-shop-hobb",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-shop-store",
+      "type": "passage",
+      "name": "Storeroom door",
+      "a": "bf-shop-floor",
+      "b": "bf-shop-store",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-village-road",
+      "type": "passage",
+      "name": "West end of Main Street",
+      "a": "bf-road",
+      "b": "bf-street",
+      "nature": "road",
+      "side_a": {
+        "direction": "in",
+        "label": "Brackenford, at the ford"
+      },
+      "side_b": {
+        "direction": "w"
+      }
+    },
+    {
+      "id": "bf-p-w-barracks",
+      "type": "passage",
+      "name": "Barracks door",
+      "a": "bf-w-gallery",
+      "b": "bf-w-barracks",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-w-collapse",
+      "type": "passage",
+      "name": "Collapsed drift",
+      "a": "bf-w-gallery",
+      "b": "bf-w-collapse",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-w-cross",
+      "type": "passage",
+      "name": "Cross passage",
+      "a": "bf-w-gallery",
+      "b": "bf-w-cross",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-w-guardroom",
+      "type": "passage",
+      "name": "Guard room door",
+      "a": "bf-w-gallery",
+      "b": "bf-w-guardroom",
+      "nature": "door",
+      "closure": "open"
+    },
+    {
+      "id": "bf-p-w-iron-door",
+      "type": "passage",
+      "name": "Iron door",
+      "a": "bf-w-cross",
+      "b": "bf-w-hall",
+      "nature": "door",
+      "closure": "barred",
+      "description": "An iron door barred from the far side. It opens to the right knock: three, then one."
+    },
+    {
+      "id": "bf-p-w-ore",
+      "type": "passage",
+      "name": "Ore store door",
+      "a": "bf-w-gallery",
+      "b": "bf-w-ore",
+      "nature": "door"
+    },
+    {
+      "id": "bf-p-w-stairhead",
+      "type": "passage",
+      "name": "Stair room",
+      "a": "bf-w-stairhead",
+      "b": "bf-w-gallery",
+      "nature": "opening"
+    },
+    {
+      "id": "bf-p-w-study",
+      "type": "passage",
+      "name": "Secret door",
+      "a": "bf-w-hall",
+      "b": "bf-w-study",
+      "nature": "door",
+      "side_a": {
+        "visibility": "hidden",
+        "discovery": {
+          "skill": "Intelligence (Investigation)",
+          "dc": 15
+        },
+        "label": "one of the carved panels"
+      }
+    },
+    {
+      "id": "bf-t-bandits",
+      "type": "mob",
+      "name": "Road bandits",
+      "creatures": [
+        {
+          "name": "Bandit",
+          "count": 4,
+          "catalog": "srd-5.2:bandit"
+        },
+        {
+          "name": "Bandit Captain",
+          "catalog": "srd-5.2:bandit-captain"
+        }
+      ],
+      "behavior": "Block the road with a felled tree and ask for a toll of 5 gp a head. Fight only if refused, and scatter when the captain falls.",
+      "template": true
+    },
+    {
+      "id": "bf-t-boar",
+      "type": "mob",
+      "name": "Wild boar",
+      "creatures": [
+        {
+          "name": "Boar",
+          "catalog": "srd-5.2:boar"
+        }
+      ],
+      "behavior": "Charges anything that comes between it and its sounder.",
+      "template": true
+    },
+    {
+      "id": "bf-t-off-road",
+      "type": "encounter-table",
+      "name": "Off the road",
+      "die": "d8",
+      "when": "Once per 4 hours of travel off the road; an encounter on 1–2 on a d6, then roll here.",
+      "entries": [
+        {
+          "range": 1,
+          "text": "A wolf pack on a fresh trail.",
+          "mob": "bf-t-wolves"
+        },
+        {
+          "range": 2,
+          "text": "A wild boar, rooting; it charges if approached.",
+          "mob": "bf-t-boar"
+        },
+        {
+          "range": 3,
+          "text": "A shepherd's lost ewe, caught in a bramble. Old Wenna pays a silver piece to have it back."
+        },
+        {
+          "range": 4,
+          "text": "Hunters from the manor, with two hounds. They ask whether the party has seen a white stag."
+        },
+        {
+          "range": 5,
+          "text": "A sudden squall: rain for an hour, visibility one hex, the river rises."
+        },
+        {
+          "range": 6,
+          "text": "A cairn of old stones, with a copper coin left on top. Whoever takes it is followed by crows for a day."
+        },
+        {
+          "range": 7,
+          "text": "Giant spiders, if in the forest; otherwise tracks of something large dragged toward the hills.",
+          "mob": "bf-t-spiders"
+        },
+        {
+          "range": 8,
+          "text": "A hare, a hawk, a fox: nothing at all, and the quiet of the vale."
+        }
+      ],
+      "template": true
+    },
+    {
+      "id": "bf-t-spiders",
+      "type": "mob",
+      "name": "Giant spiders",
+      "creatures": [
+        {
+          "name": "Giant Spider",
+          "count": 2,
+          "catalog": "srd-5.2:giant-spider"
+        }
+      ],
+      "behavior": "Wait in the canopy and drop on the last in line.",
+      "template": true
+    },
+    {
+      "id": "bf-t-wolves",
+      "type": "mob",
+      "name": "Wolf pack",
+      "creatures": [
+        {
+          "name": "Wolf",
+          "count": 4,
+          "catalog": "srd-5.2:wolf"
+        }
+      ],
+      "behavior": "Circle at the edge of torchlight, then go for the weakest-looking. Flee once two are down.",
+      "template": true
+    },
+    {
+      "id": "bf-brake",
+      "type": "location",
+      "name": "The bracken brake",
+      "parent": "bf-vale",
+      "description": "Bracken taller than a man, tangled with bramble and young birch, where the pasture gives up and the forest has not yet begun.",
+      "conditions": [
+        "difficult terrain"
+      ],
+      "shape": "::::::::::::::~:::::\n>::::::::::::::~:::::\n::                C:\n>::                ::\n:A                ::\n>::                ::\n::\n>                  ::\n::                ::\n>::                ::\n::::::::::B:~:::::::\n>::::::::::::~:::::::\n",
+      "legend": {
+        "A": "bf-boar",
+        "B": "bf-dead-traveller",
+        "C": "bf-p-cave-mouth"
+      },
+      "terrain": {
+        ":": "difficult",
+        "~": "shallow-water"
+      },
+      "origin": {
+        "x": 2,
+        "y": 2
+      }
+    },
+    {
+      "id": "bf-boar",
+      "type": "mob",
+      "name": "Old Tusker",
+      "from": "bf-t-boar",
+      "description": "A huge grey boar with a torn ear, known to every farmer in the vale.",
+      "parent": "bf-brake"
+    },
+    {
+      "id": "bf-dead-traveller",
+      "type": "loot",
+      "name": "A dead traveller's pack",
+      "container": "a torn leather pack, half-hidden in the bracken",
+      "coins": {
+        "gp": 3,
+        "sp": 11
+      },
+      "items": [
+        {
+          "name": "Waterskin"
+        },
+        {
+          "name": "Rations",
+          "quantity": 3
+        },
+        {
+          "name": "Dagger",
+          "catalog": "srd-5.2:dagger"
+        }
+      ],
+      "description": "Bones picked clean, in rags of a good grey cloak.",
+      "visibility": "hidden",
+      "discovery": {
+        "skill": "Wisdom (Perception)",
+        "dc": 12
+      },
+      "parent": "bf-brake"
+    },
+    {
+      "id": "bf-off-road-brake",
+      "type": "encounter-table",
+      "name": "Off the road: the brake",
+      "from": "bf-t-off-road",
+      "parent": "bf-brake"
+    },
+    {
+      "id": "bf-fields",
+      "type": "location",
+      "name": "The open vale",
+      "parent": "bf-vale",
+      "description": "Rolling pasture cropped short by sheep, stone walls half-swallowed by turf, and the river glinting between alders.",
+      "shape": "............~...\n>..A........~....\n..........B~....\n>...........~....\n........\n>        ...~....\n...........~....\n>....C.....~...D.\n",
+      "legend": {
+        "A": "bf-wenna",
+        "B": "bf-mill",
+        "C": "bf-watchtower",
+        "D": "bf-stones"
+      },
+      "terrain": {
+        "~": "shallow-water"
+      },
+      "origin": {
+        "x": 4,
+        "y": 4
+      }
+    },
+    {
+      "id": "bf-wenna",
+      "type": "npc",
+      "name": "Old Wenna",
+      "role": "shepherd",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "friendly",
+      "description": "A small, weathered woman in a sheepskin coat, with a crook taller than herself and three black-and-white dogs.",
+      "personality": "Talks to her dogs more than to people. Knows every hex of the vale and every rumour in it.",
+      "goals": "Keep her flock out of the brake, where things have been taking sheep.",
+      "parent": "bf-fields"
+    },
+    {
+      "id": "bf-wenna-hut",
+      "type": "fixture",
+      "name": "Wenna's hut",
+      "description": "A turf-roofed hut with a fold of drystone walls. A pot of mutton stew is always on.",
+      "parent": "bf-wenna"
+    },
+    {
+      "id": "bf-mill",
+      "type": "fixture",
+      "name": "Fenwick's mill",
+      "description": "A timber watermill on the river, its wheel turning slowly. Flour dust hangs in the doorway.",
+      "interactions": "The miller sells flour and lets travellers sleep in the loft for a copper.",
+      "parent": "bf-fields"
+    },
+    {
+      "id": "bf-fenwick",
+      "type": "npc",
+      "name": "Tobias Fenwick",
+      "role": "miller",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "neutral",
+      "where": "at the mill",
+      "personality": "Floury, suspicious, fair in his dealings.",
+      "goals": "Have the river cleared of the drowned tree jamming his race.",
+      "parent": "bf-fields"
+    },
+    {
+      "id": "bf-watchtower",
+      "type": "fixture",
+      "name": "Ruined watchtower",
+      "description": "The stump of a round tower, two storeys left of four, ivy to the top. It overlooks the road for miles in both directions.",
+      "interactions": "A DC 12 Wisdom (Survival) check finds a recent campfire and boot prints on the upper floor.",
+      "parent": "bf-fields"
+    },
+    {
+      "id": "bf-lookouts",
+      "type": "mob",
+      "name": "Bandit lookouts",
+      "creatures": [
+        {
+          "name": "Bandit",
+          "count": 2,
+          "catalog": "srd-5.2:bandit"
+        }
+      ],
+      "behavior": "Watch the road and signal the band with a mirror. They run rather than fight.",
+      "presence": "by day",
+      "parent": "bf-watchtower"
+    },
+    {
+      "id": "bf-lookout-purse",
+      "type": "loot",
+      "coins": {
+        "sp": 14,
+        "cp": 30
+      },
+      "items": [
+        {
+          "name": "Signal mirror",
+          "value": "5 gp"
+        }
+      ],
+      "parent": "bf-lookouts"
+    },
+    {
+      "id": "bf-stones",
+      "type": "fixture",
+      "name": "The Nine Maidens",
+      "description": "A ring of nine standing stones on a low rise, each leaning a little toward the centre.",
+      "interactions": "At dawn, the shadow of the tallest stone points toward the hills to the north-east.",
+      "parent": "bf-fields"
+    },
+    {
+      "id": "bf-off-road-fields",
+      "type": "encounter-table",
+      "name": "Off the road: the open vale",
+      "from": "bf-t-off-road",
+      "parent": "bf-fields"
+    },
+    {
+      "id": "bf-forest",
+      "type": "location",
+      "name": "The Greywood",
+      "parent": "bf-vale",
+      "description": "Old oak and holly, grey with lichen, crowding the hills. The light comes down green and the ground is soft with a hundred years of leaves.",
+      "conditions": [
+        "dense forest",
+        "lightly obscured"
+      ],
+      "shape": "................~.......\n>................~.......\n..                    ..\n>..                    ..\n..                    ..\n>.C                    ..\n..                    ..\n>..                    ..\n..\n>                      ..\n..                    ..\n>..                    ..\n..                    ..\n>..                    A.\n..............~.........\n>............B.~.........\n",
+      "legend": {
+        "A": "bf-wolf-den",
+        "B": "bf-webbed-hollow",
+        "C": "bf-charcoal"
+      },
+      "terrain": {
+        "~": "shallow-water"
+      },
+      "origin": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-wolf-den",
+      "type": "mob",
+      "name": "The Greywood pack",
+      "from": "bf-t-wolves",
+      "description": "A den under the roots of a fallen oak, littered with bones.",
+      "parent": "bf-forest"
+    },
+    {
+      "id": "bf-webbed-hollow",
+      "type": "mob",
+      "name": "Webbed hollow",
+      "from": "bf-t-spiders",
+      "description": "Grey sheets of web between the holly trees; something wrapped hangs in the middle.",
+      "parent": "bf-forest"
+    },
+    {
+      "id": "bf-web-cocoon",
+      "type": "loot",
+      "container": "a wrapped bundle in the web",
+      "items": [
+        {
+          "name": "Silvered shortsword",
+          "value": "110 gp",
+          "catalog": "srd-5.2:shortsword"
+        },
+        {
+          "name": "Potion of Healing",
+          "catalog": "srd-5.2:potion-of-healing"
+        }
+      ],
+      "parent": "bf-webbed-hollow"
+    },
+    {
+      "id": "bf-charcoal",
+      "type": "npc",
+      "name": "The charcoal burners",
+      "role": "woodcutters",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "neutral",
+      "description": "A family of four around a smoking turf mound, black to the elbows.",
+      "goals": "Sell charcoal at the shop and be left alone. They have heard digging under the hills at night.",
+      "parent": "bf-forest"
+    },
+    {
+      "id": "bf-off-road-forest",
+      "type": "encounter-table",
+      "name": "Off the road: the Greywood",
+      "from": "bf-t-off-road",
+      "parent": "bf-forest"
+    },
+    {
+      "id": "bf-road",
+      "type": "location",
+      "name": "The Vale Road",
+      "parent": "bf-vale",
+      "description": "A rutted cart road of packed earth, wide enough for one wagon, with grass down the middle. Every mile or so a moss-grown stone marks the distance to the ford.",
+      "notes": "Travel on the road is quick and fairly safe by day. Roll on *On the road* once per 4 hours of travel.",
+      "shape": "            ___A____B___\n>_______C____\n",
+      "legend": {
+        "A": "bf-bridge",
+        "B": "bf-milestone",
+        "C": "bf-p-village-road"
+      },
+      "origin": {
+        "x": 0,
+        "y": 8
+      }
+    },
+    {
+      "id": "bf-bridge",
+      "type": "fixture",
+      "name": "The old bridge",
+      "description": "Three stone arches over the river, worn smooth. A carved head on the keystone has lost its face to the weather.",
+      "interactions": "Fishing from the bridge for an hour catches supper on a DC 10 Wisdom (Survival) check.",
+      "parent": "bf-road"
+    },
+    {
+      "id": "bf-milestone",
+      "type": "fixture",
+      "name": "Milestone",
+      "description": "A stone post: BRACKENFORD III on one face, a weathered sun on the other.",
+      "parent": "bf-road"
+    },
+    {
+      "id": "bf-road-table",
+      "type": "encounter-table",
+      "name": "On the road",
+      "die": "d8",
+      "when": "Once per 4 hours of travel on the road; an encounter on 1 on a d6, then roll here.",
+      "entries": [
+        {
+          "range": "1-2",
+          "text": "A tinker's cart going to Brackenford, pots clanking. The tinker trades gossip for news."
+        },
+        {
+          "range": 3,
+          "text": "Pilgrims bound for the Chapel of the Dawn, singing badly."
+        },
+        {
+          "range": 4,
+          "text": "Two of the manor's guards on patrol. They ask the party's business, politely the first time."
+        },
+        {
+          "range": 5,
+          "text": "Bandits with a felled tree across the road.",
+          "mob": "bf-t-bandits"
+        },
+        {
+          "range": 6,
+          "text": "A broken wagon wheel and no wagon: the tracks leave the road toward the hills."
+        },
+        {
+          "range": 7,
+          "text": "A wolf pack crossing the road at dusk.",
+          "mob": "bf-t-wolves"
+        },
+        {
+          "range": 8,
+          "text": "A messenger on a lathered horse, riding for the manor, who will not stop."
+        }
+      ],
+      "parent": "bf-road"
+    },
+    {
+      "id": "bf-vale",
+      "type": "location",
+      "name": "The Bracken Vale",
+      "description": "A long green vale between wooded hills: pasture and bracken around a single road, a quick shallow river running north to south, and the Greywood closing in on every side.",
+      "notes": "Hexes are half a mile across. On foot, the party crosses 2 hexes an hour on the road or in the open vale, 1 hex an hour through the bracken brake or the Greywood.",
+      "grid": {
+        "size": 0.5,
+        "unit": "mi"
+      }
+    },
+    {
+      "id": "bf-churchyard",
+      "type": "location",
+      "name": "Churchyard",
+      "parent": "bf-village",
+      "description": "Leaning headstones in long grass, a yew tree, and a lych-gate onto the street.",
+      "shape": "...B...\n.......\n.....E.\nA......\n...C...\n.......\n.......\n.......\n..DDD..\n.......\n.......\n",
+      "legend": {
+        "A": "bf-p-church-yard-door",
+        "B": "bf-p-lychgate",
+        "C": "bf-gravedigger",
+        "D": "bf-empty-graves",
+        "E": "bf-yew"
+      },
+      "origin": {
+        "x": 13,
+        "y": 16
+      }
+    },
+    {
+      "id": "bf-gravedigger",
+      "type": "npc",
+      "name": "Dunstan",
+      "role": "gravedigger",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "neutral",
+      "personality": "Silent, digs slowly, misses nothing.",
+      "parent": "bf-churchyard"
+    },
+    {
+      "id": "bf-empty-graves",
+      "type": "fixture",
+      "name": "Six new headstones",
+      "description": "Six fresh headstones in a row, with names and no bodies beneath.",
+      "interactions": "A DC 10 Intelligence (Investigation) check: the earth was never dug.",
+      "parent": "bf-churchyard"
+    },
+    {
+      "id": "bf-yew",
+      "type": "fixture",
+      "name": "The yew",
+      "description": "A yew older than the chapel, its trunk split in three.",
+      "parent": "bf-churchyard"
+    },
+    {
+      "id": "bf-green",
+      "type": "location",
+      "name": "The Green",
+      "parent": "bf-village",
+      "description": "> [!read]\n> A square of cropped grass with a stone well in the middle and an old oak at the north end. Geese wander between the market posts.",
+      "shape": "..............\nE.............\n......C.......\n..............\n..............\n......B.D.....\n..............\n..............\n..............\n..AAAAAAAAAA..\n",
+      "legend": {
+        "A": "bf-p-green-street",
+        "B": "bf-well",
+        "C": "bf-oak",
+        "D": "bf-notice-board",
+        "E": "bf-p-inn-side-door"
+      },
+      "origin": {
+        "x": 14,
+        "y": 3
+      }
+    },
+    {
+      "id": "bf-well",
+      "type": "fixture",
+      "name": "The well",
+      "description": "A round stone well with a slate roof and a bucket on a chain.",
+      "interactions": "The water is cold and good. A coin dropped in takes a long time to land.",
+      "parent": "bf-green"
+    },
+    {
+      "id": "bf-oak",
+      "type": "fixture",
+      "name": "The Moot Oak",
+      "description": "A vast oak where the village meets to settle disputes. Ribbons hang from its lower branches.",
+      "parent": "bf-green"
+    },
+    {
+      "id": "bf-notice-board",
+      "type": "fixture",
+      "name": "Notice board",
+      "description": "A board under a little roof, by the well, covered in notices.",
+      "parent": "bf-green"
+    },
+    {
+      "id": "bf-notice-wolves",
+      "type": "document",
+      "name": "Notice: wolves",
+      "form": "notice",
+      "text": "BY ORDER OF THE LADY OF BRACKEN HALL. A bounty of 2 gold pieces is paid for every wolf's tail brought to the Steward. Shepherds are to fold their flocks by nightfall.",
+      "parent": "bf-notice-board"
+    },
+    {
+      "id": "bf-notice-help",
+      "type": "document",
+      "name": "Notice: help wanted",
+      "form": "notice",
+      "text": "Strong backs wanted for digging work in the hills. Good pay, paid weekly. Ask at the Ford & Lantern for Master Orr's man.",
+      "parent": "bf-notice-board"
+    },
+    {
+      "id": "bf-house-forge",
+      "type": "location",
+      "name": "The forge",
+      "parent": "bf-lane",
+      "description": "An open-fronted smithy, hot and loud, with horseshoes nailed in rows along the beam."
+    },
+    {
+      "id": "bf-garrick",
+      "type": "npc",
+      "name": "Garrick the smith",
+      "role": "blacksmith",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "neutral",
+      "personality": "Huge, slow-spoken, proud of his work.",
+      "goals": "Get paid by the manor for the iron he sent up to the hills last month.",
+      "parent": "bf-house-forge"
+    },
+    {
+      "id": "bf-forge-work",
+      "type": "service",
+      "name": "Smithing",
+      "offers": [
+        {
+          "name": "Shoe a horse",
+          "price": "1 gp"
+        },
+        {
+          "name": "Repair armour",
+          "price": "a tenth of its price"
+        },
+        {
+          "name": "Iron spikes (10)",
+          "price": "1 gp",
+          "catalog": "srd-5.2:iron-spike"
+        }
+      ],
+      "parent": "bf-house-forge"
+    },
+    {
+      "id": "bf-house-pollard",
+      "type": "location",
+      "name": "The Pollards' house",
+      "parent": "bf-lane",
+      "description": "A crowded farmhouse with a muddy yard full of children, hens and a goat."
+    },
+    {
+      "id": "bf-pollards",
+      "type": "npc",
+      "name": "Ned and Mary Pollard",
+      "role": "farmers",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "friendly",
+      "goals": "Their eldest, Jory, went to work in the hills and came back once, pale and silent, then left again.",
+      "parent": "bf-house-pollard"
+    },
+    {
+      "id": "bf-house-tamsin",
+      "type": "location",
+      "name": "Widow Tamsin's cottage",
+      "parent": "bf-lane",
+      "description": "A tidy cottage with herbs drying under the eaves and a cat on the step."
+    },
+    {
+      "id": "bf-tamsin",
+      "type": "npc",
+      "name": "Widow Tamsin",
+      "role": "herbalist and midwife",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "friendly",
+      "personality": "Brisk, kind, sees everything from her window.",
+      "goals": "Find out why her nephew stopped writing after he went digging in the hills.",
+      "parent": "bf-house-tamsin"
+    },
+    {
+      "id": "bf-tamsin-herbs",
+      "type": "service",
+      "name": "Remedies",
+      "offers": [
+        {
+          "name": "Healer's kit",
+          "price": "5 gp",
+          "catalog": "srd-5.2:healer-s-kit"
+        },
+        {
+          "name": "Antitoxin",
+          "price": "50 gp",
+          "catalog": "srd-5.2:antitoxin"
+        }
+      ],
+      "parent": "bf-house-tamsin"
+    },
+    {
+      "id": "bf-lane",
+      "type": "location",
+      "name": "Mill Lane",
+      "parent": "bf-village",
+      "description": "A narrow lane going north between cottages toward the river path and the mill.",
+      "shape": "___\n___\n___\n___\n___\n___\n___\n___\n___\n___\n___\n___\nAAA\n",
+      "legend": {
+        "A": "bf-p-lane-street"
+      },
+      "origin": {
+        "x": 39,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-street",
+      "type": "location",
+      "name": "Main Street",
+      "parent": "bf-village",
+      "description": "A cobbled street, muddy at the edges, running east to west through the village. Houses lean over it on both sides.",
+      "shape": "______C____DD___AAAAAAAAAA_______E_____BBB__\nI___________________________________________\n_______FF_______G_______________HH__________\n",
+      "legend": {
+        "A": "bf-p-green-street",
+        "B": "bf-p-lane-street",
+        "C": "bf-p-inn-door",
+        "D": "bf-p-inn-stable-doors",
+        "E": "bf-p-shop-door",
+        "F": "bf-p-church-doors",
+        "G": "bf-p-lychgate",
+        "H": "bf-p-manor-gates",
+        "I": "bf-p-village-road"
+      },
+      "origin": {
+        "x": 0,
+        "y": 13
+      }
+    },
+    {
+      "id": "bf-village",
+      "type": "location",
+      "name": "Brackenford",
+      "parent": "bf-fields",
+      "description": "> [!read]\n> Thirty houses of grey stone and thatch along a single street, a green with a well, the squat tower of a chapel, and behind its walls the slate roofs of Bracken Hall.",
+      "notes": "About 150 people: farmers, shepherds, a smith, the miller up the river. The manor's guards keep the peace.",
+      "grid": {
+        "size": 5,
+        "unit": "ft"
+      }
+    },
+    {
+      "id": "bf-market-day",
+      "type": "event",
+      "name": "Market day",
+      "trigger": "Every seventh day, from dawn to noon",
+      "repeat": "each",
+      "effect": "Stalls on the green: farmers, the tinker, a pie seller. Prices at Hobb's drop by a tenth, and every rumour in the vale is for sale.",
+      "parent": "bf-village"
+    },
+    {
+      "id": "bf-church-apse",
+      "type": "location",
+      "name": "Sanctuary",
+      "parent": "bf-church",
+      "description": "A raised apse with a stone altar, a brass sun on the wall and candles in iron stands.",
+      "shape": ".AAAA.\nB.C...\n..DD..\n",
+      "legend": {
+        "A": "bf-p-church-arch",
+        "B": "bf-p-church-vestry",
+        "C": "bf-ilsabet",
+        "D": "bf-altar"
+      },
+      "origin": {
+        "x": 2,
+        "y": 8
+      }
+    },
+    {
+      "id": "bf-ilsabet",
+      "type": "npc",
+      "name": "Mother Ilsabet",
+      "role": "priest of the Dawn",
+      "catalog": "srd-5.2:priest",
+      "attitude": "friendly",
+      "description": "A tall old woman with a sunburst pendant and a limp.",
+      "personality": "Patient, dry-humoured, stubborn as stone.",
+      "goals": "Bury the miners whose bodies were never brought home.",
+      "parent": "bf-church-apse"
+    },
+    {
+      "id": "bf-church-service",
+      "type": "service",
+      "name": "The Dawn's blessings",
+      "offers": [
+        {
+          "name": "Cure Wounds (a donation)",
+          "price": "10 gp"
+        },
+        {
+          "name": "Lesser Restoration",
+          "price": "40 gp"
+        },
+        {
+          "name": "Holy water (flask)",
+          "price": "25 gp",
+          "catalog": "srd-5.2:holy-water"
+        }
+      ],
+      "parent": "bf-church-apse"
+    },
+    {
+      "id": "bf-altar",
+      "type": "fixture",
+      "name": "Altar of the Dawn",
+      "description": "A block of white stone carved with waves.",
+      "parent": "bf-church-apse"
+    },
+    {
+      "id": "bf-church-nave",
+      "type": "location",
+      "name": "Nave",
+      "parent": "bf-church",
+      "description": "> [!read]\n> Rows of worn benches face an archway and the altar beyond. Light falls through a round window of yellow glass, so the chapel always seems to be at sunrise.",
+      "shape": "....AA....\n..........\n..........\n.........D\n..........\n..........\n..........\n...BBBB.C.\n",
+      "legend": {
+        "A": "bf-p-church-doors",
+        "B": "bf-p-church-arch",
+        "C": "bf-p-church-tower",
+        "D": "bf-p-church-yard-door"
+      },
+      "origin": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-church-tower",
+      "type": "location",
+      "name": "Bell tower",
+      "parent": "bf-church",
+      "description": "A ladder climbs into darkness and the slow creak of the bell rope.",
+      "shape": "A.\n.B\n..\n",
+      "legend": {
+        "A": "bf-p-church-tower",
+        "B": "bf-bell"
+      },
+      "origin": {
+        "x": 8,
+        "y": 8
+      }
+    },
+    {
+      "id": "bf-bell",
+      "type": "fixture",
+      "name": "The bell",
+      "description": "An old bronze bell named Morning.",
+      "interactions": "Rung in alarm, it brings the manor's guards in 1d4 minutes.",
+      "parent": "bf-church-tower"
+    },
+    {
+      "id": "bf-church-vestry",
+      "type": "location",
+      "name": "Vestry",
+      "parent": "bf-church",
+      "description": "Robes on pegs, a chest of candles, a shelf of hymn books.",
+      "shape": "..\nBA\n..\n",
+      "legend": {
+        "A": "bf-p-church-vestry",
+        "B": "bf-alms"
+      },
+      "origin": {
+        "x": 0,
+        "y": 8
+      }
+    },
+    {
+      "id": "bf-alms",
+      "type": "loot",
+      "container": "an alms box, padlocked",
+      "coins": {
+        "sp": 43,
+        "cp": 210
+      },
+      "parent": "bf-church-vestry"
+    },
+    {
+      "id": "bf-church",
+      "type": "location",
+      "name": "Chapel of the Dawn",
+      "parent": "bf-village",
+      "access": "passages",
+      "description": "> [!read]\n> A squat chapel of pale stone with a square bell tower. Over the door, a carved sun rises from a carved sea.",
+      "shape": "..........\n..........\n..........\n..........\n..........\n..........\n..........\n..........\n..........\n..........\n..........\n",
+      "origin": {
+        "x": 3,
+        "y": 16
+      }
+    },
+    {
+      "id": "bf-inn-bryn",
+      "type": "location",
+      "name": "Bryn's room",
+      "parent": "bf-inn-upper",
+      "description": "The innkeeper's own room: a big bed, a strongbox, a portrait of a stern woman.",
+      "shape": "........\n.B......\n........\n...A....\n",
+      "legend": {
+        "A": "bf-p-inn-bryn",
+        "B": "bf-strongbox"
+      },
+      "origin": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-strongbox",
+      "type": "loot",
+      "container": "an iron strongbox under the bed",
+      "coins": {
+        "gp": 62,
+        "sp": 140
+      },
+      "items": [
+        {
+          "name": "Silver locket",
+          "value": "25 gp"
+        }
+      ],
+      "parent": "bf-inn-bryn"
+    },
+    {
+      "id": "bf-inn-common",
+      "type": "location",
+      "name": "Common room",
+      "parent": "bf-inn-ground",
+      "description": "> [!read]\n> A low smoky hall with a great hearth, long tables scarred by knives, and a bar of dark oak along one wall. A dozen locals look up as you come in, then back to their ale.",
+      "shape": "..B.....\n......EC\n........\nG.F.....\n.......D\n........\n....A...\n",
+      "legend": {
+        "A": "bf-p-inn-door",
+        "B": "bf-p-inn-kitchen",
+        "C": "bf-p-inn-snug",
+        "D": "bf-p-inn-stable-door",
+        "E": "bf-bryn",
+        "F": "bf-inn-regulars",
+        "G": "bf-hearth"
+      },
+      "origin": {
+        "x": 0,
+        "y": 4
+      }
+    },
+    {
+      "id": "bf-bryn",
+      "type": "npc",
+      "name": "Bryn Halloway",
+      "role": "innkeeper",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "friendly",
+      "description": "A broad, bald man with a leather apron and a voice that carries over any noise.",
+      "personality": "Cheerful, nosy, generous with credit to people he likes.",
+      "goals": "Keep the inn full. He has not been paid for a month of meals by Master Orr's diggers.",
+      "parent": "bf-inn-common"
+    },
+    {
+      "id": "bf-bryn-keys",
+      "type": "loot",
+      "items": [
+        {
+          "name": "Bryn's key ring",
+          "notes": "Opens his room and the strongbox in it."
+        }
+      ],
+      "parent": "bf-bryn"
+    },
+    {
+      "id": "bf-inn-service",
+      "type": "service",
+      "name": "The Ford & Lantern",
+      "hours": "dawn to midnight",
+      "offers": [
+        {
+          "name": "Ale, a mug",
+          "price": "4 cp"
+        },
+        {
+          "name": "Hot meal",
+          "price": "3 sp"
+        },
+        {
+          "name": "Bed for the night",
+          "price": "5 sp"
+        },
+        {
+          "name": "Good room, with breakfast",
+          "price": "1 gp"
+        },
+        {
+          "name": "Stabling and feed",
+          "price": "5 sp"
+        }
+      ],
+      "parent": "bf-inn-common"
+    },
+    {
+      "id": "bf-inn-regulars",
+      "type": "npc",
+      "name": "The regulars",
+      "role": "villagers",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "neutral",
+      "description": "Farmers and drovers at the long tables, arguing about sheep prices.",
+      "parent": "bf-inn-common"
+    },
+    {
+      "id": "bf-hearth",
+      "type": "fixture",
+      "name": "The great hearth",
+      "description": "Big enough to roast an ox. Two dogs sleep in front of it.",
+      "parent": "bf-inn-common"
+    },
+    {
+      "id": "bf-inn-corridor",
+      "type": "location",
+      "name": "Upper corridor",
+      "parent": "bf-inn-upper",
+      "description": "A creaking corridor with a runner of faded carpet.",
+      "shape": "...B....AAAA\n.C...D...E..\n",
+      "legend": {
+        "A": "bf-p-inn-landing",
+        "B": "bf-p-inn-bryn",
+        "C": "bf-p-inn-room-1",
+        "D": "bf-p-inn-room-2",
+        "E": "bf-p-inn-room-3"
+      },
+      "origin": {
+        "x": 0,
+        "y": 4
+      }
+    },
+    {
+      "id": "bf-inn-ground",
+      "type": "location",
+      "name": "Ground floor",
+      "parent": "bf-inn",
+      "access": "passages"
+    },
+    {
+      "id": "bf-inn-hall",
+      "type": "location",
+      "name": "Back hall",
+      "parent": "bf-inn-ground",
+      "description": "A narrow hall with a wooden stair to the upper floor and a side door onto the green.",
+      "shape": "....\n..C.\n...A\n.B..\n",
+      "legend": {
+        "A": "bf-p-inn-side-door",
+        "B": "bf-p-inn-snug-hall",
+        "C": "bf-p-inn-stair"
+      },
+      "origin": {
+        "x": 8,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-inn-kitchen",
+      "type": "location",
+      "name": "Kitchen",
+      "parent": "bf-inn-ground",
+      "description": "Hot and steamy: a bread oven, a spit, copper pots, and Ma Petch shouting at a boy.",
+      "shape": ".....\n..C.B\n.....\n..A..\n",
+      "legend": {
+        "A": "bf-p-inn-kitchen",
+        "B": "bf-p-inn-pantry",
+        "C": "bf-ma-petch"
+      },
+      "origin": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-ma-petch",
+      "type": "npc",
+      "name": "Ma Petch",
+      "role": "cook",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "neutral",
+      "personality": "Fierce, flour to the elbows, soft on stray children.",
+      "parent": "bf-inn-kitchen"
+    },
+    {
+      "id": "bf-inn-landing",
+      "type": "location",
+      "name": "Landing",
+      "parent": "bf-inn-upper",
+      "description": "The top of the stair, with a window over the green.",
+      "shape": "....\n..A.\n....\nBBBB\n",
+      "legend": {
+        "A": "bf-p-inn-stair",
+        "B": "bf-p-inn-landing"
+      },
+      "origin": {
+        "x": 8,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-inn-pantry",
+      "type": "location",
+      "name": "Pantry",
+      "parent": "bf-inn-ground",
+      "description": "Shelves of cheeses, a ham, sacks of flour and barrels of small beer.",
+      "shape": "...\nA..\n...\n...\n",
+      "legend": {
+        "A": "bf-p-inn-pantry"
+      },
+      "origin": {
+        "x": 5,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-inn-room-1",
+      "type": "location",
+      "name": "Guest room 1",
+      "parent": "bf-inn-upper",
+      "description": "Two narrow beds, a washstand, a window on the street.",
+      "shape": ".A..\n....\n....\n....\n....\n",
+      "legend": {
+        "A": "bf-p-inn-room-1"
+      },
+      "origin": {
+        "x": 0,
+        "y": 6
+      }
+    },
+    {
+      "id": "bf-inn-room-2",
+      "type": "location",
+      "name": "Guest room 2",
+      "parent": "bf-inn-upper",
+      "description": "A good bed with a feather mattress, for those who pay for it.",
+      "shape": ".A..\n....\n....\n....\n....\n",
+      "legend": {
+        "A": "bf-p-inn-room-2"
+      },
+      "origin": {
+        "x": 4,
+        "y": 6
+      }
+    },
+    {
+      "id": "bf-inn-room-3",
+      "type": "location",
+      "name": "Guest room 3",
+      "parent": "bf-inn-upper",
+      "description": "A small room over the stable, smelling of hay. Cheap.",
+      "shape": ".A..\n....\n....\n....\n....\n",
+      "legend": {
+        "A": "bf-p-inn-room-3"
+      },
+      "origin": {
+        "x": 8,
+        "y": 6
+      }
+    },
+    {
+      "id": "bf-inn-snug",
+      "type": "location",
+      "name": "The snug",
+      "parent": "bf-inn-ground",
+      "description": "A small panelled room with one table and a curtain for a door, for those who want to talk quietly.",
+      "shape": ".B..\nAC..\n....\n",
+      "legend": {
+        "A": "bf-p-inn-snug",
+        "B": "bf-p-inn-snug-hall",
+        "C": "bf-orrs-man"
+      },
+      "origin": {
+        "x": 8,
+        "y": 4
+      }
+    },
+    {
+      "id": "bf-orrs-man",
+      "type": "npc",
+      "name": "Silas Crane",
+      "role": "labour broker",
+      "catalog": "srd-5.2:bandit",
+      "attitude": "neutral",
+      "description": "A thin man in a good coat, a ledger under his hand and a knife in his boot.",
+      "personality": "Smooth, evasive about where exactly the work is.",
+      "goals": "Hire diggers for Master Orr, and keep them from talking.",
+      "presence": "evenings",
+      "parent": "bf-inn-snug"
+    },
+    {
+      "id": "bf-crane-ledger",
+      "type": "document",
+      "name": "Crane's ledger",
+      "form": "ledger",
+      "text": "Names, dates and sums: eleven men hired in two months, at 3 sp a day. Against six of the names, a small cross.",
+      "parent": "bf-orrs-man"
+    },
+    {
+      "id": "bf-inn-stable",
+      "type": "location",
+      "name": "Stable",
+      "parent": "bf-inn-ground",
+      "description": "Four stalls, a hayloft, and the inn's old grey mare. Double doors open onto the street.",
+      "shape": "....\nB...\n..C.\n.AA.\n",
+      "legend": {
+        "A": "bf-p-inn-stable-doors",
+        "B": "bf-p-inn-stable-door",
+        "C": "bf-mare"
+      },
+      "origin": {
+        "x": 8,
+        "y": 7
+      }
+    },
+    {
+      "id": "bf-mare",
+      "type": "fixture",
+      "name": "Old Meg",
+      "description": "The inn's grey mare. Bryn rents her out for 5 sp a day.",
+      "parent": "bf-inn-stable"
+    },
+    {
+      "id": "bf-inn-upper",
+      "type": "location",
+      "name": "Upper floor",
+      "parent": "bf-inn",
+      "access": "passages"
+    },
+    {
+      "id": "bf-inn",
+      "type": "location",
+      "name": "The Ford & Lantern",
+      "parent": "bf-village",
+      "access": "passages",
+      "description": "> [!read]\n> A long two-storey inn of stone and black timber, its sign a lantern hanging over painted water. Warm light and loud voices spill from the door.",
+      "shape": "............\n............\n............\n............\n............\n............\n............\n............\n............\n............\n............\n",
+      "origin": {
+        "x": 2,
+        "y": 2
+      }
+    },
+    {
+      "id": "bf-manor-back",
+      "type": "location",
+      "name": "Back passage",
+      "parent": "bf-manor-ground",
+      "description": "A stone passage with a stair going up and another going down to the cellars.",
+      "shape": ".AAAA.\n......\nC.D..B\n....E.\n......\n",
+      "legend": {
+        "A": "bf-p-manor-back",
+        "B": "bf-p-manor-kitchen",
+        "C": "bf-p-manor-servants",
+        "D": "bf-p-manor-stair-up",
+        "E": "bf-p-manor-stair-down"
+      },
+      "origin": {
+        "x": 6,
+        "y": 9
+      }
+    },
+    {
+      "id": "bf-manor-cellar",
+      "type": "location",
+      "name": "Cellars",
+      "parent": "bf-manor",
+      "access": "passages"
+    },
+    {
+      "id": "bf-manor-chamber",
+      "type": "location",
+      "name": "Lady's chamber",
+      "parent": "bf-manor-upper",
+      "description": "A great curtained bed, a writing desk, a sword on the wall above the fireplace.",
+      "shape": "B.....\n......\n.....A\n......\n......\n......\n",
+      "legend": {
+        "A": "bf-p-manor-chamber",
+        "B": "bf-corva-sword"
+      },
+      "origin": {
+        "x": 0,
+        "y": 3
+      }
+    },
+    {
+      "id": "bf-corva-sword",
+      "type": "loot",
+      "name": "Lady Corva's sword",
+      "items": [
+        {
+          "name": "Longsword",
+          "catalog": "srd-5.2:longsword",
+          "notes": "Her late husband's; she would never part with it."
+        }
+      ],
+      "parent": "bf-manor-chamber"
+    },
+    {
+      "id": "bf-manor-entrance",
+      "type": "location",
+      "name": "Entrance hall",
+      "parent": "bf-manor-ground",
+      "description": "> [!read]\n> A cold hall of chequered stone with antlers on the walls and a portrait of a woman in armour over the cold fireplace.",
+      "shape": "..AA..\n......\nB....C\nB.....\n......\n.DDDD.\n",
+      "legend": {
+        "A": "bf-p-manor-door",
+        "B": "bf-p-manor-hall",
+        "C": "bf-p-manor-study",
+        "D": "bf-p-manor-back"
+      },
+      "origin": {
+        "x": 6,
+        "y": 3
+      }
+    },
+    {
+      "id": "bf-manor-forecourt",
+      "type": "location",
+      "name": "Forecourt",
+      "parent": "bf-manor-ground",
+      "description": "Raked gravel between the gates and the front steps, with a mounting block and two clipped yews.",
+      "shape": "........AA........\n........C.C.......\n........BB........\n",
+      "legend": {
+        "A": "bf-p-manor-gates",
+        "B": "bf-p-manor-door",
+        "C": "bf-manor-guards"
+      },
+      "origin": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-manor-guards",
+      "type": "mob",
+      "name": "Manor guards",
+      "creatures": [
+        {
+          "name": "Guard",
+          "count": 2,
+          "catalog": "srd-5.2:guard"
+        }
+      ],
+      "behavior": "Polite, bored, and loyal to the Lady. They turn away anyone without business at the Hall.",
+      "parent": "bf-manor-forecourt"
+    },
+    {
+      "id": "bf-manor-gallery",
+      "type": "location",
+      "name": "Gallery",
+      "parent": "bf-manor-upper",
+      "description": "A long gallery lined with portraits, the floorboards creaking.",
+      "shape": "......\n......\nB....D\n......\n......\n......\n......\n......\nC.A..E\n......\n......\n",
+      "legend": {
+        "A": "bf-p-manor-stair-up",
+        "B": "bf-p-manor-chamber",
+        "C": "bf-p-manor-guest",
+        "D": "bf-p-manor-library",
+        "E": "bf-p-manor-steward"
+      },
+      "origin": {
+        "x": 6,
+        "y": 3
+      }
+    },
+    {
+      "id": "bf-manor-great-hall",
+      "type": "location",
+      "name": "Great hall",
+      "parent": "bf-manor-ground",
+      "description": "A long hall with a hammer-beam roof, a high table and faded banners of a green boar.",
+      "shape": "......\n..C...\n.....A\n.....A\n......\n......\n..B...\n",
+      "legend": {
+        "A": "bf-p-manor-hall",
+        "B": "bf-p-manor-hall-servants",
+        "C": "bf-lady-corva"
+      },
+      "origin": {
+        "x": 0,
+        "y": 3
+      }
+    },
+    {
+      "id": "bf-lady-corva",
+      "type": "npc",
+      "name": "Lady Corva Bracken",
+      "role": "lady of the manor",
+      "catalog": "srd-5.2:noble",
+      "attitude": "neutral",
+      "description": "A grey-haired woman in a riding coat, with a soldier's back and a cane she does not lean on.",
+      "personality": "Proud, direct, impatient with flattery.",
+      "goals": "Keep her lands safe and her family's name clean; she has signed papers she did not read.",
+      "parent": "bf-manor-great-hall"
+    },
+    {
+      "id": "bf-manor-ground",
+      "type": "location",
+      "name": "Ground floor",
+      "parent": "bf-manor",
+      "access": "passages"
+    },
+    {
+      "id": "bf-manor-guest",
+      "type": "location",
+      "name": "Guest chamber",
+      "parent": "bf-manor-upper",
+      "description": "A guest bed, aired and ready, and a window over the forecourt.",
+      "shape": "......\n......\n.....A\n......\n......\n",
+      "legend": {
+        "A": "bf-p-manor-guest"
+      },
+      "origin": {
+        "x": 0,
+        "y": 9
+      }
+    },
+    {
+      "id": "bf-manor-kitchen",
+      "type": "location",
+      "name": "Manor kitchen",
+      "parent": "bf-manor-ground",
+      "description": "A big kitchen with two hearths, copper pans, and a scullery maid scrubbing.",
+      "shape": "......\n......\n..B...\nA.....\n......\n......\n",
+      "legend": {
+        "A": "bf-p-manor-kitchen",
+        "B": "bf-manor-cook"
+      },
+      "origin": {
+        "x": 12,
+        "y": 8
+      }
+    },
+    {
+      "id": "bf-manor-cook",
+      "type": "npc",
+      "name": "Hester",
+      "role": "cook",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "friendly",
+      "personality": "Gossips about everyone above stairs.",
+      "parent": "bf-manor-kitchen"
+    },
+    {
+      "id": "bf-manor-library",
+      "type": "location",
+      "name": "Library",
+      "parent": "bf-manor-upper",
+      "description": "Three walls of books, a globe, a telescope at the window pointed at the hills.",
+      "shape": ".....B\n......\nA.....\n......\n......\n......\n",
+      "legend": {
+        "A": "bf-p-manor-library",
+        "B": "bf-telescope"
+      },
+      "origin": {
+        "x": 12,
+        "y": 3
+      }
+    },
+    {
+      "id": "bf-telescope",
+      "type": "fixture",
+      "name": "Telescope",
+      "description": "A brass telescope on a tripod, pointed at the north-east hills.",
+      "interactions": "Through it, on a clear night, a light can be seen moving on a hillside where no one lives.",
+      "parent": "bf-manor-library"
+    },
+    {
+      "id": "bf-manor-servants",
+      "type": "location",
+      "name": "Servants' hall",
+      "parent": "bf-manor-ground",
+      "description": "A plain room with a long table, benches and a row of bells on springs.",
+      "shape": "..B...\n.....A\n......\n......\n",
+      "legend": {
+        "A": "bf-p-manor-servants",
+        "B": "bf-p-manor-hall-servants"
+      },
+      "origin": {
+        "x": 0,
+        "y": 10
+      }
+    },
+    {
+      "id": "bf-manor-stairfoot",
+      "type": "location",
+      "name": "Cellar stair",
+      "parent": "bf-manor-cellar",
+      "description": "The foot of the stair, damp and cold, a lamp on a hook.",
+      "shape": "..D...\nB.....\nB....C\n....A.\n......\n",
+      "legend": {
+        "A": "bf-p-manor-stair-down",
+        "B": "bf-p-manor-wine",
+        "C": "bf-p-manor-storeroom",
+        "D": "bf-p-manor-vault"
+      },
+      "origin": {
+        "x": 6,
+        "y": 9
+      }
+    },
+    {
+      "id": "bf-manor-steward-room",
+      "type": "location",
+      "name": "Steward's chamber",
+      "parent": "bf-manor-upper",
+      "description": "A narrow room kept very neat: one chair, one bed, a locked chest.",
+      "shape": "......\n......\nA.....\n......\n.....B\n",
+      "legend": {
+        "A": "bf-p-manor-steward",
+        "B": "bf-venn-chest"
+      },
+      "origin": {
+        "x": 12,
+        "y": 9
+      }
+    },
+    {
+      "id": "bf-venn-chest",
+      "type": "loot",
+      "container": "a locked chest at the foot of the bed",
+      "coins": {
+        "gp": 180
+      },
+      "items": [
+        {
+          "name": "Letter of credit on a city bank",
+          "value": "300 gp"
+        }
+      ],
+      "parent": "bf-manor-steward-room"
+    },
+    {
+      "id": "bf-venn-letter",
+      "type": "document",
+      "name": "A letter to the steward",
+      "form": "letter",
+      "text": "Venn — your share for the month, as agreed. Keep the Lady at her horses and away from my hill. The work goes well; we are nearly through. — O.",
+      "parent": "bf-venn-chest"
+    },
+    {
+      "id": "bf-manor-storeroom",
+      "type": "location",
+      "name": "Cellar storeroom",
+      "parent": "bf-manor-cellar",
+      "description": "Sacks, salt meat on hooks, broken furniture.",
+      "shape": "......\n......\nA.....\n......\n......\n",
+      "legend": {
+        "A": "bf-p-manor-storeroom"
+      },
+      "origin": {
+        "x": 12,
+        "y": 9
+      }
+    },
+    {
+      "id": "bf-manor-study",
+      "type": "location",
+      "name": "Steward's study",
+      "parent": "bf-manor-ground",
+      "description": "Ledgers, maps, a desk under a window, and a smell of sealing wax.",
+      "shape": "....C.\n......\nA.B...\n......\n......\n",
+      "legend": {
+        "A": "bf-p-manor-study",
+        "B": "bf-steward",
+        "C": "bf-mining-lease"
+      },
+      "origin": {
+        "x": 12,
+        "y": 3
+      }
+    },
+    {
+      "id": "bf-steward",
+      "type": "npc",
+      "name": "Aldous Venn",
+      "role": "steward",
+      "catalog": "srd-5.2:noble",
+      "attitude": "neutral",
+      "description": "A neat man in black with silver buttons and a careful smile.",
+      "personality": "Courteous, exact, afraid of something.",
+      "goals": "Keep the Lady from looking too closely at the accounts.",
+      "parent": "bf-manor-study"
+    },
+    {
+      "id": "bf-steward-keys",
+      "type": "loot",
+      "items": [
+        {
+          "name": "Steward's keys",
+          "notes": "Open the study and the steward's chamber."
+        }
+      ],
+      "parent": "bf-steward"
+    },
+    {
+      "id": "bf-mining-lease",
+      "type": "document",
+      "name": "A mining lease",
+      "form": "contract",
+      "text": "Lease of the mineral rights under the north-east hills of the Bracken Vale to Master M. Orr, for ten years, at a rent of one tenth of the yield. Signed: Corva Bracken. Witnessed: A. Venn.",
+      "parent": "bf-manor-study"
+    },
+    {
+      "id": "bf-manor-upper",
+      "type": "location",
+      "name": "Upper floor",
+      "parent": "bf-manor",
+      "access": "passages"
+    },
+    {
+      "id": "bf-manor-vault",
+      "type": "location",
+      "name": "Old vault",
+      "parent": "bf-manor-cellar",
+      "description": "A vaulted room forgotten behind the stair: the old family's strongroom, its iron-bound chests furred with dust.",
+      "shape": "BBB...\n......\n......\n......\n......\n..A...\n",
+      "legend": {
+        "A": "bf-p-manor-vault",
+        "B": "bf-vault-chests"
+      },
+      "origin": {
+        "x": 6,
+        "y": 3
+      }
+    },
+    {
+      "id": "bf-vault-chests",
+      "type": "loot",
+      "container": "three iron-bound chests",
+      "coins": {
+        "gp": 240,
+        "pp": 12
+      },
+      "items": [
+        {
+          "name": "Silver candelabra",
+          "quantity": 2,
+          "value": "50 gp"
+        },
+        {
+          "name": "Family signet ring",
+          "value": "100 gp"
+        }
+      ],
+      "parent": "bf-manor-vault"
+    },
+    {
+      "id": "bf-manor-wine",
+      "type": "location",
+      "name": "Wine cellar",
+      "parent": "bf-manor-cellar",
+      "description": "Racks of dusty bottles and three great casks.",
+      "shape": "......\n.....A\n.....A\nBBB...\n......\n",
+      "legend": {
+        "A": "bf-p-manor-wine",
+        "B": "bf-casks"
+      },
+      "origin": {
+        "x": 0,
+        "y": 9
+      }
+    },
+    {
+      "id": "bf-casks",
+      "type": "fixture",
+      "name": "Three great casks",
+      "description": "One of them sounds hollow when knocked.",
+      "parent": "bf-manor-wine"
+    },
+    {
+      "id": "bf-manor",
+      "type": "location",
+      "name": "Bracken Hall",
+      "parent": "bf-village",
+      "access": "passages",
+      "description": "> [!read]\n> A grey manor house behind a wall and a pair of iron gates: two storeys of mullioned windows, tall chimneys, and a forecourt of raked gravel.",
+      "shape": "..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n",
+      "origin": {
+        "x": 24,
+        "y": 16
+      }
+    },
+    {
+      "id": "bf-shop-floor",
+      "type": "location",
+      "name": "Shop floor",
+      "parent": "bf-shop",
+      "description": "Shelves to the ceiling, a counter with brass scales, and a smell of tallow and leather.",
+      "shape": ".B.D.C.\n.......\n.......\n...A...\n",
+      "legend": {
+        "A": "bf-p-shop-door",
+        "B": "bf-p-shop-store",
+        "C": "bf-p-shop-hobb",
+        "D": "bf-hobb"
+      },
+      "origin": {
+        "x": 0,
+        "y": 3
+      }
+    },
+    {
+      "id": "bf-hobb",
+      "type": "npc",
+      "name": "Hobb Teasel",
+      "role": "shopkeeper",
+      "catalog": "srd-5.2:commoner",
+      "attitude": "friendly",
+      "description": "A small man with spectacles on a ribbon and ink on his fingers.",
+      "personality": "Haggles for the joy of it.",
+      "goals": "Sell the crate of picks and lanterns Master Orr ordered and never collected.",
+      "parent": "bf-shop-floor"
+    },
+    {
+      "id": "bf-shop-service",
+      "type": "service",
+      "name": "Sundries",
+      "hours": "dawn to dusk",
+      "offers": [
+        {
+          "name": "Rope, hempen (50 ft)",
+          "price": "1 gp",
+          "catalog": "srd-5.2:rope"
+        },
+        {
+          "name": "Torch",
+          "price": "1 cp",
+          "catalog": "srd-5.2:torch"
+        },
+        {
+          "name": "Lantern, hooded",
+          "price": "5 gp",
+          "catalog": "srd-5.2:lantern-hooded"
+        },
+        {
+          "name": "Oil (flask)",
+          "price": "1 sp",
+          "catalog": "srd-5.2:oil"
+        },
+        {
+          "name": "Rations (1 day)",
+          "price": "5 sp",
+          "catalog": "srd-5.2:rations"
+        },
+        {
+          "name": "Crowbar",
+          "price": "2 gp",
+          "catalog": "srd-5.2:crowbar"
+        },
+        {
+          "name": "Potion of Healing",
+          "price": "50 gp",
+          "catalog": "srd-5.2:potion-of-healing"
+        }
+      ],
+      "parent": "bf-shop-floor"
+    },
+    {
+      "id": "bf-shop-hobb",
+      "type": "location",
+      "name": "Hobb's parlour",
+      "parent": "bf-shop",
+      "description": "A tiny parlour with a fire, an armchair and a cage with a talking jackdaw.",
+      "shape": "..B\n...\n.A.\n",
+      "legend": {
+        "A": "bf-p-shop-hobb",
+        "B": "bf-jackdaw"
+      },
+      "origin": {
+        "x": 4,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-jackdaw",
+      "type": "fixture",
+      "name": "Pip the jackdaw",
+      "description": "A jackdaw in a wicker cage.",
+      "interactions": "Repeats the last thing said in the room, and sometimes one thing said long ago: \"Down the stair, down the stair.\"",
+      "parent": "bf-shop-hobb"
+    },
+    {
+      "id": "bf-shop-store",
+      "type": "location",
+      "name": "Storeroom",
+      "parent": "bf-shop",
+      "description": "Crates, sacks and barrels, a ladder to the loft.",
+      "shape": "....\n.B..\n.A..\n",
+      "legend": {
+        "A": "bf-p-shop-store",
+        "B": "bf-orr-crate"
+      },
+      "origin": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-orr-crate",
+      "type": "loot",
+      "name": "Master Orr's order",
+      "container": "a crate marked ORR — HILLS",
+      "items": [
+        {
+          "name": "Miner's pick",
+          "quantity": 4,
+          "catalog": "srd-5.2:miner-s-pick"
+        },
+        {
+          "name": "Lantern, hooded",
+          "quantity": 2,
+          "catalog": "srd-5.2:lantern-hooded"
+        }
+      ],
+      "parent": "bf-shop-store"
+    },
+    {
+      "id": "bf-shop",
+      "type": "location",
+      "name": "Hobb's Sundries",
+      "parent": "bf-village",
+      "access": "passages",
+      "description": "> [!read]\n> A narrow shop with a bow window crammed with lanterns, rope and boots. A bell rings over the door.",
+      "shape": ".......\n.......\n.......\n.......\n.......\n.......\n.......\n",
+      "origin": {
+        "x": 30,
+        "y": 6
+      }
+    }
+  ]
+}
