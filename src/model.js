@@ -4,7 +4,7 @@
 import "openworld-viewer/shape";
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.5";
+export const FORMAT_VERSION = "0.6";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
 // the contained objects the editor creates (clues belong to the scenario, which it leaves alone)
@@ -640,6 +640,18 @@ export class World {
           notes.push(["In {0}, the character “_” (a road since 0.5) is now “{1}”.", this.nameOf(loc), c]);
         }
       }
+    }
+    if (older(v, "0.6")) {
+      // from 0.6, stairs and the like going up or down are in the floor even against a wall
+      const moved = [];
+      for (const p of this.doc.objects) {
+        if (p.type !== "passage" || !FLOOR_NATURES.has(p.nature)) continue;
+        for (const end of ["a", "b"]) {
+          const L = this.get(p[end]), dir = p[`side_${end}`]?.direction;
+          if (L?.shape && (dir === "up" || dir === "down") && S.glyphFor(L.legend, p.id) && S.derive(S.parse(L.shape), L.legend, p.id, this.up(L)).gridDir) { moved.push(this.nameOf(p)); break; }
+        }
+      }
+      if (moved.length) notes.push(["Stairs, ladders and trapdoors against a wall are now in the floor, not in the wall (version 0.6): {0}. If one was a doorway onto stairs, make it a door going down.", moved.join(", ")]);
     }
     this.doc.version = FORMAT_VERSION;
     notes.unshift(["This world was written for version {0} of the format; it is saved in version {1}.", v, FORMAT_VERSION]);

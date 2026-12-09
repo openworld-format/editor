@@ -124,7 +124,7 @@ const fr = {
   "What is inside it moves with it. Its passages stay.": "Ce qu’il contient le suit. Ses passages restent.",
   "No loot or document yet. A key is loot.": "Pas encore de butin ni de document. Une clé est un butin.",
   "Nothing to choose yet.": "Rien à choisir pour l’instant.", "+ New key…": "+ Nouvelle clé…", "New key": "Nouvelle clé",
-  "Key: {0}": "Clé : {0}", "Where it is found": "Où elle se trouve",
+  "Key: {0}": "Clé : {0}", "Stairs, ladders and trapdoors against a wall are now in the floor, not in the wall (version 0.6): {0}. If one was a doorway onto stairs, make it a door going down.": "Les escaliers, échelles et trappes contre un mur sont maintenant dans le sol, plus dans le mur (version 0.6) : {0}. Si l’un d’eux était une porte donnant sur un escalier, fais-en une porte qui descend.", "Where it is found": "Où elle se trouve",
 };
 
 export const LOCALES = { en: {}, fr };

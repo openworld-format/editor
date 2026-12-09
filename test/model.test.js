@@ -88,7 +88,7 @@ test("upgrade from 0.4 renames an underscore key", () => {
     { id: "r", type: "location", shape: "._", legend: { _: "t" } }, { id: "t", type: "trap", parent: "r" },
     { id: "d", type: "passage", nature: "door", a: "r", b: "r2" }, { id: "r2", type: "location", parent: "r" }] });
   const notes = w.upgrade();
-  assert.equal(w.doc.version, "0.5");
+  assert.equal(w.doc.version, "0.6");
   assert.equal(w.get("d").closure, "open");
   assert.ok(!w.get("r").shape.includes("_"));
   assert.equal(notes.length, 3);
@@ -174,4 +174,13 @@ test("stairs against a wall still go down", () => {
   const p = w.addPassage({ fromId: r.id, x: 1, y: 0, vertical: "down", nature: "stairs", target: { place: "Cellar", room: "Stair foot" } });
   assert.equal(p.side_a.direction, "down");
   assert.equal(p.side_b.direction, "up");
+});
+
+test("upgrade to 0.6 names the stairs that leave the wall for the floor", () => {
+  const w = new World({ format: "openworld", version: "0.5", world: { title: "x" }, objects: [
+    { id: "r", type: "location", shape: ".S.\n...", legend: { S: "s" } }, { id: "r2", type: "location", parent: "r" },
+    { id: "s", type: "passage", name: "Back stairs", nature: "stairs", a: "r", b: "r2", side_a: { direction: "up" }, side_b: { direction: "down" } }] });
+  const notes = w.upgrade();
+  assert.equal(w.doc.version, "0.6");
+  assert.ok(notes.some((n) => String(n[1]).includes("Back stairs")));
 });

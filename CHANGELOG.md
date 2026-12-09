@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 — 2026-12-09
+
+- **OpenWorld Format 0.6.** Worlds are written in version 0.6: stairs, ladders and trapdoors going up or down stay in the floor even against a wall. Opening an older world brings it to 0.6 and names the stairs that were in a wall and are now in the floor.
+
 ## 0.2.0 — 2026-12-08
 
 - **Rooms, never the world.** Painting in the world itself draws a rectangle that becomes a new room, named next. A world that already has a plan of its own keeps it.
