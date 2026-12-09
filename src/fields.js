@@ -7,7 +7,7 @@ const DIRS = ["", "n", "ne", "e", "se", "s", "sw", "w", "nw", "up", "down", "in"
 export const TYPE_LABEL = {
   location: "Place", passage: "Passage", mob: "Creatures", loot: "Loot", trap: "Trap", npc: "NPC",
   fixture: "Feature", document: "Document", event: "Event", "encounter-table": "Encounter table",
-  service: "Service", clue: "Clue", quest: "Quest", node: "Scene",
+  service: "Service", clue: "Clue",
 };
 
 // shown on every object, after its own attributes; the rarer ones under "More"

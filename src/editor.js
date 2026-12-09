@@ -155,7 +155,8 @@ export function mount(element, options = {}) {
     UNDO.length = REDO.length = 0;
     PENDING = null;
     select(W.root.id);
-    if (notes.length) message(t("Opened"), notes.map((n) => t(n[0], ...n.slice(1))));
+    STORY = w.story || null;
+    if (notes.length) message(t("Opened"), notes.map((n) => t(n[0], ...n.slice(1))), STORY ? `<button type="button" class="btn" data-story>${esc(t("Download the story"))}</button>` : "");
     if (notes.length) save();
   }
 
@@ -173,17 +174,20 @@ export function mount(element, options = {}) {
   }
   CLEANUP.push(() => clearTimeout(saveTimer));
 
-  function download() {
-    const name = FILE || `${(W.info.title || "world").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "world"}.owf`;
+  const fileBase = () => (FILE || "").replace(/\.(owf|json)$/i, "") || (W.info.title || "world").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "world";
+  function download(body = text(), name = FILE || `${fileBase()}.owf`) {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text()], { type: "application/json" }));
+    a.href = URL.createObjectURL(new Blob([body], { type: "application/json" }));
     a.download = name;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    DIRTY = false;
+    if (body === text()) DIRTY = false;
   }
+  // the story of an older world, taken out when it was opened (SPEC §12)
+  let STORY = null;
+  const downloadStory = () => STORY && download(JSON.stringify(STORY, null, 2) + "\n", `${fileBase()}.scenario.json`);
 
   // ---------- changes and undo ----------
 
@@ -978,8 +982,8 @@ export function mount(element, options = {}) {
     dlg.showModal();
     dlg.querySelector("input:not([type=radio]), select")?.focus();
   }
-  function message(title, lines) {
-    dlg.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul><menu><button value="ok" class="btn primary">OK</button></menu></form>`;
+  function message(title, lines, extra = "") {
+    dlg.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul><menu>${extra}<button value="ok" class="btn primary">OK</button></menu></form>`;
     dlg.onclose = null;
     dlg.showModal();
   }
@@ -1163,6 +1167,7 @@ export function mount(element, options = {}) {
     let b;
     if (T("[data-new]")) return newWorld();
     if (T("[data-download]")) return download();
+    if (T("[data-story]")) return downloadStory();
     if (T("[data-undo]")) return undo();
     if (T("[data-redo]")) return redo();
     if (T("[data-preview]")) return preview();

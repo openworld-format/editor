@@ -1,13 +1,13 @@
 // OpenWorld Editor: the world being edited, and every change made to it.
 // No DOM here. The world is the .owf document itself, changed in place: what the editor does
-// not know (quests, scenes, clues, `ext`, attributes of later versions) stays as it was read.
+// not know (clues, `ext`, attributes of later versions) stays as it was read.
 import "openworld-viewer/shape";
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.6";
+export const FORMAT_VERSION = "0.7";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
-// the contained objects the editor creates (clues belong to the scenario, which it leaves alone)
+// the contained objects the editor creates (clues are not edited yet)
 export const THINGS = ["mob", "loot", "trap", "npc", "fixture", "document", "event", "encounter-table", "service"];
 export const NATURES = ["door", "opening", "gate", "stairs", "ladder", "trapdoor", "dumbwaiter", "lift", "shaft", "tunnel", "corridor", "street", "road", "path", "bridge", "window", "portal"];
 export const FLOOR_NATURES = new Set(["stairs", "ladder", "trapdoor", "dumbwaiter", "lift", "shaft"]);
@@ -530,7 +530,6 @@ export class World {
       else if ((o.targets || []).some((t) => gone.has(t)) || (o.key || []).some((t) => gone.has(t))) refs.push(o);
       else if ((o.entries || []).some((e) => gone.has(e.mob))) refs.push(o);
       else if ([o.side_a, o.side_b].some((s) => s && gone.has(s.revealed_by))) refs.push(o);
-      else if (o.node && gone.has(o.node)) refs.push(o);
     }
     return { gone: [...gone].map((i) => this.get(i)).filter(Boolean), refs };
   }
@@ -653,11 +652,39 @@ export class World {
       }
       if (moved.length) notes.push(["Stairs, ladders and trapdoors against a wall are now in the floor, not in the wall (version 0.6): {0}. If one was a doorway onto stairs, make it a door going down.", moved.join(", ")]);
     }
+    if (older(v, "0.7")) {
+      // the scenario left the format in 0.7: quests, nodes, what sits in them and where clues lead
+      // are taken out of the world and kept in this.story, for the user to save apart
+      const story = takeStory(this.doc);
+      if (story) {
+        this.story = story;
+        notes.push(["The story is no longer part of a world (version 0.7): its quests and scenes ({0}) and where its clues lead were taken out. Download them below to keep them; the file you opened still has them too.", story.objects.filter((o) => o.type === "quest" || o.type === "node").length]);
+      }
+    }
     this.doc.version = FORMAT_VERSION;
     notes.unshift(["This world was written for version {0} of the format; it is saved in version {1}.", v, FORMAT_VERSION]);
     this.reindex();
     return notes;
   }
+}
+
+/** takes the story out of an older world (SPEC §12): quests, nodes and what sits in them, a
+ * clue's node and leads_to, and targets pointing into the story; null when there is none */
+export function takeStory(doc) {
+  const by = new Map(doc.objects.map((o) => [o.id, o]));
+  const inStory = (o) => { for (const seen = new Set(); o && !seen.has(o.id); seen.add(o.id), o = by.get(o.parent)) if (o.type === "quest" || o.type === "node") return true; return false; };
+  const objects = doc.objects.filter(inStory), ids = new Set(objects.map((o) => o.id)), clues = [];
+  for (const o of doc.objects) {
+    if (ids.has(o.id)) continue;
+    if (o.type === "clue" && (o.node || o.leads_to)) {
+      clues.push({ clue: o.id, ...(o.node && { node: o.node }), ...(o.leads_to && { leads_to: o.leads_to }) });
+      delete o.node; delete o.leads_to;
+    }
+    if (o.targets?.some((t) => ids.has(t))) { o.targets = o.targets.filter((t) => !ids.has(t)); if (!o.targets.length) delete o.targets; }
+  }
+  if (!objects.length && !clues.length) return null;
+  doc.objects = doc.objects.filter((o) => !ids.has(o.id));
+  return { format: "openworld-scenario", draft: "Taken out of the world when it moved to OWF 0.7, which no longer holds the scenario. The format of this file is not specified yet.", world: doc.world?.title || "", objects, clues };
 }
 
 // a passage reads better with its sides after its ends

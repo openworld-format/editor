@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 — 2026-12-09
+
+- **OpenWorld Format 0.7.** Worlds are written in version 0.7, which no longer holds the scenario. Opening an older world takes its quests, scenes, what sits in them and where its clues lead out of the world, and offers to download them as `<name>.scenario.json`.
+
 ## 0.3.0 — 2026-12-09
 
 - **OpenWorld Format 0.6.** Worlds are written in version 0.6: stairs, ladders and trapdoors going up or down stay in the floor even against a wall. Opening an older world brings it to 0.6 and names the stairs that were in a wall and are now in the floor.

@@ -9,9 +9,9 @@ It writes worlds that the [OpenWorld Viewer](https://github.com/gavrilo-bozovic/
 - **The hierarchy**: move a place into another (Move to…, or drag it in the tree), or put it inside a new place (the building around a flat).
 - **Things**: creatures, loot, traps, NPCs, features, documents, events, encounter tables and services, with all their attributes.
 - **The tree of places**: Barovia contains Vallaki, Vallaki contains the Blue Water Inn…
-- **Nothing is lost**: what the editor does not show (quests, scenes, clues, game-system data) is kept as it was, and a saved file differs from the one opened only where it was edited.
+- **Nothing is lost**: what the editor does not show (clues, game-system data) is kept as it was, and a saved file differs from the one opened only where it was edited.
 
-Quests, scenes and clues are not edited here yet.
+Clues are not edited here yet. The story (quests, scenes) is not part of a world since OWF 0.7: opening an older world offers to download it as a separate file.
 
 ## Include it
 

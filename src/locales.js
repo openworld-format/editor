@@ -103,7 +103,7 @@ const fr = {
   "Game system": "Système de jeu",
   // types
   Place: "Lieu", Loot: "Trésor", Trap: "Piège", NPC: "PNJ", Feature: "Élément de décor", Document: "Document", Event: "Événement",
-  "Encounter table": "Table de rencontres", Service: "Service", Clue: "Indice", Quest: "Quête", Scene: "Scène",
+  "Encounter table": "Table de rencontres", Service: "Service", Clue: "Indice",
   // values
   open: "ouvert", closed: "fermé", locked: "verrouillé", barred: "barré", visible: "visible", hidden: "caché", "dm-only": "MJ seulement",
   friendly: "amical", neutral: "neutre", hostile: "hostile", common: "commun", uncommon: "peu commun", rare: "rare",
@@ -124,7 +124,7 @@ const fr = {
   "What is inside it moves with it. Its passages stay.": "Ce qu’il contient le suit. Ses passages restent.",
   "No loot or document yet. A key is loot.": "Pas encore de butin ni de document. Une clé est un butin.",
   "Nothing to choose yet.": "Rien à choisir pour l’instant.", "+ New key…": "+ Nouvelle clé…", "New key": "Nouvelle clé",
-  "Key: {0}": "Clé : {0}", "Stairs, ladders and trapdoors against a wall are now in the floor, not in the wall (version 0.6): {0}. If one was a doorway onto stairs, make it a door going down.": "Les escaliers, échelles et trappes contre un mur sont maintenant dans le sol, plus dans le mur (version 0.6) : {0}. Si l’un d’eux était une porte donnant sur un escalier, fais-en une porte qui descend.", "Where it is found": "Où elle se trouve",
+  "Key: {0}": "Clé : {0}", "The story is no longer part of a world (version 0.7): its quests and scenes ({0}) and where its clues lead were taken out. Download them below to keep them; the file you opened still has them too.": "L’histoire ne fait plus partie d’un monde (version 0.7) : ses quêtes et scènes ({0}) et ce vers quoi mènent ses indices ont été retirés. Télécharge-les ci-dessous pour les garder ; le fichier ouvert les contient toujours.", "Download the story": "Télécharger l’histoire", "Stairs, ladders and trapdoors against a wall are now in the floor, not in the wall (version 0.6): {0}. If one was a doorway onto stairs, make it a door going down.": "Les escaliers, échelles et trappes contre un mur sont maintenant dans le sol, plus dans le mur (version 0.6) : {0}. Si l’un d’eux était une porte donnant sur un escalier, fais-en une porte qui descend.", "Where it is found": "Où elle se trouve",
 };
 
 export const LOCALES = { en: {}, fr };
