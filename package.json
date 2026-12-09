@@ -1,15 +1,15 @@
 {
   "name": "openworld-editor",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Editor for OpenWorld Format (.owf) tabletop RPG worlds: draw square or hex floor plans, place doors, creatures, loot and traps, and link rooms and places together. Embeddable in any page.",
   "license": "MIT",
   "author": "Gavrilo Bozovic",
   "homepage": "https://openworld.observer",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gavrilo-bozovic/openworld-editor.git"
+    "url": "git+https://github.com/openworld-format/editor.git"
   },
-  "bugs": "https://github.com/gavrilo-bozovic/openworld-editor/issues",
+  "bugs": "https://github.com/openworld-format/editor/issues",
   "keywords": [
     "openworld-format",
     "owf",

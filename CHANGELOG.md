@@ -1,8 +1,12 @@
 # Changelog
 
+## 0.4.2 — 2026-12-09
+
+- **The repository moved** to the [openworld-format](https://github.com/openworld-format) organisation on GitHub. The old address redirects. Nothing else changes.
+
 ## 0.4.1 — 2026-12-09
 
-- **The floor plan geometry comes from [openworld-core](https://github.com/gavrilo-bozovic/openworld-core)**, in place of `openworld-viewer/shape`. The editor no longer depends on the viewer. Nothing else changes.
+- **The floor plan geometry comes from [openworld-core](https://github.com/openworld-format/core)**, in place of `openworld-viewer/shape`. The editor no longer depends on the viewer. Nothing else changes.
 
 ## 0.4.0 — 2026-12-09
 

@@ -2,7 +2,7 @@
 
 Editor for [OpenWorld Format](https://openworld.observer) (`.owf`) tabletop RPG worlds: draw square or hex floor plans, place doors, creatures, loot and traps, and link rooms and places together. Embeddable in any page.
 
-It writes worlds that the [OpenWorld Viewer](https://github.com/gavrilo-bozovic/openworld-viewer) shows, and opens any `.owf` file to change it.
+It writes worlds that the [OpenWorld Viewer](https://github.com/openworld-format/viewer) shows, and opens any `.owf` file to change it.
 
 - **Plans**: paint the cells of a room (floor, road, difficult terrain, water, solid), by rectangle or cell by cell, on squares or hexes. Rooms sit on their parent's grid; the editor keeps their positions right as plans grow.
 - **Passages**: click or drag along a wall between two spaces for a door, an opening…, or in a room for stairs or a trapdoor. Between two rooms that exist, the door is made at once; otherwise say where it leads: a new room, a new place (a building, a floor) with its first room, or a place that exists. Stairs to a floor that exists lead to its room at the same spot, drawn on both plans.

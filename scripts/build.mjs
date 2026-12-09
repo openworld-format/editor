@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-const banner = `/*! ${pkg.name} ${pkg.version} | MIT License | https://github.com/gavrilo-bozovic/openworld-editor */`;
+const banner = `/*! ${pkg.name} ${pkg.version} | MIT License | https://github.com/openworld-format/editor */`;
 const outdir = path.join(root, "dist");
 fs.rmSync(outdir, { recursive: true, force: true });
 
