@@ -1,7 +1,7 @@
 // OpenWorld Editor: the world being edited, and every change made to it.
 // No DOM here. The world is the .owf document itself, changed in place: what the editor does
 // not know (clues, `ext`, attributes of later versions) stays as it was read.
-import "openworld-viewer/shape";
+import "openworld-core/shape";
 
 const S = globalThis.DMShape;
 export const FORMAT_VERSION = "0.7";

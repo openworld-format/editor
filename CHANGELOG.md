@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 — 2026-12-09
+
+- **The floor plan geometry comes from [openworld-core](https://github.com/gavrilo-bozovic/openworld-core)**, in place of `openworld-viewer/shape`. The editor no longer depends on the viewer. Nothing else changes.
+
 ## 0.4.0 — 2026-12-09
 
 - **OpenWorld Format 0.7.** Worlds are written in version 0.7, which no longer holds the scenario. Opening an older world takes its quests, scenes, what sits in them and where its clues lead out of the world, and offers to download them as `<name>.scenario.json`.
