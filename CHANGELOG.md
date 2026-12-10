@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — 2026-12-10
+
+Writes [OpenWorld Format 0.8](https://openworld.observer/spec#86-the-parent-chain). Depends on openworld-core 0.2.
+
+- **Stacked levels.** The bar above the plan lists the levels of the place drawn, from top to bottom. You paint on the one shown; the others are drawn faded behind it, or hidden with "Only this level". Rooms only get in each other's way on the same level.
+- **+ Level** adds a floor on top. The first time, the rooms already drawn go on a level you name too. The place's panel renames levels, moves them up and down, and removes empty ones.
+- Stairs up or down to a new room put it on the level above or below, at the same spot.
+- **Older worlds**: rooms of one place joined by stairs are put on levels, from what the passages say (`inferLevels` in openworld-core). The levels are named "Level 1", "Level 2"… and the editor says so when it opens the world.
+
 ## 0.4.2 — 2026-12-09
 
 - **The repository moved** to the [openworld-format](https://github.com/openworld-format) organisation on GitHub. The old address redirects. Nothing else changes.

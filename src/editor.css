@@ -165,6 +165,14 @@
   .plan .mk.sel text { fill: var(--panel); }
   .plan .room-name { font-size: 11px; text-anchor: middle; fill: var(--quiet); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
   .plan .room-name.active { fill: var(--accent); font-weight: 600; }
+  /* stacked levels: the others faded under the one drawn */
+  .plan .other-level { opacity: .18; pointer-events: none; }
+  .plan .other-level .c-floor { fill: var(--floor-other); }
+  .levels-pick { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .levels-pick .btn.on { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+  .levels-pick label { display: inline-flex; gap: 4px; align-items: center; margin-left: 4px; }
+  .levels-list li { display: flex; gap: 4px; align-items: center; }
+  .levels-list input { flex: 1; min-width: 0; }
   .plan .hover { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); stroke-width: 1.5; pointer-events: none; }
   .plan .hover.edge { fill: none; stroke-width: 6; stroke-opacity: .8; }
   .hatch-bg { fill: var(--floor); }

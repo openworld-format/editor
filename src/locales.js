@@ -14,6 +14,14 @@ const fr = {
   "This file is not a valid OpenWorld Format file.": "Ce fichier n’est pas un monde OpenWorld Format valide.",
   "No root location (a location without a parent).": "Aucun lieu racine (un lieu sans parent).",
   "This file is not valid JSON.": "Ce fichier n’est pas du JSON valide.",
+  // stacked levels (format 0.8)
+  Levels: "Niveaux", Level: "Niveau", "Level {0}": "Niveau {0}", "Only this level": "Seulement ce niveau",
+  "Hide the rooms of the other levels": "Masquer les pièces des autres niveaux",
+  "Another floor of this place, above the rooms drawn": "Un autre étage de ce lieu, au-dessus des pièces dessinées",
+  "A new level, on top": "Un nouveau niveau, en haut", "New level in {0}": "Nouveau niveau dans {0}",
+  "The level of the rooms already drawn": "Le niveau des pièces déjà dessinées", "The new level, above": "Le nouveau niveau, au-dessus",
+  "Ground floor": "Rez-de-chaussée", "Upper floor": "Étage", "{0} room": "{0} pièce", "{0} rooms": "{0} pièces",
+  "Rooms joined by stairs in one place are now on levels of it (version 0.8): {0}. Their levels are named “{1}”, “{2}”…: rename them in the place’s panel.": "Des pièces reliées par des escaliers dans un même lieu sont maintenant sur des niveaux de ce lieu (version 0.8) : {0}. Leurs niveaux s’appellent « {1} », « {2} »… : renomme-les dans le panneau du lieu.",
   // places, tools
   Places: "Lieux", "no plan": "sans plan", "Outside the world": "Hors du monde",
   "Select (Esc)": "Sélectionner (Échap)", Select: "Sélection", "Paint cells (P)": "Peindre des cases (P)", Paint: "Peindre",

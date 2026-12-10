@@ -2,9 +2,10 @@
 // No DOM here. The world is the .owf document itself, changed in place: what the editor does
 // not know (clues, `ext`, attributes of later versions) stays as it was read.
 import "openworld-core/shape";
+import { readWorld as coreReadWorld } from "openworld-core";
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.7";
+export const FORMAT_VERSION = "0.8";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
 // the contained objects the editor creates (clues are not edited yet)
@@ -254,11 +255,14 @@ export class World {
     this.paint(locId, [{ x: 0, y: 0, c }]);
   }
 
-  /** the cells of each placed room of a level, in the level's coordinates */
-  occupancy(pid) {
+  /** the cells of each placed room of a level, in the level's coordinates; with `level`, only the
+   *  rooms on that one of the place's stacked levels (SPEC §8.6, from 0.8) */
+  occupancy(pid, level) {
     const map = new Map();
+    const stacked = Array.isArray(this.get(pid)?.levels);
     for (const r of this.rooms(pid)) {
       if (!r.shape || !r.origin) continue;
+      if (stacked && level !== undefined && r.level !== level) continue;
       const g = this.grid(r);
       g.rows.forEach((row, y) => row.forEach((c, x) => {
         if (c !== " " && c !== "#") map.set(`${r.origin.x + x},${r.origin.y + y}`, r.id);
@@ -365,6 +369,13 @@ export class World {
     } else if (target.sibling !== undefined) {
       to = { id: this.newId(target.sibling, "room"), type: "location", name: target.sibling || undefined, parent: from.parent || from.id };
       if (!to.name) delete to.name;
+      // on stacked levels: the same level across a wall, the next one up or down by stairs
+      const ls = from.origin && from.level && this.get(from.parent)?.levels;
+      if (Array.isArray(ls)) {
+        const i = ls.findIndex((l) => l.key === from.level);
+        const j = side ? i : compass === "up" ? i + 1 : compass === "down" ? i - 1 : -1;
+        if (ls[j]) to.level = ls[j].key;
+      }
       this.add(to);
     } else {
       const P = this.get(from.parent);
@@ -397,9 +408,10 @@ export class World {
     };
     // and on the other end's plan
     if (target.sibling !== undefined) {
-      const list = acrossIn(to.parent);
-      const occ = list && this.occupancy(to.parent);
+      const list = acrossIn(to.parent) || (to.level && to.level !== from.level ? cells.map(onLevel) : null);
+      const occ = list && this.occupancy(to.parent, to.level);
       if (list && list.every(([ax, ay]) => !occ.get(`${ax},${ay}`))) placeNew(list);
+      if (!to.origin) delete to.level; // not placed: it gets a level when it is drawn
     } else if (target.place !== undefined) {
       // a new place: its first room where the passage leads, on a grid of its own (floors line up)
       let list = cells.map((cc) => onLevel(across(cc)));
@@ -500,7 +512,7 @@ export class World {
     const loc = this.get(locId);
     if (!loc?.origin) return false;
     if (this.kindOf(loc) === "hex") dy *= 2;
-    const occ = this.occupancy(loc.parent);
+    const occ = this.occupancy(loc.parent, loc.level);
     const g = this.grid(loc);
     for (let y = 0; y < g.rows.length; y++) for (let x = 0; x < g.rows[y].length; x++) {
       const c = g.rows[y][x];
@@ -512,6 +524,51 @@ export class World {
     this.normalizeLevel(loc.parent);
     this.fixDirections(locId);
     for (const p of this.passagesOf(locId)) this.fixDirections(p.a === locId ? p.b : p.a);
+    return true;
+  }
+
+  // ---------- levels stacked on one grid (SPEC §8.6, from 0.8) ----------
+  /** a key for a new level of place pid, from its name */
+  levelKey(pid, name) {
+    const keys = new Set((this.get(pid)?.levels || []).map((l) => l.key));
+    const base = slug(name) || "level";
+    let k = base;
+    for (let i = 2; keys.has(k); i++) k = `${base}-${i}`;
+    return k;
+  }
+  /** adds a level on top of place pid's; a place without levels first gets one, `firstName`,
+   *  holding all its placed rooms. Returns the new level's key. */
+  addLevel(pid, name, firstName) {
+    const P = this.get(pid);
+    if (!Array.isArray(P.levels)) {
+      const key = this.levelKey(pid, firstName);
+      P.levels = [{ key, name: firstName }];
+      for (const r of this.rooms(pid)) if (r.origin) r.level = key;
+    }
+    const key = this.levelKey(pid, name);
+    P.levels.push({ key, name });
+    return key;
+  }
+  renameLevel(pid, key, name) {
+    const l = this.get(pid)?.levels?.find((x) => x.key === key);
+    if (l && name.trim()) l.name = name.trim();
+  }
+  /** moves a level one step up (d = 1) or down (d = -1) in the stack */
+  moveLevel(pid, key, d) {
+    const ls = this.get(pid)?.levels;
+    const i = ls?.findIndex((l) => l.key === key) ?? -1, j = i + d;
+    if (i < 0 || j < 0 || j >= ls.length) return;
+    [ls[i], ls[j]] = [ls[j], ls[i]];
+  }
+  /** removes an empty level; with one left, the place has no levels any more */
+  removeLevel(pid, key) {
+    const P = this.get(pid), ls = P?.levels;
+    if (!ls || this.rooms(pid).some((r) => r.origin && r.level === key)) return false;
+    P.levels = ls.filter((l) => l.key !== key);
+    if (P.levels.length <= 1) {
+      delete P.levels;
+      for (const r of this.rooms(pid)) delete r.level;
+    }
     return true;
   }
 
@@ -589,8 +646,10 @@ export class World {
     this.doc.objects.forEach((x, i) => { if (x.id === parentId || x.parent === parentId) at = i; });
     this.doc.objects.splice(at + 1, 0, o);
     this.reindex();
+    // its level was its old parent's: on the new one it goes on the lowest level, if there are levels
+    if (Array.isArray(P.levels) && o.origin) o.level = P.levels[0].key; else delete o.level;
     if (o.origin && o.shape) {
-      const occ = this.occupancy(parentId);
+      const occ = this.occupancy(parentId, o.level);
       const g = this.grid(o);
       const free = (dx) => g.rows.every((r, y) => r.every((c, x) => c === " " || c === "#" || !occ.get(`${o.origin.x + x + dx},${o.origin.y + y}`) || occ.get(`${o.origin.x + x + dx},${o.origin.y + y}`) === id));
       let dx = 0;
@@ -617,7 +676,7 @@ export class World {
   // ---------- versions ----------
 
   /** brings a world of an older version to this one; returns what it changed, for the user */
-  upgrade() {
+  upgrade({ levelName = (i) => `Level ${i + 1}` } = {}) {
     const notes = [];
     const v = this.doc.version || "0.1";
     if (!older(v, FORMAT_VERSION)) return notes;
@@ -660,6 +719,21 @@ export class World {
         this.story = story;
         notes.push(["The story is no longer part of a world (version 0.7): its quests and scenes ({0}) and where its clues lead were taken out. Download them below to keep them; the file you opened still has them too.", story.objects.filter((o) => o.type === "quest" || o.type === "node").length]);
       }
+    }
+    if (older(v, "0.8")) {
+      // from 0.8, rooms joined by stairs under one place are on levels of it (SPEC §8.6): the
+      // levels their passages imply, from the bottom up
+      const rw = coreReadWorld({ ...this.doc, version: "0.8" });
+      const split = [];
+      for (const P of this.doc.objects) {
+        if (P.type !== "location" || P.template || P.levels) continue;
+        const inferred = rw.inferLevels(P.id);
+        if (!inferred || inferred.length < 2) continue;
+        P.levels = inferred.map((l, i) => ({ key: `level-${i + 1}`, name: levelName(i) }));
+        inferred.forEach((l, i) => { for (const id of l.rooms) { const r = this.get(id); if (r) r.level = `level-${i + 1}`; } });
+        split.push(this.nameOf(P));
+      }
+      if (split.length) notes.push(["Rooms joined by stairs in one place are now on levels of it (version 0.8): {0}. Their levels are named “{1}”, “{2}”…: rename them in the place’s panel.", split.join(", "), levelName(0), levelName(1)]);
     }
     this.doc.version = FORMAT_VERSION;
     notes.unshift(["This world was written for version {0} of the format; it is saved in version {1}.", v, FORMAT_VERSION]);

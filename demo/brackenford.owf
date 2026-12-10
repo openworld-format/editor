@@ -1,6 +1,6 @@
 {
   "format": "openworld",
-  "version": "0.5",
+  "version": "0.8",
   "world": {
     "title": "Brackenford",
     "system": "dnd5e-2024",
@@ -2384,7 +2384,8 @@
       "id": "bf-manor-back",
       "type": "location",
       "name": "Back passage",
-      "parent": "bf-manor-ground",
+      "parent": "bf-manor",
+      "level": "ground",
       "description": "A stone passage with a stair going up and another going down to the cellars.",
       "shape": ".AAAA.\n......\nC.D..B\n....E.\n......\n",
       "legend": {
@@ -2400,17 +2401,11 @@
       }
     },
     {
-      "id": "bf-manor-cellar",
-      "type": "location",
-      "name": "Cellars",
-      "parent": "bf-manor",
-      "access": "passages"
-    },
-    {
       "id": "bf-manor-chamber",
       "type": "location",
       "name": "Lady's chamber",
-      "parent": "bf-manor-upper",
+      "parent": "bf-manor",
+      "level": "upper",
       "description": "A great curtained bed, a writing desk, a sword on the wall above the fireplace.",
       "shape": "B.....\n......\n.....A\n......\n......\n......\n",
       "legend": {
@@ -2439,7 +2434,8 @@
       "id": "bf-manor-entrance",
       "type": "location",
       "name": "Entrance hall",
-      "parent": "bf-manor-ground",
+      "parent": "bf-manor",
+      "level": "ground",
       "description": "> [!read]\n> A cold hall of chequered stone with antlers on the walls and a portrait of a woman in armour over the cold fireplace.",
       "shape": "..AA..\n......\nB....C\nB.....\n......\n.DDDD.\n",
       "legend": {
@@ -2457,7 +2453,8 @@
       "id": "bf-manor-forecourt",
       "type": "location",
       "name": "Forecourt",
-      "parent": "bf-manor-ground",
+      "parent": "bf-manor",
+      "level": "ground",
       "description": "Raked gravel between the gates and the front steps, with a mounting block and two clipped yews.",
       "shape": "........AA........\n........C.C.......\n........BB........\n",
       "legend": {
@@ -2488,7 +2485,8 @@
       "id": "bf-manor-gallery",
       "type": "location",
       "name": "Gallery",
-      "parent": "bf-manor-upper",
+      "parent": "bf-manor",
+      "level": "upper",
       "description": "A long gallery lined with portraits, the floorboards creaking.",
       "shape": "......\n......\nB....D\n......\n......\n......\n......\n......\nC.A..E\n......\n......\n",
       "legend": {
@@ -2507,7 +2505,8 @@
       "id": "bf-manor-great-hall",
       "type": "location",
       "name": "Great hall",
-      "parent": "bf-manor-ground",
+      "parent": "bf-manor",
+      "level": "ground",
       "description": "A long hall with a hammer-beam roof, a high table and faded banners of a green boar.",
       "shape": "......\n..C...\n.....A\n.....A\n......\n......\n..B...\n",
       "legend": {
@@ -2533,17 +2532,11 @@
       "parent": "bf-manor-great-hall"
     },
     {
-      "id": "bf-manor-ground",
-      "type": "location",
-      "name": "Ground floor",
-      "parent": "bf-manor",
-      "access": "passages"
-    },
-    {
       "id": "bf-manor-guest",
       "type": "location",
       "name": "Guest chamber",
-      "parent": "bf-manor-upper",
+      "parent": "bf-manor",
+      "level": "upper",
       "description": "A guest bed, aired and ready, and a window over the forecourt.",
       "shape": "......\n......\n.....A\n......\n......\n",
       "legend": {
@@ -2558,7 +2551,8 @@
       "id": "bf-manor-kitchen",
       "type": "location",
       "name": "Manor kitchen",
-      "parent": "bf-manor-ground",
+      "parent": "bf-manor",
+      "level": "ground",
       "description": "A big kitchen with two hearths, copper pans, and a scullery maid scrubbing.",
       "shape": "......\n......\n..B...\nA.....\n......\n......\n",
       "legend": {
@@ -2584,7 +2578,8 @@
       "id": "bf-manor-library",
       "type": "location",
       "name": "Library",
-      "parent": "bf-manor-upper",
+      "parent": "bf-manor",
+      "level": "upper",
       "description": "Three walls of books, a globe, a telescope at the window pointed at the hills.",
       "shape": ".....B\n......\nA.....\n......\n......\n......\n",
       "legend": {
@@ -2608,7 +2603,8 @@
       "id": "bf-manor-servants",
       "type": "location",
       "name": "Servants' hall",
-      "parent": "bf-manor-ground",
+      "parent": "bf-manor",
+      "level": "ground",
       "description": "A plain room with a long table, benches and a row of bells on springs.",
       "shape": "..B...\n.....A\n......\n......\n",
       "legend": {
@@ -2624,7 +2620,8 @@
       "id": "bf-manor-stairfoot",
       "type": "location",
       "name": "Cellar stair",
-      "parent": "bf-manor-cellar",
+      "parent": "bf-manor",
+      "level": "cellar",
       "description": "The foot of the stair, damp and cold, a lamp on a hook.",
       "shape": "..D...\nB.....\nB....C\n....A.\n......\n",
       "legend": {
@@ -2642,7 +2639,8 @@
       "id": "bf-manor-steward-room",
       "type": "location",
       "name": "Steward's chamber",
-      "parent": "bf-manor-upper",
+      "parent": "bf-manor",
+      "level": "upper",
       "description": "A narrow room kept very neat: one chair, one bed, a locked chest.",
       "shape": "......\n......\nA.....\n......\n.....B\n",
       "legend": {
@@ -2681,7 +2679,8 @@
       "id": "bf-manor-storeroom",
       "type": "location",
       "name": "Cellar storeroom",
-      "parent": "bf-manor-cellar",
+      "parent": "bf-manor",
+      "level": "cellar",
       "description": "Sacks, salt meat on hooks, broken furniture.",
       "shape": "......\n......\nA.....\n......\n......\n",
       "legend": {
@@ -2696,7 +2695,8 @@
       "id": "bf-manor-study",
       "type": "location",
       "name": "Steward's study",
-      "parent": "bf-manor-ground",
+      "parent": "bf-manor",
+      "level": "ground",
       "description": "Ledgers, maps, a desk under a window, and a smell of sealing wax.",
       "shape": "....C.\n......\nA.B...\n......\n......\n",
       "legend": {
@@ -2741,17 +2741,11 @@
       "parent": "bf-manor-study"
     },
     {
-      "id": "bf-manor-upper",
-      "type": "location",
-      "name": "Upper floor",
-      "parent": "bf-manor",
-      "access": "passages"
-    },
-    {
       "id": "bf-manor-vault",
       "type": "location",
       "name": "Old vault",
-      "parent": "bf-manor-cellar",
+      "parent": "bf-manor",
+      "level": "cellar",
       "description": "A vaulted room forgotten behind the stair: the old family's strongroom, its iron-bound chests furred with dust.",
       "shape": "BBB...\n......\n......\n......\n......\n..A...\n",
       "legend": {
@@ -2788,7 +2782,8 @@
       "id": "bf-manor-wine",
       "type": "location",
       "name": "Wine cellar",
-      "parent": "bf-manor-cellar",
+      "parent": "bf-manor",
+      "level": "cellar",
       "description": "Racks of dusty bottles and three great casks.",
       "shape": "......\n.....A\n.....A\nBBB...\n......\n",
       "legend": {
@@ -2813,6 +2808,20 @@
       "name": "Bracken Hall",
       "parent": "bf-village",
       "access": "passages",
+      "levels": [
+        {
+          "key": "cellar",
+          "name": "Cellars"
+        },
+        {
+          "key": "ground",
+          "name": "Ground floor"
+        },
+        {
+          "key": "upper",
+          "name": "Upper floor"
+        }
+      ],
       "description": "> [!read]\n> A grey manor house behind a wall and a pair of iron gates: two storeys of mullioned windows, tall chimneys, and a forecourt of raked gravel.",
       "shape": "..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n..................\n",
       "origin": {

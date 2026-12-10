@@ -88,7 +88,7 @@ test("upgrade from 0.4 renames an underscore key", () => {
     { id: "r", type: "location", shape: "._", legend: { _: "t" } }, { id: "t", type: "trap", parent: "r" },
     { id: "d", type: "passage", nature: "door", a: "r", b: "r2" }, { id: "r2", type: "location", parent: "r" }] });
   const notes = w.upgrade();
-  assert.equal(w.doc.version, "0.7");
+  assert.equal(w.doc.version, "0.8");
   assert.equal(w.get("d").closure, "open");
   assert.ok(!w.get("r").shape.includes("_"));
   assert.equal(notes.length, 3);
@@ -181,7 +181,7 @@ test("upgrade to 0.6 names the stairs that leave the wall for the floor", () => 
     { id: "r", type: "location", shape: ".S.\n...", legend: { S: "s" } }, { id: "r2", type: "location", parent: "r" },
     { id: "s", type: "passage", name: "Back stairs", nature: "stairs", a: "r", b: "r2", side_a: { direction: "up" }, side_b: { direction: "down" } }] });
   const notes = w.upgrade();
-  assert.equal(w.doc.version, "0.7");
+  assert.equal(w.doc.version, "0.8");
   assert.ok(notes.some((n) => String(n[1]).includes("Back stairs")));
 });
 
@@ -192,11 +192,56 @@ test("upgrade to 0.7 takes the story out of the world", () => {
     { id: "q", type: "quest" }, { id: "n1", type: "node", parent: "q", locations: ["r"] }, { id: "n2", type: "node", parent: "q" },
     { id: "ev", type: "event", parent: "n2", trigger: "a messenger" }] });
   const notes = w.upgrade();
-  assert.equal(w.doc.version, "0.7");
+  assert.equal(w.doc.version, "0.8");
   assert.deepEqual(w.doc.objects.map((o) => o.id), ["r", "c"]);
   assert.deepEqual(w.get("c").targets, ["r"]);
   assert.equal(w.get("c").leads_to, undefined);
   assert.deepEqual(w.story.objects.map((o) => o.id), ["q", "n1", "n2", "ev"]);
   assert.deepEqual(w.story.clues, [{ clue: "c", node: "n1", leads_to: ["n2"] }]);
   assert.ok(notes.some((n) => n[0].startsWith("The story")));
+});
+
+test("levels: a new one on top, rooms drawn per level, stairs to a room above", () => {
+  const w = new World(blankWorld({ title: "Inn" }));
+  const inn = w.addLocation({ name: "Inn", parent: w.root.id, kind: "square" });
+  const common = w.addLocation({ name: "Common room", parent: inn.id, kind: "square" });
+  w.placeAt(common.id, 0, 0);
+  w.paint(common.id, [{ x: 1, y: 0, c: "." }, { x: 2, y: 0, c: "." }]);
+  const up = w.addLevel(inn.id, "Upper floor", "Ground floor");
+  assert.deepEqual(inn.levels.map((l) => l.name), ["Ground floor", "Upper floor"]);
+  assert.equal(common.level, "ground-floor");
+  // on the upper floor, the same cells are free
+  assert.equal(w.occupancy(inn.id, up).size, 0);
+  assert.equal(w.occupancy(inn.id, "ground-floor").size, 3);
+  // stairs up from the common room make a room on the floor above, at the same spot
+  const p = w.addPassage({ fromId: common.id, x: 2, y: 0, vertical: "up", nature: "stairs", target: { sibling: "Hallway" } });
+  const hall = w.get(p.b);
+  assert.equal(hall.level, up);
+  assert.deepEqual(hall.origin, { x: 2, y: 0 });
+  // a room moved onto the other's cells, on another level, is not in the way
+  assert.equal(w.move(hall.id, -1, 0), true);
+  // levels: renamed, reordered, removed when empty
+  w.renameLevel(inn.id, up, "Rooms");
+  assert.equal(inn.levels[1].name, "Rooms");
+  assert.equal(w.removeLevel(inn.id, up), false);
+  const attic = w.addLevel(inn.id, "Attic");
+  w.moveLevel(inn.id, attic, -1);
+  assert.deepEqual(inn.levels.map((l) => l.key), ["ground-floor", "attic", "upper-floor"]);
+  assert.equal(w.removeLevel(inn.id, attic), true);
+  assert.equal(inn.levels.length, 2);
+});
+
+test("upgrade to 0.8 puts rooms joined by stairs on levels", () => {
+  const w = new World({ format: "openworld", version: "0.7", world: { title: "x" }, objects: [
+    { id: "inn", type: "location" },
+    { id: "common", type: "location", parent: "inn", shape: "...", origin: { x: 0, y: 0 } },
+    { id: "kitchen", type: "location", parent: "inn", shape: "..", origin: { x: 3, y: 0 } },
+    { id: "hall", type: "location", parent: "inn", shape: "...", origin: { x: 0, y: 0 } },
+    { id: "d", type: "passage", nature: "door", a: "common", b: "kitchen", side_a: { direction: "e" }, side_b: { direction: "w" } },
+    { id: "s", type: "passage", nature: "stairs", a: "common", b: "hall", side_a: { direction: "up" }, side_b: { direction: "down" } }] });
+  const notes = w.upgrade({ levelName: (i) => `Floor ${i}` });
+  assert.equal(w.doc.version, "0.8");
+  assert.deepEqual(w.get("inn").levels, [{ key: "level-1", name: "Floor 0" }, { key: "level-2", name: "Floor 1" }]);
+  assert.deepEqual(["common", "kitchen", "hall"].map((id) => w.get(id).level), ["level-1", "level-1", "level-2"]);
+  assert.ok(notes.some((n) => String(n[0]).includes("levels")));
 });
