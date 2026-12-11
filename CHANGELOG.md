@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 — 2026-12-11
+
+Writes OWF 0.9.
+
+- New fields on places: "Arriving, the party is in" (`entry`) and "Shown on maps as" (`site`).
+- A site on one cell of its parent's map is drawn there; selecting it opens its own map.
+- Needs openworld-core 0.3.
+
 ## 0.5.0 — 2026-12-10
 
 Writes [OpenWorld Format 0.8](https://openworld.observer/spec#86-the-parent-chain). Depends on openworld-core 0.2.

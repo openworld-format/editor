@@ -238,7 +238,9 @@ export function mount(element, options = {}) {
   /** the location whose inside shows `loc`: its parent if it is placed there, else itself */
   function levelOf(loc) {
     if (!loc) return W.root.id;
-    if (loc.origin && W.get(loc.parent)) return loc.parent;
+    // a site on one cell of its parent's map (OWF 0.9, §7.4) opens on its own map, when it has one
+    const siteMark = !loc.shape && loc.site && loc.origin;
+    if (loc.origin && W.get(loc.parent) && !(siteMark && W.rooms(loc.id).length)) return loc.parent;
     if (W.rooms(loc.id).length || loc.shape || !loc.parent) return loc.id;
     return loc.parent;
   }
@@ -321,6 +323,9 @@ export function mount(element, options = {}) {
     const k = curLevel();
     if (O?.shape) items.push({ loc: O, ox: 0, oy: 0, g: W.grid(O), owner: true });
     for (const r of W.rooms(LEVEL)) if (r.shape && r.origin && (k === undefined || r.level === k)) items.push({ loc: r, ox: r.origin.x, oy: r.origin.y, g: W.grid(r) });
+    // a site on one cell (OWF 0.9): drawn as that cell, not painted
+    for (const r of W.rooms(LEVEL)) if (!r.shape && r.site && r.origin && (k === undefined || r.level === k))
+      items.push({ loc: r, ox: r.origin.x, oy: r.origin.y, g: W.grid({ ...r, shape: S.siteText(W.levelKind(LEVEL) === "hex", r.origin.y) }), site: true });
     return items;
   }
   /** the placed rooms of the other stacked levels, drawn faded behind */
@@ -431,7 +436,7 @@ export function mount(element, options = {}) {
     }
     for (const it of items) {
       const { loc, g, ox, oy } = it;
-      const cls = it.owner ? "owner" : "room";
+      const cls = it.owner ? "owner" : it.site ? "room site" : "room";
       const state = loc.id === ACTIVE ? " active" : loc.id === SEL ? " sel" : "";
       const fills = {};
       const inside = (x, y) => { const c = World.at(g, x - ox, y - oy); return c !== " " && c !== "#"; };
@@ -732,6 +737,12 @@ export function mount(element, options = {}) {
       }
       case "json":
         return wrap(`<textarea ${attrs} rows="2" class="mono"${ph(tv !== undefined ? JSON.stringify(tv) : undefined)}>${esc(v !== undefined ? JSON.stringify(v, null, 1) : "")}</textarea>`, "wide");
+      case "entry": {
+        // a place within this one; empty: the end of the passage from where the party is, else the first way in
+        const cands = W.doc.objects.filter((x) => x.type === "location" && !x.template && x.id !== o.id && W.within(x.id, o.id));
+        if (!cands.length) return "";
+        return wrap(`<select ${attrs}><option value="">${esc(t("— the way in"))}</option>${cands.map((c) => `<option value="${esc(c.id)}"${v === c.id ? " selected" : ""}>${esc(W.ancestors(c.id).filter((a) => a.id !== o.id && W.within(a.id, o.id)).map((a) => W.nameOf(a)).join(" › "))}</option>`).join("")}</select>`);
+      }
       case "ids": {
         const cands = W.doc.objects.filter((x) => f.of.includes(x.type) && !x.template);
         const chips = (v || []).map((id2) => `<span class="chip">${esc(W.nameOf(W.get(id2)) || id2)}<button type="button" data-id-del="${esc(path)}" data-val="${esc(id2)}" aria-label="${esc(t("Remove"))}">×</button></span>`).join("");

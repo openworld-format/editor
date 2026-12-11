@@ -1,6 +1,6 @@
 {
   "name": "openworld-editor",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Editor for OpenWorld Format (.owf) tabletop RPG worlds: draw square or hex floor plans, place doors, creatures, loot and traps, and link rooms and places together. Embeddable in any page.",
   "license": "MIT",
   "author": "Gavrilo Bozovic",
@@ -61,6 +61,6 @@
     "node": ">=20"
   },
   "dependencies": {
-    "openworld-core": "^0.2.0"
+    "openworld-core": "^0.3.0"
   }
 }

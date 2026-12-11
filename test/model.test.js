@@ -88,7 +88,7 @@ test("upgrade from 0.4 renames an underscore key", () => {
     { id: "r", type: "location", shape: "._", legend: { _: "t" } }, { id: "t", type: "trap", parent: "r" },
     { id: "d", type: "passage", nature: "door", a: "r", b: "r2" }, { id: "r2", type: "location", parent: "r" }] });
   const notes = w.upgrade();
-  assert.equal(w.doc.version, "0.8");
+  assert.equal(w.doc.version, "0.9");
   assert.equal(w.get("d").closure, "open");
   assert.ok(!w.get("r").shape.includes("_"));
   assert.equal(notes.length, 3);
@@ -181,7 +181,7 @@ test("upgrade to 0.6 names the stairs that leave the wall for the floor", () => 
     { id: "r", type: "location", shape: ".S.\n...", legend: { S: "s" } }, { id: "r2", type: "location", parent: "r" },
     { id: "s", type: "passage", name: "Back stairs", nature: "stairs", a: "r", b: "r2", side_a: { direction: "up" }, side_b: { direction: "down" } }] });
   const notes = w.upgrade();
-  assert.equal(w.doc.version, "0.8");
+  assert.equal(w.doc.version, "0.9");
   assert.ok(notes.some((n) => String(n[1]).includes("Back stairs")));
 });
 
@@ -192,7 +192,7 @@ test("upgrade to 0.7 takes the story out of the world", () => {
     { id: "q", type: "quest" }, { id: "n1", type: "node", parent: "q", locations: ["r"] }, { id: "n2", type: "node", parent: "q" },
     { id: "ev", type: "event", parent: "n2", trigger: "a messenger" }] });
   const notes = w.upgrade();
-  assert.equal(w.doc.version, "0.8");
+  assert.equal(w.doc.version, "0.9");
   assert.deepEqual(w.doc.objects.map((o) => o.id), ["r", "c"]);
   assert.deepEqual(w.get("c").targets, ["r"]);
   assert.equal(w.get("c").leads_to, undefined);
@@ -240,7 +240,7 @@ test("upgrade to 0.8 puts rooms joined by stairs on levels", () => {
     { id: "d", type: "passage", nature: "door", a: "common", b: "kitchen", side_a: { direction: "e" }, side_b: { direction: "w" } },
     { id: "s", type: "passage", nature: "stairs", a: "common", b: "hall", side_a: { direction: "up" }, side_b: { direction: "down" } }] });
   const notes = w.upgrade({ levelName: (i) => `Floor ${i}` });
-  assert.equal(w.doc.version, "0.8");
+  assert.equal(w.doc.version, "0.9");
   assert.deepEqual(w.get("inn").levels, [{ key: "level-1", name: "Floor 0" }, { key: "level-2", name: "Floor 1" }]);
   assert.deepEqual(["common", "kitchen", "hall"].map((id) => w.get(id).level), ["level-1", "level-1", "level-2"]);
   assert.ok(notes.some((n) => String(n[0]).includes("levels")));

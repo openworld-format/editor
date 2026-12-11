@@ -5,7 +5,7 @@ import "openworld-core/shape";
 import { readWorld as coreReadWorld } from "openworld-core";
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.8";
+export const FORMAT_VERSION = "0.9";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
 // the contained objects the editor creates (clues are not edited yet)
