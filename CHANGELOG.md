@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 — 2026-12-15
+
+For OWF 0.10. Worlds are saved in version 0.10; older ones open as before and need no change.
+
+- **Bounded** on a place: untick it for open ground, such as fields, a street or a yard, which the party leaves into any open neighbour with no passage. Its places inherit it, and the box shows the inherited value until you change it.
+- **Ground** on a place: grassland, forest, hills, marsh…, for its colour on maps.
+- **Impassable** brush: cliffs, rock faces, thickets no one gets through.
+- Needs openworld-core 0.4.
+
 ## 0.6.2 — 2026-12-15
 
 - Reading a check stays quick also on a long run of spaces with no number after it; 0.6.1 still took seconds on one.

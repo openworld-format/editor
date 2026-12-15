@@ -134,6 +134,7 @@
   .b-difficult .sw { background: repeating-linear-gradient(45deg, var(--c-hatch) 0 1.5px, var(--floor) 1.5px 4px); }
   .b-shallow-water .sw { background: var(--c-shallow); }
   .b-deep-water .sw { background: var(--c-deep); }
+  .b-impassable .sw { background: repeating-linear-gradient(45deg, var(--wall) 0 1.5px, transparent 1.5px 4px), repeating-linear-gradient(-45deg, var(--wall) 0 1.5px, color-mix(in srgb, var(--wall) 25%, var(--floor)) 1.5px 4px); }
   .b-solid .sw { background: var(--c-solid); }
   .b-erase .sw { background: none; border-style: dashed; }
   .zoom { display: flex; gap: 4px; }
@@ -153,6 +154,9 @@
   .plan .c-difficult { fill: url(#owe-hatch); }
   .plan .c-shallow-water { fill: var(--c-shallow); }
   .plan .c-deep-water { fill: var(--c-deep); }
+  .plan .c-impassable { fill: url(#owe-cross); }
+  .cross-bg { fill: color-mix(in srgb, var(--wall) 25%, transparent); }
+  .cross-line { stroke: var(--wall); stroke-width: 1; stroke-opacity: .7; }
   .plan .c-solid { fill: var(--c-solid); }
   .plan .wall { fill: none; stroke: var(--wall); stroke-width: 2.5; stroke-linecap: round; }
   .plan .wall.owner { stroke-width: 1.5; stroke-opacity: .55; }

@@ -12,9 +12,9 @@ const SQ_EDGE = { up: [0, 1], right: [1, 2], down: [2, 3], left: [3, 0] };
 const HEX_EDGE = { "up-right": [0, 1], right: [1, 2], "down-right": [2, 3], "down-left": [3, 4], left: [4, 5], "up-left": [5, 0] };
 const BRUSHES = [
   ["floor", "Floor"], ["road", "Road"], ["difficult", "Difficult"], ["shallow-water", "Shallow water"],
-  ["deep-water", "Deep water"], ["solid", "Solid"], ["erase", "Erase"],
+  ["deep-water", "Deep water"], ["impassable", "Impassable"], ["solid", "Solid"], ["erase", "Erase"],
 ];
-const BRUSH_TITLE = { difficult: "Difficult terrain: rubble, undergrowth, mud…", solid: "Solid: a pillar, a block of rock, not part of the room", erase: "Erase: the cell is no longer part of the room" };
+const BRUSH_TITLE = { difficult: "Difficult terrain: rubble, undergrowth, mud…", impassable: "Impassable: a cliff, a rock face, a thicket no one gets through", solid: "Solid: a pillar, a block of rock, not part of the room", erase: "Erase: the cell is no longer part of the room" };
 const BRUSH_CHAR = { floor: ".", road: "_", solid: "#", erase: " " };
 // what may sit inside what (SPEC §6.3), for "add inside"
 const INSIDE = {
@@ -137,6 +137,7 @@ export function mount(element, options = {}) {
     </div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
       <pattern id="owe-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" class="hatch-bg"/><path d="M0 0V6" class="hatch-line"/></pattern>
+      <pattern id="owe-cross" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" class="cross-bg"/><path d="M0 0V6M0 0H6" class="cross-line"/></pattern>
     </defs></svg>`;
   }
 
@@ -721,8 +722,11 @@ export function mount(element, options = {}) {
         return wrap(`<select ${attrs}>${opts}</select>`);
       }
       case "bool": {
-        const cur = v ?? tv ?? f.def;
-        return `<div class="f check"><label><input type="checkbox" ${attrs} data-def="${f.def}"${cur ? " checked" : ""}> ${esc(label)}</label></div>`;
+        // an inherited attribute (bounded, OWF 0.10) defaults to its nearest ancestor's value
+        let def = f.def;
+        if (f.inherit) for (let p = W.get(o.parent), n = 0; p && n < 100; p = W.get(p.parent), n++) if (p[path] !== undefined) { def = p[path]; break; }
+        const cur = v ?? tv ?? def;
+        return `<div class="f check"><label${f.hint ? ` title="${esc(t(f.hint))}"` : ""}><input type="checkbox" ${attrs} data-def="${def}"${cur ? " checked" : ""}> ${esc(label)}</label></div>`;
       }
       case "coins":
         return wrap(`<span class="coins">${["pp", "gp", "ep", "sp", "cp"].map((c) => `<label>${c} <input type="number" min="0" data-path="${esc(`${path}.${c}`)}" data-type="int" value="${esc(v?.[c] ?? "")}"></label>`).join("")}</span>`, "wide");

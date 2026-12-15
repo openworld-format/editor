@@ -31,6 +31,8 @@ export const FIELDS = {
     { key: "access", label: "Its rooms are reached", type: "enum", options: ["", "open", "passages"], def: "open", labels: { open: "freely (a region, a town)", passages: "only through passages (a building)" } },
     { key: "entry", label: "Arriving, the party is in", type: "entry", hint: "When the party goes to this place without a passage (SPEC §7.2)." },
     { key: "site", label: "Shown on maps as", type: "enum", options: ["", "village", "town", "city", "castle", "tower", "temple", "ruin", "cave", "mine", "camp", "farm", "port"] },
+    { key: "bounded", label: "Bounded: leaving it takes a passage", type: "bool", def: true, inherit: true, hint: "Untick for open ground (fields, a street, a yard): the party then walks into any open place beside it (SPEC §7.5). Its places inherit it." },
+    { key: "ground", label: "Ground", type: "enum", options: ["", "grassland", "farmland", "heath", "scrub", "forest", "hills", "mountains", "marsh", "desert", "snow", "water", "paved"], hint: "For its colour on maps (SPEC §7.6)." },
     ...SHARED,
     { key: "conditions", label: "Conditions", type: "list", hint: "darkness, fog… separated by commas" },
     { key: "grid", label: "Cell size", type: "grid" },

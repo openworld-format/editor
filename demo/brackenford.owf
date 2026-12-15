@@ -1,6 +1,6 @@
 {
   "format": "openworld",
-  "version": "0.9",
+  "version": "0.10",
   "world": {
     "title": "Brackenford",
     "system": "dnd5e-2024",
@@ -22,6 +22,7 @@
         "y": 3
       },
       "entry": "bf-cave-mouth",
+      "bounded": true,
       "description": "A cave in the north-east hills, hidden by bracken, that goes further down than anyone in the village knows."
     },
     {
@@ -640,126 +641,6 @@
       "parent": "bf-w-study"
     },
     {
-      "id": "bf-p-adders-slope-birch-scrub",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-adders-slope",
-      "b": "bf-brake-birch-scrub",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-adders-slope-gorse-knoll",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-adders-slope",
-      "b": "bf-brake-gorse-knoll",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-adders-slope-owl-wood",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-adders-slope",
-      "b": "bf-greywood-owl-wood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-adders-slope-stags-ride",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-adders-slope",
-      "b": "bf-greywood-stags-ride",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-adders-slope-wennas-fold",
-      "type": "passage",
-      "name": "Edge of the bracken",
-      "a": "bf-brake-adders-slope",
-      "b": "bf-field-wennas-fold",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-alder-carr-gallow-knap",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-alder-carr",
-      "b": "bf-field-gallow-knap",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-alder-carr-middle-ground",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-alder-carr",
-      "b": "bf-field-middle-ground",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-alley-east",
-      "type": "passage",
-      "name": "East end of Tallow Alley",
-      "a": "bf-tallow-alley",
-      "b": "bf-street",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-alley-west",
-      "type": "passage",
-      "name": "West end of Tallow Alley",
-      "a": "bf-tallow-alley",
-      "b": "bf-street",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-ashgrove-beech-hanger",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-ashgrove",
-      "b": "bf-greywood-beech-hanger",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-ashgrove-blackwater",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-ashgrove",
-      "b": "bf-greywood-blackwater",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-ashgrove-toadstool-ring",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-ashgrove",
-      "b": "bf-greywood-toadstool-ring",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-badger-bank-wych-hollow",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-badger-bank",
-      "b": "bf-greywood-wych-hollow",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-barrow-field-gallow-knap",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-barrow-field",
-      "b": "bf-field-gallow-knap",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-beech-hanger-blackwater",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-beech-hanger",
-      "b": "bf-greywood-blackwater",
-      "nature": "path"
-    },
-    {
       "id": "bf-p-bees-churchyard",
       "type": "passage",
       "name": "Churchyard gate",
@@ -774,206 +655,6 @@
       "a": "bf-bee-garden",
       "b": "bf-midden-lane",
       "nature": "gate"
-    },
-    {
-      "id": "bf-p-birch-scrub-bramble-bank",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-birch-scrub",
-      "b": "bf-brake-bramble-bank",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-birch-scrub-owl-wood",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-birch-scrub",
-      "b": "bf-greywood-owl-wood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-blackthorn-hedge-dewpond",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-blackthorn-hedge",
-      "b": "bf-field-dewpond",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-blackthorn-hedge-kiln-field",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-blackthorn-hedge",
-      "b": "bf-field-kiln-field",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-blackthorn-hedge-maidens-rise",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-blackthorn-hedge",
-      "b": "bf-field-maidens-rise",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-blackwater-road-1",
-      "type": "passage",
-      "name": "Into the Greywood",
-      "a": "bf-greywood-blackwater",
-      "b": "bf-road-1",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-bluebell-wood-fallen-oaks",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-bluebell-wood",
-      "b": "bf-greywood-fallen-oaks",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-bluebell-wood-harts-spring",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-bluebell-wood",
-      "b": "bf-greywood-harts-spring",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-bone-brake-fern-ridge",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-bone-brake",
-      "b": "bf-brake-fern-ridge",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-bone-brake-hazel-brake",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-bone-brake",
-      "b": "bf-brake-hazel-brake",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-bone-brake-old-orchard",
-      "type": "passage",
-      "name": "Edge of the bracken",
-      "a": "bf-brake-bone-brake",
-      "b": "bf-field-old-orchard",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-bracken-sea-stonechat-bank",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-bracken-sea",
-      "b": "bf-brake-stonechat-bank",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-bramble-bank-mossy-bottom",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-bramble-bank",
-      "b": "bf-greywood-mossy-bottom",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-bramble-bank-owl-wood",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-bramble-bank",
-      "b": "bf-greywood-owl-wood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-bramble-bank-the-grey-holt",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-bramble-bank",
-      "b": "bf-greywood-the-grey-holt",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-bramble-bank-tuskers-wallow",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-bramble-bank",
-      "b": "bf-brake-tuskers-wallow",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-broom-hill-burnt-brake",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-broom-hill",
-      "b": "bf-brake-burnt-brake",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-broom-hill-fox-covert",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-broom-hill",
-      "b": "bf-greywood-fox-covert",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-broom-hill-rabbit-bank",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-broom-hill",
-      "b": "bf-brake-rabbit-bank",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-broom-hill-wolf-hollow",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-broom-hill",
-      "b": "bf-greywood-wolf-hollow",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-broom-hill-woodpecker-dell",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-broom-hill",
-      "b": "bf-greywood-woodpecker-dell",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-burners-clearing-lichen-hill",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-burners-clearing",
-      "b": "bf-greywood-lichen-hill",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-burners-clearing-the-green-chapel",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-burners-clearing",
-      "b": "bf-greywood-the-green-chapel",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-burnt-brake-maidens-rise",
-      "type": "passage",
-      "name": "Edge of the bracken",
-      "a": "bf-brake-burnt-brake",
-      "b": "bf-field-maidens-rise",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-burnt-brake-woodpecker-dell",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-burnt-brake",
-      "b": "bf-greywood-woodpecker-dell",
-      "nature": "path"
     },
     {
       "id": "bf-p-c1-bats-pool",
@@ -1093,409 +774,6 @@
       "nature": "door"
     },
     {
-      "id": "bf-p-cowslip-bank-lark-rise",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-cowslip-bank",
-      "b": "bf-field-lark-rise",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-cowslip-bank-thistle-leys",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-cowslip-bank",
-      "b": "bf-field-thistle-leys",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-crooks-pasture-ewe-close",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-crooks-pasture",
-      "b": "bf-field-ewe-close",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-crooks-pasture-rush-moor",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-crooks-pasture",
-      "b": "bf-field-rush-moor",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-cross-road-1",
-      "type": "passage",
-      "name": "Across the road",
-      "a": "bf-greywood-lichen-hill",
-      "b": "bf-greywood-blackwater",
-      "nature": "path",
-      "description": "The party crosses the Vale Road here rather than following it.",
-      "side_a": {
-        "direction": "se",
-        "label": "across the road"
-      },
-      "side_b": {
-        "direction": "ne",
-        "label": "across the road"
-      }
-    },
-    {
-      "id": "bf-p-cross-road-10",
-      "type": "passage",
-      "name": "Across the road",
-      "a": "bf-field-barrow-field",
-      "b": "bf-field-maidens-rise",
-      "nature": "path",
-      "description": "The party crosses the Vale Road here rather than following it.",
-      "side_a": {
-        "direction": "se",
-        "label": "across the road"
-      },
-      "side_b": {
-        "direction": "nw",
-        "label": "across the road"
-      }
-    },
-    {
-      "id": "bf-p-cross-road-11",
-      "type": "passage",
-      "name": "Across the road",
-      "a": "bf-field-alder-carr",
-      "b": "bf-field-maidens-rise",
-      "nature": "path",
-      "description": "The party crosses the Vale Road here rather than following it.",
-      "side_a": {
-        "direction": "se",
-        "label": "across the road"
-      },
-      "side_b": {
-        "direction": "ne",
-        "label": "across the road"
-      }
-    },
-    {
-      "id": "bf-p-cross-road-12",
-      "type": "passage",
-      "name": "Across the road",
-      "a": "bf-brake-bracken-sea",
-      "b": "bf-brake-burnt-brake",
-      "nature": "path",
-      "description": "The party crosses the Vale Road here rather than following it.",
-      "side_a": {
-        "direction": "se",
-        "label": "across the road"
-      },
-      "side_b": {
-        "direction": "ne",
-        "label": "across the road"
-      }
-    },
-    {
-      "id": "bf-p-cross-road-2",
-      "type": "passage",
-      "name": "Across the road",
-      "a": "bf-field-crooks-pasture",
-      "b": "bf-field-haywards-strip",
-      "nature": "path",
-      "description": "The party crosses the Vale Road here rather than following it.",
-      "side_a": {
-        "direction": "sw",
-        "label": "across the road"
-      },
-      "side_b": {
-        "direction": "nw",
-        "label": "across the road"
-      }
-    },
-    {
-      "id": "bf-p-cross-road-3",
-      "type": "passage",
-      "name": "Across the road",
-      "a": "bf-field-crooks-pasture",
-      "b": "bf-field-foxearth",
-      "nature": "path",
-      "description": "The party crosses the Vale Road here rather than following it.",
-      "side_a": {
-        "direction": "sw",
-        "label": "across the road"
-      },
-      "side_b": {
-        "direction": "nw",
-        "label": "across the road"
-      }
-    },
-    {
-      "id": "bf-p-cross-road-4",
-      "type": "passage",
-      "name": "Across the road",
-      "a": "bf-field-crooks-pasture",
-      "b": "bf-field-tower-hill",
-      "nature": "path",
-      "description": "The party crosses the Vale Road here rather than following it.",
-      "side_a": {
-        "direction": "se",
-        "label": "across the road"
-      },
-      "side_b": {
-        "direction": "nw",
-        "label": "across the road"
-      }
-    },
-    {
-      "id": "bf-p-cross-road-6",
-      "type": "passage",
-      "name": "Across the road",
-      "a": "bf-field-lane-end",
-      "b": "bf-field-tower-hill",
-      "nature": "path",
-      "description": "The party crosses the Vale Road here rather than following it.",
-      "side_a": {
-        "direction": "se",
-        "label": "across the road"
-      },
-      "side_b": {
-        "direction": "nw",
-        "label": "across the road"
-      }
-    },
-    {
-      "id": "bf-p-cross-road-7",
-      "type": "passage",
-      "name": "Across the road",
-      "a": "bf-field-lark-rise",
-      "b": "bf-field-old-orchard",
-      "nature": "path",
-      "description": "The party crosses the Vale Road here rather than following it.",
-      "side_a": {
-        "direction": "se",
-        "label": "across the road"
-      },
-      "side_b": {
-        "direction": "nw",
-        "label": "across the road"
-      }
-    },
-    {
-      "id": "bf-p-cross-road-8",
-      "type": "passage",
-      "name": "Across the road",
-      "a": "bf-field-the-mill-meadows",
-      "b": "bf-field-old-orchard",
-      "nature": "path",
-      "description": "The party crosses the Vale Road here rather than following it.",
-      "side_a": {
-        "direction": "se",
-        "label": "across the road"
-      },
-      "side_b": {
-        "direction": "ne",
-        "label": "across the road"
-      }
-    },
-    {
-      "id": "bf-p-cross-road-9",
-      "type": "passage",
-      "name": "Across the road",
-      "a": "bf-field-barrow-field",
-      "b": "bf-field-dewpond",
-      "nature": "path",
-      "description": "The party crosses the Vale Road here rather than following it.",
-      "side_a": {
-        "direction": "sw",
-        "label": "across the road"
-      },
-      "side_b": {
-        "direction": "nw",
-        "label": "across the road"
-      }
-    },
-    {
-      "id": "bf-p-deep-holly-hangmans-oak",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-deep-holly",
-      "b": "bf-greywood-hangmans-oak",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-deep-holly-ivy-wood",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-deep-holly",
-      "b": "bf-greywood-ivy-wood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-elder-bottom-hermits-rock",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-elder-bottom",
-      "b": "bf-greywood-hermits-rock",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-elder-bottom-snake-ditch",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-elder-bottom",
-      "b": "bf-brake-snake-ditch",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-elder-bottom-wethers-loss",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-elder-bottom",
-      "b": "bf-brake-wethers-loss",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-ewe-close-long-acre",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-ewe-close",
-      "b": "bf-field-long-acre",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-fallen-oaks-wych-hollow",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-fallen-oaks",
-      "b": "bf-greywood-wych-hollow",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-fern-ridge-mistle-wood",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-fern-ridge",
-      "b": "bf-greywood-mistle-wood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-fern-ridge-whin-moor",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-fern-ridge",
-      "b": "bf-brake-whin-moor",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-fernhollow-deep-holly",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-fernhollow",
-      "b": "bf-greywood-deep-holly",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-fernhollow-ivy-wood",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-fernhollow",
-      "b": "bf-greywood-ivy-wood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-fernhollow-nightjar-heath",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-fernhollow",
-      "b": "bf-brake-nightjar-heath",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-fernhollow-the-tangle",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-fernhollow",
-      "b": "bf-brake-the-tangle",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-five-walls-hares-furlong",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-five-walls",
-      "b": "bf-field-hares-furlong",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-five-walls-rush-moor",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-five-walls",
-      "b": "bf-field-rush-moor",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-five-walls-wennas-fold",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-five-walls",
-      "b": "bf-field-wennas-fold",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-fox-covert-jays-thicket",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-fox-covert",
-      "b": "bf-greywood-jays-thicket",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-fox-covert-the-weeping-oak",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-fox-covert",
-      "b": "bf-greywood-the-weeping-oak",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-foxearth-haywards-strip",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-foxearth",
-      "b": "bf-field-haywards-strip",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-foxglove-bank-ewe-close",
-      "type": "passage",
-      "name": "Edge of the bracken",
-      "a": "bf-brake-foxglove-bank",
-      "b": "bf-field-ewe-close",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-foxglove-bank-lichen-hill",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-foxglove-bank",
-      "b": "bf-greywood-lichen-hill",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-foxglove-bank-tuskers-wallow",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-foxglove-bank",
-      "b": "bf-brake-tuskers-wallow",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-gallow-knap-middle-ground",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-gallow-knap",
-      "b": "bf-field-middle-ground",
-      "nature": "opening"
-    },
-    {
       "id": "bf-p-gardens-alley",
       "type": "passage",
       "name": "Fence gate",
@@ -1526,30 +804,6 @@
       }
     },
     {
-      "id": "bf-p-gorse-knoll-hangmans-oak",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-gorse-knoll",
-      "b": "bf-greywood-hangmans-oak",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-gorse-knoll-the-tangle",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-gorse-knoll",
-      "b": "bf-brake-the-tangle",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-green-street",
-      "type": "passage",
-      "name": "The green",
-      "a": "bf-green",
-      "b": "bf-street",
-      "nature": "opening"
-    },
-    {
       "id": "bf-p-hall-garden-kennels",
       "type": "passage",
       "name": "Kennel gate",
@@ -1577,126 +831,6 @@
       "side_b": {
         "label": "at the end of the back passage, behind a stack of firewood"
       }
-    },
-    {
-      "id": "bf-p-hangmans-oak-stags-ride",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-hangmans-oak",
-      "b": "bf-greywood-stags-ride",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-hares-furlong-lane-end",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-hares-furlong",
-      "b": "bf-field-lane-end",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-hares-furlong-lark-rise",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-hares-furlong",
-      "b": "bf-field-lark-rise",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-hares-furlong-thistle-leys",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-hares-furlong",
-      "b": "bf-field-thistle-leys",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-harts-spring-old-coppice",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-harts-spring",
-      "b": "bf-greywood-old-coppice",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-hazel-brake-rook-wood",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-hazel-brake",
-      "b": "bf-greywood-rook-wood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-hazel-brake-snake-ditch",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-hazel-brake",
-      "b": "bf-brake-snake-ditch",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-hazel-brake-tower-hill",
-      "type": "passage",
-      "name": "Edge of the bracken",
-      "a": "bf-brake-hazel-brake",
-      "b": "bf-field-tower-hill",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-hermits-rock-thornwood",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-hermits-rock",
-      "b": "bf-greywood-thornwood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-hermits-rock-toadstool-ring",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-hermits-rock",
-      "b": "bf-greywood-toadstool-ring",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-hollow-lane-bluebell-wood",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-hollow-lane",
-      "b": "bf-greywood-bluebell-wood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-hollow-lane-fallen-oaks",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-hollow-lane",
-      "b": "bf-greywood-fallen-oaks",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-hollow-lane-rowan-scrub",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-hollow-lane",
-      "b": "bf-brake-rowan-scrub",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-hollow-lane-stonechat-bank",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-hollow-lane",
-      "b": "bf-brake-stonechat-bank",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-hollytangle-rook-wood",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-hollytangle",
-      "b": "bf-greywood-rook-wood",
-      "nature": "path"
     },
     {
       "id": "bf-p-inn-back-door",
@@ -1854,38 +988,6 @@
       "side_a": {
         "label": "a gap in the wall"
       }
-    },
-    {
-      "id": "bf-p-jays-thicket-wolf-hollow",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-jays-thicket",
-      "b": "bf-greywood-wolf-hollow",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-kennels-orchard",
-      "type": "passage",
-      "name": "Orchard gate",
-      "a": "bf-kennel-yard",
-      "b": "bf-hall-orchard",
-      "nature": "gate"
-    },
-    {
-      "id": "bf-p-lane-end-rush-moor",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-lane-end",
-      "b": "bf-field-rush-moor",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-lane-street",
-      "type": "passage",
-      "name": "Mill Lane",
-      "a": "bf-lane",
-      "b": "bf-street",
-      "nature": "opening"
     },
     {
       "id": "bf-p-lychgate",
@@ -2089,14 +1191,6 @@
       "description": "A green-painted door in the Hall's garden wall."
     },
     {
-      "id": "bf-p-midden-street",
-      "type": "passage",
-      "name": "Midden Lane",
-      "a": "bf-midden-lane",
-      "b": "bf-street",
-      "nature": "opening"
-    },
-    {
       "id": "bf-p-mill-lane-exit",
       "type": "passage",
       "name": "Top of Mill Lane",
@@ -2114,259 +1208,11 @@
       }
     },
     {
-      "id": "bf-p-mistle-wood-the-weeping-oak",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-mistle-wood",
-      "b": "bf-greywood-the-weeping-oak",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-mistle-wood-wildcat-crag",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-mistle-wood",
-      "b": "bf-greywood-wildcat-crag",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-mossy-bottom-the-green-chapel",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-mossy-bottom",
-      "b": "bf-greywood-the-green-chapel",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-mossy-bottom-the-grey-holt",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-mossy-bottom",
-      "b": "bf-greywood-the-grey-holt",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-nightjar-heath-rowan-scrub",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-nightjar-heath",
-      "b": "bf-brake-rowan-scrub",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-old-coppice-road-12",
-      "type": "passage",
-      "name": "Into the Greywood",
-      "a": "bf-greywood-old-coppice",
-      "b": "bf-road-12",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-old-orchard-tower-hill",
-      "type": "passage",
-      "name": "Open pasture",
-      "a": "bf-field-old-orchard",
-      "b": "bf-field-tower-hill",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-orchard-street",
-      "type": "passage",
-      "name": "Orchard wicket",
-      "a": "bf-hall-orchard",
-      "b": "bf-street",
-      "nature": "gate"
-    },
-    {
-      "id": "bf-p-owl-wood-stags-ride",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-owl-wood",
-      "b": "bf-greywood-stags-ride",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-owl-wood-the-grey-holt",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-owl-wood",
-      "b": "bf-greywood-the-grey-holt",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-paddock-lane",
-      "type": "passage",
-      "name": "Paddock gate",
-      "a": "bf-lane",
-      "b": "bf-paddock",
-      "nature": "gate"
-    },
-    {
-      "id": "bf-p-paddock-street",
-      "type": "passage",
-      "name": "Field gate",
-      "a": "bf-paddock",
-      "b": "bf-street",
-      "nature": "gate"
-    },
-    {
-      "id": "bf-p-pond-green",
-      "type": "passage",
-      "name": "North end of the green",
-      "a": "bf-duck-pond",
-      "b": "bf-green",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-pond-washing",
-      "type": "passage",
-      "name": "Pond bank",
-      "a": "bf-duck-pond",
-      "b": "bf-washing-green",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-rabbit-bank-maidens-rise",
-      "type": "passage",
-      "name": "Edge of the bracken",
-      "a": "bf-brake-rabbit-bank",
-      "b": "bf-field-maidens-rise",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-rabbit-bank-the-weeping-oak",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-rabbit-bank",
-      "b": "bf-greywood-the-weeping-oak",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-rabbit-bank-whin-moor",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-rabbit-bank",
-      "b": "bf-brake-whin-moor",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-road-1-2",
-      "type": "passage",
-      "name": "The Vale Road",
-      "a": "bf-road-1",
-      "b": "bf-road-2",
-      "nature": "road"
-    },
-    {
-      "id": "bf-p-road-10-11",
-      "type": "passage",
-      "name": "The Vale Road",
-      "a": "bf-road-10",
-      "b": "bf-road-11",
-      "nature": "road"
-    },
-    {
-      "id": "bf-p-road-11-12",
-      "type": "passage",
-      "name": "The Vale Road",
-      "a": "bf-road-11",
-      "b": "bf-road-12",
-      "nature": "road"
-    },
-    {
-      "id": "bf-p-road-2-3",
-      "type": "passage",
-      "name": "The Vale Road",
-      "a": "bf-road-2",
-      "b": "bf-road-3",
-      "nature": "road"
-    },
-    {
-      "id": "bf-p-road-3-4",
-      "type": "passage",
-      "name": "The Vale Road",
-      "a": "bf-road-3",
-      "b": "bf-road-4",
-      "nature": "road"
-    },
-    {
-      "id": "bf-p-road-5-6",
-      "type": "passage",
-      "name": "The Vale Road",
-      "a": "bf-road-5",
-      "b": "bf-road-6",
-      "nature": "road"
-    },
-    {
-      "id": "bf-p-road-6-7",
-      "type": "passage",
-      "name": "The Vale Road",
-      "a": "bf-road-6",
-      "b": "bf-road-7",
-      "nature": "road"
-    },
-    {
-      "id": "bf-p-road-7-8",
-      "type": "passage",
-      "name": "The Vale Road",
-      "a": "bf-road-7",
-      "b": "bf-road-8",
-      "nature": "road"
-    },
-    {
-      "id": "bf-p-road-8-9",
-      "type": "passage",
-      "name": "The Vale Road",
-      "a": "bf-road-8",
-      "b": "bf-road-9",
-      "nature": "road"
-    },
-    {
-      "id": "bf-p-road-9-10",
-      "type": "passage",
-      "name": "The Vale Road",
-      "a": "bf-road-9",
-      "b": "bf-road-10",
-      "nature": "road"
-    },
-    {
-      "id": "bf-p-rook-wood-thornwood",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-rook-wood",
-      "b": "bf-greywood-thornwood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-rowan-scrub-badger-bank",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-rowan-scrub",
-      "b": "bf-greywood-badger-bank",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-rowan-scrub-middle-ground",
-      "type": "passage",
-      "name": "Edge of the bracken",
-      "a": "bf-brake-rowan-scrub",
-      "b": "bf-field-middle-ground",
-      "nature": "path"
-    },
-    {
       "id": "bf-p-sawpit-glebe",
       "type": "passage",
       "name": "Glebe",
       "a": "bf-sawpit",
       "b": "bf-glebe",
-      "nature": "opening"
-    },
-    {
-      "id": "bf-p-sawpit-street",
-      "type": "passage",
-      "name": "Sawpit",
-      "a": "bf-sawpit",
-      "b": "bf-street",
       "nature": "opening"
     },
     {
@@ -2406,94 +1252,6 @@
       "a": "bf-shop-floor",
       "b": "bf-shop-store",
       "nature": "door"
-    },
-    {
-      "id": "bf-p-snake-ditch-foxearth",
-      "type": "passage",
-      "name": "Edge of the bracken",
-      "a": "bf-brake-snake-ditch",
-      "b": "bf-field-foxearth",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-snake-ditch-hermits-rock",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-snake-ditch",
-      "b": "bf-greywood-hermits-rock",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-snake-ditch-thornwood",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-snake-ditch",
-      "b": "bf-greywood-thornwood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-stonechat-bank-harts-spring",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-stonechat-bank",
-      "b": "bf-greywood-harts-spring",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-the-tangle-deep-holly",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-the-tangle",
-      "b": "bf-greywood-deep-holly",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-the-tangle-hangmans-oak",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-the-tangle",
-      "b": "bf-greywood-hangmans-oak",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-thornyhurst-blackwater",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-thornyhurst",
-      "b": "bf-greywood-blackwater",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-thornyhurst-haywards-strip",
-      "type": "passage",
-      "name": "Edge of the bracken",
-      "a": "bf-brake-thornyhurst",
-      "b": "bf-field-haywards-strip",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-thornyhurst-wethers-loss",
-      "type": "passage",
-      "name": "Sheep track",
-      "a": "bf-brake-thornyhurst",
-      "b": "bf-brake-wethers-loss",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-tuskers-wallow-ewe-close",
-      "type": "passage",
-      "name": "Edge of the bracken",
-      "a": "bf-brake-tuskers-wallow",
-      "b": "bf-field-ewe-close",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-tuskers-wallow-the-green-chapel",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-tuskers-wallow",
-      "b": "bf-greywood-the-green-chapel",
-      "nature": "path"
     },
     {
       "id": "bf-p-village-road-east",
@@ -2607,57 +1365,6 @@
       "a": "bf-washing-green",
       "b": "bf-kitchen-gardens",
       "nature": "gate"
-    },
-    {
-      "id": "bf-p-washing-green",
-      "type": "passage",
-      "name": "Hedge gap",
-      "a": "bf-washing-green",
-      "b": "bf-green",
-      "nature": "path",
-      "side_a": {
-        "label": "a gap in the hedge"
-      }
-    },
-    {
-      "id": "bf-p-wethers-loss-ashgrove",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-wethers-loss",
-      "b": "bf-greywood-ashgrove",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-wethers-loss-toadstool-ring",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-wethers-loss",
-      "b": "bf-greywood-toadstool-ring",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-whin-moor-mistle-wood",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-whin-moor",
-      "b": "bf-greywood-mistle-wood",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-whin-moor-the-weeping-oak",
-      "type": "passage",
-      "name": "Under the trees",
-      "a": "bf-brake-whin-moor",
-      "b": "bf-greywood-the-weeping-oak",
-      "nature": "path"
-    },
-    {
-      "id": "bf-p-wolf-hollow-woodpecker-dell",
-      "type": "passage",
-      "name": "Deer path",
-      "a": "bf-greywood-wolf-hollow",
-      "b": "bf-greywood-woodpecker-dell",
-      "nature": "path"
     },
     {
       "id": "bf-t-bandits",
@@ -2809,16 +1516,13 @@
       "name": "Adder's Slope",
       "parent": "bf-vale",
       "description": "A sunny slope of dead bracken where adders bask.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": " DE\n>ACB\n",
-      "legend": {
-        "A": "bf-p-adders-slope-birch-scrub",
-        "B": "bf-p-adders-slope-gorse-knoll",
-        "C": "bf-p-adders-slope-wennas-fold",
-        "D": "bf-p-adders-slope-owl-wood",
-        "E": "bf-p-adders-slope-stags-ride"
+      "shape": " ::\n>:::\n",
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 6,
@@ -2838,15 +1542,11 @@
       "name": "Birch Scrub",
       "parent": "bf-vale",
       "description": "Young birches crowding up through the bracken, white as bone.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": " C:\n>BA\n",
-      "legend": {
-        "A": "bf-p-adders-slope-birch-scrub",
-        "B": "bf-p-birch-scrub-bramble-bank",
-        "C": "bf-p-birch-scrub-owl-wood"
-      },
+      "shape": " ::\n>::\n",
       "terrain": {
         ":": "difficult"
       },
@@ -2868,15 +1568,16 @@
       "name": "Bone Brake",
       "parent": "bf-vale",
       "description": "Bracken grown over a hollow where crows gather and something smells of old death.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": " AD\n>CB\n",
+      "shape": " A:\n>::\n",
       "legend": {
-        "A": "bf-dead-traveller",
-        "B": "bf-p-bone-brake-fern-ridge",
-        "C": "bf-p-bone-brake-hazel-brake",
-        "D": "bf-p-bone-brake-old-orchard"
+        "A": "bf-dead-traveller"
+      },
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 11,
@@ -2926,14 +1627,11 @@
       "name": "Bracken Sea",
       "parent": "bf-vale",
       "description": "Unbroken bracken in every direction, rustling like surf.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "B\n>:A\n",
-      "legend": {
-        "A": "bf-p-cross-road-12",
-        "B": "bf-p-bracken-sea-stonechat-bank"
-      },
+      "shape": ":\n>::\n",
       "terrain": {
         ":": "difficult"
       },
@@ -2955,16 +1653,13 @@
       "name": "Bramble Bank",
       "parent": "bf-vale",
       "description": "Bramble over everything, hooking at cloaks; blackberries in season.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "CED\n>BA\n",
-      "legend": {
-        "A": "bf-p-birch-scrub-bramble-bank",
-        "B": "bf-p-bramble-bank-tuskers-wallow",
-        "C": "bf-p-bramble-bank-mossy-bottom",
-        "D": "bf-p-bramble-bank-owl-wood",
-        "E": "bf-p-bramble-bank-the-grey-holt"
+      "shape": ":::\n>::\n",
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 2,
@@ -2984,16 +1679,13 @@
       "name": "Broom Hill",
       "parent": "bf-vale",
       "description": "Broom and bracken on a stony hill, crackling in the heat.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "> E\nBA\n>CD\n",
-      "legend": {
-        "A": "bf-p-broom-hill-burnt-brake",
-        "B": "bf-p-broom-hill-rabbit-bank",
-        "C": "bf-p-broom-hill-fox-covert",
-        "D": "bf-p-broom-hill-wolf-hollow",
-        "E": "bf-p-broom-hill-woodpecker-dell"
+      "shape": "> :\n::\n>::\n",
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 20,
@@ -3013,16 +1705,11 @@
       "name": "Burnt Brake",
       "parent": "bf-vale",
       "description": "A patch burnt last summer: black stalks and new green shoots.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": ">:A\nCD\n>B\n",
-      "legend": {
-        "A": "bf-p-cross-road-12",
-        "B": "bf-p-broom-hill-burnt-brake",
-        "C": "bf-p-burnt-brake-maidens-rise",
-        "D": "bf-p-burnt-brake-woodpecker-dell"
-      },
+      "shape": ">::\n::\n>:\n",
       "terrain": {
         ":": "difficult"
       },
@@ -3044,15 +1731,11 @@
       "name": "Elder Bottom",
       "parent": "bf-vale",
       "description": "A damp bottom of elder bushes, smelling of cat.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "B:\n>CA\n",
-      "legend": {
-        "A": "bf-p-elder-bottom-snake-ditch",
-        "B": "bf-p-elder-bottom-wethers-loss",
-        "C": "bf-p-elder-bottom-hermits-rock"
-      },
+      "shape": "::\n>::\n",
       "terrain": {
         ":": "difficult"
       },
@@ -3074,16 +1757,13 @@
       "name": "Fern Ridge",
       "parent": "bf-vale",
       "description": "A long ridge of bracken with a view over the whole vale.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": " ~B\n>A~C\n",
-      "legend": {
-        "A": "bf-p-bone-brake-fern-ridge",
-        "B": "bf-p-fern-ridge-whin-moor",
-        "C": "bf-p-fern-ridge-mistle-wood"
-      },
+      "shape": " ~:\n>:~:\n",
       "terrain": {
+        ":": "difficult",
         "~": "shallow-water"
       },
       "origin": {
@@ -3104,15 +1784,13 @@
       "name": "Fernhollow",
       "parent": "bf-vale",
       "description": "A dip where the bracken grows taller than a rider.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": " CD\n>BA\n",
-      "legend": {
-        "A": "bf-p-fernhollow-nightjar-heath",
-        "B": "bf-p-fernhollow-the-tangle",
-        "C": "bf-p-fernhollow-deep-holly",
-        "D": "bf-p-fernhollow-ivy-wood"
+      "shape": " ::\n>::\n",
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 13,
@@ -3132,15 +1810,11 @@
       "name": "Foxglove Bank",
       "parent": "bf-vale",
       "description": "Foxgloves taller than a child on a bank of loose stone.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "A\n>CB\n::\n",
-      "legend": {
-        "A": "bf-p-foxglove-bank-tuskers-wallow",
-        "B": "bf-p-foxglove-bank-ewe-close",
-        "C": "bf-p-foxglove-bank-lichen-hill"
-      },
+      "shape": ":\n>::\n::\n",
       "terrain": {
         ":": "difficult"
       },
@@ -3162,15 +1836,11 @@
       "name": "Gorse Knoll",
       "parent": "bf-vale",
       "description": "A knoll of gorse, yellow and coconut-scented, impassable in places.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "CB\n>A:\n",
-      "legend": {
-        "A": "bf-p-adders-slope-gorse-knoll",
-        "B": "bf-p-gorse-knoll-the-tangle",
-        "C": "bf-p-gorse-knoll-hangmans-oak"
-      },
+      "shape": "::\n>::\n",
       "terrain": {
         ":": "difficult"
       },
@@ -3192,15 +1862,13 @@
       "name": "Hazel Brake",
       "parent": "bf-vale",
       "description": "Hazel coppice gone wild among the ferns.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": " BC\n>DA\n",
-      "legend": {
-        "A": "bf-p-bone-brake-hazel-brake",
-        "B": "bf-p-hazel-brake-snake-ditch",
-        "C": "bf-p-hazel-brake-tower-hill",
-        "D": "bf-p-hazel-brake-rook-wood"
+      "shape": " ::\n>::\n",
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 9,
@@ -3220,15 +1888,13 @@
       "name": "Hollow Lane",
       "parent": "bf-vale",
       "description": "The sunken trace of an old lane, overgrown and roofed with briar.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "AD\n> C\n B\n",
-      "legend": {
-        "A": "bf-p-hollow-lane-rowan-scrub",
-        "B": "bf-p-hollow-lane-stonechat-bank",
-        "C": "bf-p-hollow-lane-bluebell-wood",
-        "D": "bf-p-hollow-lane-fallen-oaks"
+      "shape": "::\n> :\n :\n",
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 20,
@@ -3248,14 +1914,11 @@
       "name": "Nightjar Heath",
       "parent": "bf-vale",
       "description": "Open heath among the bracken; at dusk, the churr of nightjars.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": " ~B\n>A~:\n",
-      "legend": {
-        "A": "bf-p-fernhollow-nightjar-heath",
-        "B": "bf-p-nightjar-heath-rowan-scrub"
-      },
+      "shape": " ~:\n>:~:\n",
       "terrain": {
         ":": "difficult",
         "~": "shallow-water"
@@ -3278,15 +1941,13 @@
       "name": "Rabbit Bank",
       "parent": "bf-vale",
       "description": "A sandy bank where the bracken thins, pocked with burrows.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "BC\n>DA\n",
-      "legend": {
-        "A": "bf-p-broom-hill-rabbit-bank",
-        "B": "bf-p-rabbit-bank-whin-moor",
-        "C": "bf-p-rabbit-bank-maidens-rise",
-        "D": "bf-p-rabbit-bank-the-weeping-oak"
+      "shape": "::\n>::\n",
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 18,
@@ -3306,15 +1967,13 @@
       "name": "Rowan Scrub",
       "parent": "bf-vale",
       "description": "Rowans with red berries among the ferns, a charm against witches.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "BD\n>CA\n",
-      "legend": {
-        "A": "bf-p-hollow-lane-rowan-scrub",
-        "B": "bf-p-nightjar-heath-rowan-scrub",
-        "C": "bf-p-rowan-scrub-middle-ground",
-        "D": "bf-p-rowan-scrub-badger-bank"
+      "shape": "::\n>::\n",
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 18,
@@ -3334,16 +1993,13 @@
       "name": "Snake Ditch",
       "parent": "bf-vale",
       "description": "An old boundary ditch, deep and choked with bracken.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "ACB\n>DE\n",
-      "legend": {
-        "A": "bf-p-elder-bottom-snake-ditch",
-        "B": "bf-p-hazel-brake-snake-ditch",
-        "C": "bf-p-snake-ditch-foxearth",
-        "D": "bf-p-snake-ditch-hermits-rock",
-        "E": "bf-p-snake-ditch-thornwood"
+      "shape": ":::\n>::\n",
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 7,
@@ -3363,15 +2019,16 @@
       "name": "Stonechat Bank",
       "parent": "bf-vale",
       "description": "Rocky ground under the north-east hills, bracken to the shoulder; stonechats clack from the gorse tops.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "A\n>CD\n B\n",
+      "shape": "A\n>::\n :\n",
       "legend": {
-        "A": "bf-p-cave-mouth",
-        "B": "bf-p-bracken-sea-stonechat-bank",
-        "C": "bf-p-hollow-lane-stonechat-bank",
-        "D": "bf-p-stonechat-bank-harts-spring"
+        "A": "bf-p-cave-mouth"
+      },
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 20,
@@ -3391,16 +2048,11 @@
       "name": "The Tangle",
       "parent": "bf-vale",
       "description": "Bracken, bramble and honeysuckle knotted chest-high.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "BDC\n>:A\n",
-      "legend": {
-        "A": "bf-p-fernhollow-the-tangle",
-        "B": "bf-p-gorse-knoll-the-tangle",
-        "C": "bf-p-the-tangle-deep-holly",
-        "D": "bf-p-the-tangle-hangmans-oak"
-      },
+      "shape": ":::\n>::\n",
       "terrain": {
         ":": "difficult"
       },
@@ -3422,15 +2074,11 @@
       "name": "Thornyhurst",
       "parent": "bf-vale",
       "description": "A thicket of hawthorn and sloe, hung with tufts of sheep's wool.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "::\n>CB\n A\n",
-      "legend": {
-        "A": "bf-p-thornyhurst-wethers-loss",
-        "B": "bf-p-thornyhurst-haywards-strip",
-        "C": "bf-p-thornyhurst-blackwater"
-      },
+      "shape": "::\n>::\n :\n",
       "terrain": {
         ":": "difficult"
       },
@@ -3452,16 +2100,16 @@
       "name": "Tusker's Wallow",
       "parent": "bf-vale",
       "description": "Churned mud and flattened bracken around a wallow. The bark of the birches is scored at the height of a man's hip.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "EB\n>CD\n A\n",
+      "shape": "::\n>::\n A\n",
       "legend": {
-        "A": "bf-boar",
-        "B": "bf-p-bramble-bank-tuskers-wallow",
-        "C": "bf-p-foxglove-bank-tuskers-wallow",
-        "D": "bf-p-tuskers-wallow-ewe-close",
-        "E": "bf-p-tuskers-wallow-the-green-chapel"
+        "A": "bf-boar"
+      },
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 2,
@@ -3489,16 +2137,11 @@
       "name": "Wether's Loss",
       "parent": "bf-vale",
       "description": "Where sheep stray and do not come back. The shepherds go round it.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": ": B\n>CDA\n",
-      "legend": {
-        "A": "bf-p-elder-bottom-wethers-loss",
-        "B": "bf-p-thornyhurst-wethers-loss",
-        "C": "bf-p-wethers-loss-ashgrove",
-        "D": "bf-p-wethers-loss-toadstool-ring"
-      },
+      "shape": ": :\n>:::\n",
       "terrain": {
         ":": "difficult"
       },
@@ -3520,15 +2163,13 @@
       "name": "Whin Moor",
       "parent": "bf-vale",
       "description": "Whin and heather on poor ground, crossed by sheep tracks.",
+      "ground": "heath",
       "conditions": [
         "difficult terrain"
       ],
-      "shape": "AB\n>CD\n",
-      "legend": {
-        "A": "bf-p-fern-ridge-whin-moor",
-        "B": "bf-p-rabbit-bank-whin-moor",
-        "C": "bf-p-whin-moor-mistle-wood",
-        "D": "bf-p-whin-moor-the-weeping-oak"
+      "shape": "::\n>::\n",
+      "terrain": {
+        ":": "difficult"
       },
       "origin": {
         "x": 16,
@@ -3548,12 +2189,8 @@
       "name": "Alder Carr",
       "parent": "bf-vale",
       "description": "Alders and wet ground along a ditch, full of midges.",
-      "shape": "BC\n>.A\n",
-      "legend": {
-        "A": "bf-p-cross-road-11",
-        "B": "bf-p-alder-carr-gallow-knap",
-        "C": "bf-p-alder-carr-middle-ground"
-      },
+      "ground": "grassland",
+      "shape": "..\n>..\n",
       "origin": {
         "x": 18,
         "y": 6
@@ -3572,12 +2209,8 @@
       "name": "Barrow Field",
       "parent": "bf-vale",
       "description": "A long low mound in the middle of a field, never ploughed.",
-      "shape": " C.\n>~AB\n",
-      "legend": {
-        "A": "bf-p-cross-road-9",
-        "B": "bf-p-cross-road-10",
-        "C": "bf-p-barrow-field-gallow-knap"
-      },
+      "ground": "grassland",
+      "shape": " ..\n>~..\n",
       "terrain": {
         "~": "shallow-water"
       },
@@ -3599,12 +2232,8 @@
       "name": "Blackthorn Hedge",
       "parent": "bf-vale",
       "description": "A thick old hedge of blackthorn between two pastures, heavy with sloes in autumn.",
-      "shape": ">B~.AC\n",
-      "legend": {
-        "A": "bf-p-blackthorn-hedge-dewpond",
-        "B": "bf-p-blackthorn-hedge-kiln-field",
-        "C": "bf-p-blackthorn-hedge-maidens-rise"
-      },
+      "ground": "grassland",
+      "shape": ">.~...\n",
       "terrain": {
         "~": "shallow-water"
       },
@@ -3626,11 +2255,8 @@
       "name": "Cowslip Bank",
       "parent": "bf-vale",
       "description": "A south-facing bank, yellow with cowslips in spring.",
-      "shape": " B.\n>A.\n",
-      "legend": {
-        "A": "bf-p-cowslip-bank-lark-rise",
-        "B": "bf-p-cowslip-bank-thistle-leys"
-      },
+      "ground": "grassland",
+      "shape": " ..\n>..\n",
       "origin": {
         "x": 13,
         "y": 4
@@ -3649,14 +2275,8 @@
       "name": "Crook's Pasture",
       "parent": "bf-vale",
       "description": "Sheep pasture with a lean-to shelter of hurdles.",
-      "shape": ">  D\nABCE\n",
-      "legend": {
-        "A": "bf-p-cross-road-2",
-        "B": "bf-p-cross-road-3",
-        "C": "bf-p-cross-road-4",
-        "D": "bf-p-crooks-pasture-ewe-close",
-        "E": "bf-p-crooks-pasture-rush-moor"
-      },
+      "ground": "grassland",
+      "shape": ">  .\n....\n",
       "origin": {
         "x": 4,
         "y": 7
@@ -3675,11 +2295,8 @@
       "name": "Dewpond",
       "parent": "bf-vale",
       "description": "A round clay-lined pond that never quite dries, ringed with hoofprints.",
-      "shape": ">A.\n.B\n",
-      "legend": {
-        "A": "bf-p-cross-road-9",
-        "B": "bf-p-blackthorn-hedge-dewpond"
-      },
+      "ground": "grassland",
+      "shape": ">..\n..\n",
       "origin": {
         "x": 16,
         "y": 9
@@ -3698,13 +2315,8 @@
       "name": "Ewe Close",
       "parent": "bf-vale",
       "description": "A walled close where the ewes are brought to lamb; the gate hangs on one hinge.",
-      "shape": "DB\n>CA\n",
-      "legend": {
-        "A": "bf-p-crooks-pasture-ewe-close",
-        "B": "bf-p-ewe-close-long-acre",
-        "C": "bf-p-foxglove-bank-ewe-close",
-        "D": "bf-p-tuskers-wallow-ewe-close"
-      },
+      "ground": "grassland",
+      "shape": "..\n>..\n",
       "origin": {
         "x": 4,
         "y": 6
@@ -3723,12 +2335,8 @@
       "name": "Five Walls",
       "parent": "bf-vale",
       "description": "Five drystone walls meet here at odd angles, and nobody remembers why.",
-      "shape": "C.A\n>B.\n",
-      "legend": {
-        "A": "bf-p-five-walls-hares-furlong",
-        "B": "bf-p-five-walls-rush-moor",
-        "C": "bf-p-five-walls-wennas-fold"
-      },
+      "ground": "grassland",
+      "shape": "...\n>..\n",
       "origin": {
         "x": 8,
         "y": 4
@@ -3747,12 +2355,8 @@
       "name": "Foxearth",
       "parent": "bf-vale",
       "description": "A sandy bank riddled with fox earths.",
-      "shape": "A.\n>BC\n",
-      "legend": {
-        "A": "bf-p-cross-road-3",
-        "B": "bf-p-foxearth-haywards-strip",
-        "C": "bf-p-snake-ditch-foxearth"
-      },
+      "ground": "grassland",
+      "shape": "..\n>..\n",
       "origin": {
         "x": 6,
         "y": 10
@@ -3771,12 +2375,8 @@
       "name": "Gallow Knap",
       "parent": "bf-vale",
       "description": "A bare knoll where an old gibbet post still stands, crusted with lichen.",
-      "shape": " ~C\n>~BA\n",
-      "legend": {
-        "A": "bf-p-alder-carr-gallow-knap",
-        "B": "bf-p-barrow-field-gallow-knap",
-        "C": "bf-p-gallow-knap-middle-ground"
-      },
+      "ground": "grassland",
+      "shape": " ~.\n>~..\n",
       "terrain": {
         "~": "shallow-water"
       },
@@ -3798,13 +2398,8 @@
       "name": "Hare's Furlong",
       "parent": "bf-vale",
       "description": "Short turf and hare runs; a buzzard hangs overhead.",
-      "shape": " D\n>A\nCB\n",
-      "legend": {
-        "A": "bf-p-five-walls-hares-furlong",
-        "B": "bf-p-hares-furlong-lark-rise",
-        "C": "bf-p-hares-furlong-lane-end",
-        "D": "bf-p-hares-furlong-thistle-leys"
-      },
+      "ground": "grassland",
+      "shape": " .\n>.\n..\n",
       "origin": {
         "x": 10,
         "y": 4
@@ -3823,12 +2418,8 @@
       "name": "Hayward's Strip",
       "parent": "bf-vale",
       "description": "Hay meadow, mown at midsummer, the ricks standing like loaves.",
-      "shape": "A.\n>CB\n",
-      "legend": {
-        "A": "bf-p-cross-road-2",
-        "B": "bf-p-foxearth-haywards-strip",
-        "C": "bf-p-thornyhurst-haywards-strip"
-      },
+      "ground": "grassland",
+      "shape": "..\n>..\n",
       "origin": {
         "x": 4,
         "y": 10
@@ -3847,10 +2438,8 @@
       "name": "Kiln Field",
       "parent": "bf-vale",
       "description": "The ruin of a lime kiln, a stone throat full of nettles.",
-      "shape": ">.~\nA~\n",
-      "legend": {
-        "A": "bf-p-blackthorn-hedge-kiln-field"
-      },
+      "ground": "grassland",
+      "shape": ">.~\n.~\n",
       "terrain": {
         "~": "shallow-water"
       },
@@ -3872,12 +2461,10 @@
       "name": "Lane End",
       "parent": "bf-vale",
       "description": "Pasture just outside Brackenford where Mill Lane runs out into a sheep track.",
-      "shape": ">DC\n.B.\n>A\n",
+      "ground": "grassland",
+      "shape": ">..\n...\n>A\n",
       "legend": {
-        "A": "bf-p-mill-lane-exit",
-        "B": "bf-p-cross-road-6",
-        "C": "bf-p-hares-furlong-lane-end",
-        "D": "bf-p-lane-end-rush-moor"
+        "A": "bf-p-mill-lane-exit"
       },
       "origin": {
         "x": 9,
@@ -3897,12 +2484,8 @@
       "name": "Lark Rise",
       "parent": "bf-vale",
       "description": "A gentle rise of short grass, with larks going up from it all day.",
-      "shape": " CB\n>A.\n",
-      "legend": {
-        "A": "bf-p-cross-road-7",
-        "B": "bf-p-cowslip-bank-lark-rise",
-        "C": "bf-p-hares-furlong-lark-rise"
-      },
+      "ground": "grassland",
+      "shape": " ..\n>..\n",
       "origin": {
         "x": 11,
         "y": 6
@@ -3921,10 +2504,8 @@
       "name": "Long Acre",
       "parent": "bf-vale",
       "description": "A long strip of old ploughland gone back to grass, its ridges still showing.",
-      "shape": "...\n>.A\n",
-      "legend": {
-        "A": "bf-p-ewe-close-long-acre"
-      },
+      "ground": "grassland",
+      "shape": "...\n>..\n",
       "origin": {
         "x": 4,
         "y": 4
@@ -3943,14 +2524,10 @@
       "name": "Maidens' Rise",
       "parent": "bf-vale",
       "description": "A low rise beyond the river where nine grey stones stand in a ring and nothing grazes.",
-      "shape": ">BC\nED\n>AF\n",
+      "ground": "grassland",
+      "shape": ">..\n..\n>A.\n",
       "legend": {
-        "A": "bf-stones",
-        "B": "bf-p-cross-road-10",
-        "C": "bf-p-cross-road-11",
-        "D": "bf-p-burnt-brake-maidens-rise",
-        "E": "bf-p-blackthorn-hedge-maidens-rise",
-        "F": "bf-p-rabbit-bank-maidens-rise"
+        "A": "bf-stones"
       },
       "origin": {
         "x": 18,
@@ -3978,12 +2555,8 @@
       "name": "Middle Ground",
       "parent": "bf-vale",
       "description": "Open pasture in the middle of the vale, so flat a rider can be seen a mile off.",
-      "shape": "BC\n>A.\n",
-      "legend": {
-        "A": "bf-p-alder-carr-middle-ground",
-        "B": "bf-p-gallow-knap-middle-ground",
-        "C": "bf-p-rowan-scrub-middle-ground"
-      },
+      "ground": "grassland",
+      "shape": "..\n>..\n",
       "origin": {
         "x": 18,
         "y": 4
@@ -4002,13 +2575,8 @@
       "name": "Old Orchard",
       "parent": "bf-vale",
       "description": "A dozen ancient apple trees, unpruned, where a farm stood once.",
-      "shape": ">AB\nC.\n>D\n",
-      "legend": {
-        "A": "bf-p-cross-road-7",
-        "B": "bf-p-cross-road-8",
-        "C": "bf-p-old-orchard-tower-hill",
-        "D": "bf-p-bone-brake-old-orchard"
-      },
+      "ground": "grassland",
+      "shape": ">..\n..\n>.\n",
       "origin": {
         "x": 12,
         "y": 9
@@ -4027,12 +2595,8 @@
       "name": "Rush Moor",
       "parent": "bf-vale",
       "description": "Wet ground, tussocks of rush and a smell of peat. Boots sink to the ankle.",
-      "shape": " B.\n>AC\n .\n",
-      "legend": {
-        "A": "bf-p-crooks-pasture-rush-moor",
-        "B": "bf-p-five-walls-rush-moor",
-        "C": "bf-p-lane-end-rush-moor"
-      },
+      "ground": "grassland",
+      "shape": " ..\n>..\n .\n",
       "origin": {
         "x": 7,
         "y": 6
@@ -4051,10 +2615,10 @@
       "name": "The Mill Meadows",
       "parent": "bf-vale",
       "description": "Water-meadows along the river, cut by the mill race; the slow knock of the wheel carries a long way.",
-      "shape": " A~\n>B.\n",
+      "ground": "grassland",
+      "shape": " A~\n>..\n",
       "legend": {
-        "A": "bf-mill",
-        "B": "bf-p-cross-road-8"
+        "A": "bf-mill"
       },
       "terrain": {
         "~": "shallow-water"
@@ -4097,11 +2661,8 @@
       "name": "Thistle Leys",
       "parent": "bf-vale",
       "description": "Pasture gone to thistle, purple in summer and loud with goldfinches.",
-      "shape": " BA\n>..\n",
-      "legend": {
-        "A": "bf-p-cowslip-bank-thistle-leys",
-        "B": "bf-p-hares-furlong-thistle-leys"
-      },
+      "ground": "grassland",
+      "shape": " ..\n>..\n",
       "origin": {
         "x": 11,
         "y": 4
@@ -4120,13 +2681,10 @@
       "name": "Tower Hill",
       "parent": "bf-vale",
       "description": "A long green hill above the road, crowned by the stump of a ruined tower.",
-      "shape": "B  C\n>A.ED\n",
+      "ground": "grassland",
+      "shape": ".  .\n>A...\n",
       "legend": {
-        "A": "bf-watchtower",
-        "B": "bf-p-cross-road-4",
-        "C": "bf-p-cross-road-6",
-        "D": "bf-p-old-orchard-tower-hill",
-        "E": "bf-p-hazel-brake-tower-hill"
+        "A": "bf-watchtower"
       },
       "origin": {
         "x": 8,
@@ -4184,11 +2742,10 @@
       "name": "Wenna's Fold",
       "parent": "bf-vale",
       "description": "Sheep-cropped turf around a shepherd's hut and a fold of drystone walls. Three dogs come out to look at you.",
-      "shape": " C\n>AB\n..\n",
+      "ground": "grassland",
+      "shape": " .\n>A.\n..\n",
       "legend": {
-        "A": "bf-wenna",
-        "B": "bf-p-five-walls-wennas-fold",
-        "C": "bf-p-adders-slope-wennas-fold"
+        "A": "bf-wenna"
       },
       "origin": {
         "x": 6,
@@ -4227,17 +2784,12 @@
       "name": "Ashgrove",
       "parent": "bf-vale",
       "description": "Tall ash trees and open ground beneath, the easiest going in the wood.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": ">B\n D\n>AC\n",
-      "legend": {
-        "A": "bf-p-ashgrove-beech-hanger",
-        "B": "bf-p-ashgrove-blackwater",
-        "C": "bf-p-ashgrove-toadstool-ring",
-        "D": "bf-p-wethers-loss-ashgrove"
-      },
+      "shape": ">.\n .\n>..\n",
       "origin": {
         "x": 1,
         "y": 13
@@ -4256,15 +2808,12 @@
       "name": "Badger Bank",
       "parent": "bf-vale",
       "description": "A steep bank of badger setts, the spoil heaps fresh.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": ".A\n>.B\n",
-      "legend": {
-        "A": "bf-p-badger-bank-wych-hollow",
-        "B": "bf-p-rowan-scrub-badger-bank"
-      },
+      "shape": "..\n>..\n",
       "origin": {
         "x": 17,
         "y": 0
@@ -4283,15 +2832,12 @@
       "name": "Beech Hanger",
       "parent": "bf-vale",
       "description": "Beeches clinging to a steep slope, their roots like knuckles.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "B\n>.\n..\n>A\n",
-      "legend": {
-        "A": "bf-p-ashgrove-beech-hanger",
-        "B": "bf-p-beech-hanger-blackwater"
-      },
+      "shape": ".\n>.\n..\n>.\n",
       "origin": {
         "x": 0,
         "y": 12
@@ -4310,18 +2856,12 @@
       "name": "Blackwater",
       "parent": "bf-vale",
       "description": "Peaty pools under alders; the water is the colour of tea.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "AE\n>CD\n B\n",
-      "legend": {
-        "A": "bf-p-cross-road-1",
-        "B": "bf-p-ashgrove-blackwater",
-        "C": "bf-p-beech-hanger-blackwater",
-        "D": "bf-p-thornyhurst-blackwater",
-        "E": "bf-p-blackwater-road-1"
-      },
+      "shape": "..\n>..\n .\n",
       "origin": {
         "x": 0,
         "y": 10
@@ -4340,16 +2880,12 @@
       "name": "Bluebell Wood",
       "parent": "bf-vale",
       "description": "Beech and bluebells; in spring the ground is a blue haze.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "> A\nC.\n>.B\n",
-      "legend": {
-        "A": "bf-p-bluebell-wood-fallen-oaks",
-        "B": "bf-p-bluebell-wood-harts-spring",
-        "C": "bf-p-hollow-lane-bluebell-wood"
-      },
+      "shape": "> .\n..\n>..\n",
       "origin": {
         "x": 22,
         "y": 1
@@ -4368,15 +2904,14 @@
       "name": "Burners' Clearing",
       "parent": "bf-vale",
       "description": "A clearing of stumps and turf mounds under the oaks, the air blue with charcoal smoke.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "C\n>BA\n .\n",
+      "shape": ".\n>.A\n .\n",
       "legend": {
-        "A": "bf-charcoal",
-        "B": "bf-p-burners-clearing-lichen-hill",
-        "C": "bf-p-burners-clearing-the-green-chapel"
+        "A": "bf-charcoal"
       },
       "origin": {
         "x": 0,
@@ -4407,17 +2942,12 @@
       "name": "Deep Holly",
       "parent": "bf-vale",
       "description": "Holly understorey so thick the party goes in single file.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "A.B\n>DC\n",
-      "legend": {
-        "A": "bf-p-deep-holly-hangmans-oak",
-        "B": "bf-p-deep-holly-ivy-wood",
-        "C": "bf-p-fernhollow-deep-holly",
-        "D": "bf-p-the-tangle-deep-holly"
-      },
+      "shape": "...\n>..\n",
       "origin": {
         "x": 12,
         "y": 0
@@ -4436,16 +2966,12 @@
       "name": "Fallen Oaks",
       "parent": "bf-vale",
       "description": "A storm-felled stand of oaks, trunks across trunks, a maze to climb through.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "B..\n>CA\n",
-      "legend": {
-        "A": "bf-p-bluebell-wood-fallen-oaks",
-        "B": "bf-p-fallen-oaks-wych-hollow",
-        "C": "bf-p-hollow-lane-fallen-oaks"
-      },
+      "shape": "...\n>..\n",
       "origin": {
         "x": 21,
         "y": 0
@@ -4464,16 +2990,12 @@
       "name": "Fox Covert",
       "parent": "bf-vale",
       "description": "Low scrub under the trees, full of fox runs.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": " C.\n>BA\n",
-      "legend": {
-        "A": "bf-p-fox-covert-jays-thicket",
-        "B": "bf-p-fox-covert-the-weeping-oak",
-        "C": "bf-p-broom-hill-fox-covert"
-      },
+      "shape": " ..\n>..\n",
       "origin": {
         "x": 20,
         "y": 14
@@ -4492,17 +3014,12 @@
       "name": "Hangman's Oak",
       "parent": "bf-vale",
       "description": "A huge lone oak in a glade, one branch worn smooth by a rope long gone.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": " BA\n>C.D\n",
-      "legend": {
-        "A": "bf-p-deep-holly-hangmans-oak",
-        "B": "bf-p-hangmans-oak-stags-ride",
-        "C": "bf-p-gorse-knoll-hangmans-oak",
-        "D": "bf-p-the-tangle-hangmans-oak"
-      },
+      "shape": " ..\n>...\n",
       "origin": {
         "x": 9,
         "y": 0
@@ -4521,16 +3038,12 @@
       "name": "Hart's Spring",
       "parent": "bf-vale",
       "description": "A spring under a rock, trampled by deer, the water very cold.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": ".A\n>CB\n",
-      "legend": {
-        "A": "bf-p-bluebell-wood-harts-spring",
-        "B": "bf-p-harts-spring-old-coppice",
-        "C": "bf-p-stonechat-bank-harts-spring"
-      },
+      "shape": "..\n>..\n",
       "origin": {
         "x": 22,
         "y": 4
@@ -4549,17 +3062,12 @@
       "name": "Hermit's Rock",
       "parent": "bf-vale",
       "description": "A grey crag with a cell cut into its foot, empty for a hundred years.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": ".CD\n>BA\n",
-      "legend": {
-        "A": "bf-p-hermits-rock-thornwood",
-        "B": "bf-p-hermits-rock-toadstool-ring",
-        "C": "bf-p-elder-bottom-hermits-rock",
-        "D": "bf-p-snake-ditch-hermits-rock"
-      },
+      "shape": "...\n>..\n",
       "origin": {
         "x": 5,
         "y": 14
@@ -4578,14 +3086,14 @@
       "name": "Hollytangle",
       "parent": "bf-vale",
       "description": "Holly trees so close their crowns touch, grey sheets of web strung between them.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "B.\n>A.\n",
+      "shape": "..\n>A.\n",
       "legend": {
-        "A": "bf-webbed-hollow",
-        "B": "bf-p-hollytangle-rook-wood"
+        "A": "bf-webbed-hollow"
       },
       "origin": {
         "x": 12,
@@ -4630,15 +3138,12 @@
       "name": "Ivy Wood",
       "parent": "bf-vale",
       "description": "Every trunk wrapped in ivy, the wood dark even at noon.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": " A~\n>B.~\n",
-      "legend": {
-        "A": "bf-p-deep-holly-ivy-wood",
-        "B": "bf-p-fernhollow-ivy-wood"
-      },
+      "shape": " .~\n>..~\n",
       "terrain": {
         "~": "shallow-water"
       },
@@ -4660,15 +3165,12 @@
       "name": "Jay's Thicket",
       "parent": "bf-vale",
       "description": "Hazel and holly, and jays screaming at anyone who comes.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "> B\n .\n>A.\n",
-      "legend": {
-        "A": "bf-p-fox-covert-jays-thicket",
-        "B": "bf-p-jays-thicket-wolf-hollow"
-      },
+      "shape": "> .\n .\n>..\n",
       "origin": {
         "x": 22,
         "y": 13
@@ -4687,16 +3189,12 @@
       "name": "Lichen Hill",
       "parent": "bf-vale",
       "description": "A stony hilltop of stunted oaks bearded with lichen.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "B\n>.C\nA.\n",
-      "legend": {
-        "A": "bf-p-cross-road-1",
-        "B": "bf-p-burners-clearing-lichen-hill",
-        "C": "bf-p-foxglove-bank-lichen-hill"
-      },
+      "shape": ".\n>..\n..\n",
       "origin": {
         "x": 0,
         "y": 6
@@ -4715,17 +3213,12 @@
       "name": "Mistle Wood",
       "parent": "bf-vale",
       "description": "Old apple and lime trees hung with mistletoe.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "CD\n>BA\n",
-      "legend": {
-        "A": "bf-p-mistle-wood-the-weeping-oak",
-        "B": "bf-p-mistle-wood-wildcat-crag",
-        "C": "bf-p-fern-ridge-mistle-wood",
-        "D": "bf-p-whin-moor-mistle-wood"
-      },
+      "shape": "..\n>..\n",
       "origin": {
         "x": 16,
         "y": 14
@@ -4744,16 +3237,12 @@
       "name": "Mossy Bottom",
       "parent": "bf-vale",
       "description": "A valley floor of moss over boulders, every sound soft.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": ".B\n>AC\n",
-      "legend": {
-        "A": "bf-p-mossy-bottom-the-green-chapel",
-        "B": "bf-p-mossy-bottom-the-grey-holt",
-        "C": "bf-p-bramble-bank-mossy-bottom"
-      },
+      "shape": "..\n>..\n",
       "origin": {
         "x": 0,
         "y": 0
@@ -4772,15 +3261,12 @@
       "name": "Old Coppice",
       "parent": "bf-vale",
       "description": "Hazel and ash coppice, long uncut, grown into crooked thickets.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": ".A\n>.B\n",
-      "legend": {
-        "A": "bf-p-harts-spring-old-coppice",
-        "B": "bf-p-old-coppice-road-12"
-      },
+      "shape": "..\n>..\n",
       "origin": {
         "x": 22,
         "y": 6
@@ -4799,18 +3285,12 @@
       "name": "Owl Wood",
       "parent": "bf-vale",
       "description": "Ivy-choked oaks where owls call by day as well as night.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": " BA\n>EDC\n",
-      "legend": {
-        "A": "bf-p-owl-wood-stags-ride",
-        "B": "bf-p-owl-wood-the-grey-holt",
-        "C": "bf-p-adders-slope-owl-wood",
-        "D": "bf-p-birch-scrub-owl-wood",
-        "E": "bf-p-bramble-bank-owl-wood"
-      },
+      "shape": " ..\n>...\n",
       "origin": {
         "x": 4,
         "y": 0
@@ -4829,16 +3309,12 @@
       "name": "Rook Wood",
       "parent": "bf-vale",
       "description": "Tall elms full of rooks' nests, the ground white beneath.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "C.\n>BA\n",
-      "legend": {
-        "A": "bf-p-hollytangle-rook-wood",
-        "B": "bf-p-rook-wood-thornwood",
-        "C": "bf-p-hazel-brake-rook-wood"
-      },
+      "shape": "..\n>..\n",
       "origin": {
         "x": 10,
         "y": 14
@@ -4857,16 +3333,12 @@
       "name": "Stag's Ride",
       "parent": "bf-vale",
       "description": "A long green ride kept open by deer, straight as a road.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "B.A\n>C.\n",
-      "legend": {
-        "A": "bf-p-hangmans-oak-stags-ride",
-        "B": "bf-p-owl-wood-stags-ride",
-        "C": "bf-p-adders-slope-stags-ride"
-      },
+      "shape": "...\n>..\n",
       "origin": {
         "x": 7,
         "y": 0
@@ -4885,16 +3357,12 @@
       "name": "The Green Chapel",
       "parent": "bf-vale",
       "description": "A ring of yews around a mossy stone, like a chapel without a roof.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "B.\n>A.\n C\n",
-      "legend": {
-        "A": "bf-p-burners-clearing-the-green-chapel",
-        "B": "bf-p-mossy-bottom-the-green-chapel",
-        "C": "bf-p-tuskers-wallow-the-green-chapel"
-      },
+      "shape": "..\n>..\n .\n",
       "origin": {
         "x": 0,
         "y": 2
@@ -4913,16 +3381,12 @@
       "name": "The Grey Holt",
       "parent": "bf-vale",
       "description": "Lichen-grey oaks in close ranks, the oldest part of the wood.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "A.B\n>.C\n",
-      "legend": {
-        "A": "bf-p-mossy-bottom-the-grey-holt",
-        "B": "bf-p-owl-wood-the-grey-holt",
-        "C": "bf-p-bramble-bank-the-grey-holt"
-      },
+      "shape": "...\n>..\n",
       "origin": {
         "x": 2,
         "y": 0
@@ -4941,17 +3405,12 @@
       "name": "The Weeping Oak",
       "parent": "bf-vale",
       "description": "An oak whose bark oozes red sap. Woodcutters will not touch it.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "DC.\n>BA\n",
-      "legend": {
-        "A": "bf-p-fox-covert-the-weeping-oak",
-        "B": "bf-p-mistle-wood-the-weeping-oak",
-        "C": "bf-p-rabbit-bank-the-weeping-oak",
-        "D": "bf-p-whin-moor-the-weeping-oak"
-      },
+      "shape": "...\n>..\n",
       "origin": {
         "x": 18,
         "y": 14
@@ -4970,16 +3429,12 @@
       "name": "Thornwood",
       "parent": "bf-vale",
       "description": "Old hawthorns grown into trees, twisted and grey.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": " C.\n>A.B\n",
-      "legend": {
-        "A": "bf-p-hermits-rock-thornwood",
-        "B": "bf-p-rook-wood-thornwood",
-        "C": "bf-p-snake-ditch-thornwood"
-      },
+      "shape": " ..\n>...\n",
       "origin": {
         "x": 7,
         "y": 14
@@ -4998,16 +3453,12 @@
       "name": "Toadstool Ring",
       "parent": "bf-vale",
       "description": "A wide ring of red toadstools in a beech glade. The locals walk round it.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": ".C\n>AB\n",
-      "legend": {
-        "A": "bf-p-ashgrove-toadstool-ring",
-        "B": "bf-p-hermits-rock-toadstool-ring",
-        "C": "bf-p-wethers-loss-toadstool-ring"
-      },
+      "shape": "..\n>..\n",
       "origin": {
         "x": 3,
         "y": 14
@@ -5026,14 +3477,12 @@
       "name": "Wildcat Crag",
       "parent": "bf-vale",
       "description": "Broken rocks among the oaks, and the musky smell of a wildcat's lair.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "~.\n>~A\n",
-      "legend": {
-        "A": "bf-p-mistle-wood-wildcat-crag"
-      },
+      "shape": "~.\n>~.\n",
       "terrain": {
         "~": "shallow-water"
       },
@@ -5055,16 +3504,14 @@
       "name": "Wolf Hollow",
       "parent": "bf-vale",
       "description": "A hollow under the roots of a fallen oak, the ground trodden bare and littered with bones.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "> C\nDB\n>A\n",
+      "shape": "> .\n..\n>A\n",
       "legend": {
-        "A": "bf-wolf-den",
-        "B": "bf-p-jays-thicket-wolf-hollow",
-        "C": "bf-p-wolf-hollow-woodpecker-dell",
-        "D": "bf-p-broom-hill-wolf-hollow"
+        "A": "bf-wolf-den"
       },
       "origin": {
         "x": 22,
@@ -5092,16 +3539,12 @@
       "name": "Woodpecker Dell",
       "parent": "bf-vale",
       "description": "A dell of dead standing trees, drummed on all day.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": ">..\nCA\n>B\n",
-      "legend": {
-        "A": "bf-p-wolf-hollow-woodpecker-dell",
-        "B": "bf-p-broom-hill-woodpecker-dell",
-        "C": "bf-p-burnt-brake-woodpecker-dell"
-      },
+      "shape": ">..\n..\n>.\n",
       "origin": {
         "x": 22,
         "y": 9
@@ -5120,15 +3563,12 @@
       "name": "Wych Hollow",
       "parent": "bf-vale",
       "description": "A damp hollow of wych elms, their roots in black water.",
+      "ground": "forest",
       "conditions": [
         "dense forest",
         "lightly obscured"
       ],
-      "shape": "AB\n>..\n",
-      "legend": {
-        "A": "bf-p-badger-bank-wych-hollow",
-        "B": "bf-p-fallen-oaks-wych-hollow"
-      },
+      "shape": "..\n>..\n",
       "origin": {
         "x": 19,
         "y": 0
@@ -5147,11 +3587,8 @@
       "name": "The Vale Road, west eaves",
       "parent": "bf-vale",
       "description": "The road comes out from under the oaks, rutted and puddled, with grass down the middle.",
-      "shape": ">BA\n",
-      "legend": {
-        "A": "bf-p-road-1-2",
-        "B": "bf-p-blackwater-road-1"
-      },
+      "ground": "forest",
+      "shape": ">__\n",
       "origin": {
         "x": 0,
         "y": 9
@@ -5170,11 +3607,8 @@
       "name": "The Vale Road, the long straight",
       "parent": "bf-vale",
       "description": "A long straight stretch of road between hedges, dusty in summer.",
-      "shape": "AB\n>\n",
-      "legend": {
-        "A": "bf-p-road-9-10",
-        "B": "bf-p-road-10-11"
-      },
+      "ground": "grassland",
+      "shape": "__\n>\n",
       "origin": {
         "x": 18,
         "y": 8
@@ -5193,11 +3627,8 @@
       "name": "The Vale Road, the milestone",
       "parent": "bf-vale",
       "description": "A grassy stretch of road with a stone post at the verge.",
-      "shape": "AB\n>\n",
-      "legend": {
-        "A": "bf-p-road-10-11",
-        "B": "bf-p-road-11-12"
-      },
+      "ground": "heath",
+      "shape": "__\n>\n",
       "origin": {
         "x": 20,
         "y": 8
@@ -5223,11 +3654,8 @@
       "name": "The Vale Road, east eaves",
       "parent": "bf-vale",
       "description": "The road runs into the shade of the Greywood, toward the world beyond the vale.",
-      "shape": "AB\n>\n",
-      "legend": {
-        "A": "bf-p-road-11-12",
-        "B": "bf-p-old-coppice-road-12"
-      },
+      "ground": "forest",
+      "shape": "__\n>\n",
       "origin": {
         "x": 22,
         "y": 8
@@ -5246,11 +3674,8 @@
       "name": "The Vale Road, west brake",
       "parent": "bf-vale",
       "description": "The road cuts through bracken taller than a rider; the verges are trampled where something crossed.",
-      "shape": ">AB\n",
-      "legend": {
-        "A": "bf-p-road-1-2",
-        "B": "bf-p-road-2-3"
-      },
+      "ground": "heath",
+      "shape": ">__\n",
       "origin": {
         "x": 2,
         "y": 9
@@ -5269,11 +3694,8 @@
       "name": "The Vale Road, west pastures",
       "parent": "bf-vale",
       "description": "Open pasture on both sides, stone walls running off from the road, sheep watching you go.",
-      "shape": ">AB\n",
-      "legend": {
-        "A": "bf-p-road-2-3",
-        "B": "bf-p-road-3-4"
-      },
+      "ground": "grassland",
+      "shape": ">__\n",
       "origin": {
         "x": 4,
         "y": 9
@@ -5292,10 +3714,10 @@
       "name": "The Vale Road, at the ford",
       "parent": "bf-vale",
       "description": "A rutted cart road of packed earth, wide enough for one wagon, with grass down the middle. Every mile or so a moss-grown stone marks the distance to the ford. Ahead, the grey roofs of Brackenford.",
-      "shape": ">AB\n",
+      "ground": "grassland",
+      "shape": ">_A\n",
       "legend": {
-        "A": "bf-p-road-3-4",
-        "B": "bf-p-village-road"
+        "A": "bf-p-village-road"
       },
       "origin": {
         "x": 6,
@@ -5315,10 +3737,10 @@
       "name": "The Vale Road, below the village",
       "parent": "bf-vale",
       "description": "The road leaves Brackenford at the east end of the street and swings round the foot of the village, past its last hedges.",
-      "shape": "BA\n>\n",
+      "ground": "grassland",
+      "shape": "A_\n>\n",
       "legend": {
-        "A": "bf-p-road-5-6",
-        "B": "bf-p-village-road-east"
+        "A": "bf-p-village-road-east"
       },
       "origin": {
         "x": 9,
@@ -5338,11 +3760,8 @@
       "name": "The Vale Road, the rise",
       "parent": "bf-vale",
       "description": "The road climbs a little rise; from the top you see the river and the bridge ahead.",
-      "shape": ">AB\n",
-      "legend": {
-        "A": "bf-p-road-5-6",
-        "B": "bf-p-road-6-7"
-      },
+      "ground": "grassland",
+      "shape": ">__\n",
       "origin": {
         "x": 10,
         "y": 9
@@ -5361,11 +3780,8 @@
       "name": "The Vale Road, the causeway",
       "parent": "bf-vale",
       "description": "The road runs on a raised causeway of turf and stone over wet meadows.",
-      "shape": "AB\n>\n",
-      "legend": {
-        "A": "bf-p-road-6-7",
-        "B": "bf-p-road-7-8"
-      },
+      "ground": "grassland",
+      "shape": "__\n>\n",
       "origin": {
         "x": 12,
         "y": 8
@@ -5384,11 +3800,8 @@
       "name": "The Vale Road, the old bridge",
       "parent": "bf-vale",
       "description": "The road crosses the river on three worn stone arches.",
-      "shape": "AB\n>\n",
-      "legend": {
-        "A": "bf-p-road-7-8",
-        "B": "bf-p-road-8-9"
-      },
+      "ground": "grassland",
+      "shape": "__\n>\n",
       "origin": {
         "x": 14,
         "y": 8
@@ -5415,11 +3828,8 @@
       "name": "The Vale Road, beyond the river",
       "parent": "bf-vale",
       "description": "On the far bank the road runs between alders and a broken wall.",
-      "shape": "AB\n>\n",
-      "legend": {
-        "A": "bf-p-road-8-9",
-        "B": "bf-p-road-9-10"
-      },
+      "ground": "grassland",
+      "shape": "__\n>\n",
       "origin": {
         "x": 16,
         "y": 8
@@ -5441,13 +3851,15 @@
       "grid": {
         "size": 0.5,
         "unit": "mi"
-      }
+      },
+      "bounded": false
     },
     {
       "id": "bf-bee-garden",
       "type": "location",
       "name": "The bee garden",
       "parent": "bf-village",
+      "ground": "farmland",
       "description": "> [!read]\n> Behind the churchyard wall, a garden of lavender and thyme humming with bees. A row of straw hives stands on a stone bench.",
       "shape": "...B...\n.......\n.......\n.......\nA.....C\n.......\n.......\n.......\n.......\n",
       "legend": {
@@ -5465,6 +3877,7 @@
       "type": "location",
       "name": "Churchyard",
       "parent": "bf-village",
+      "ground": "grassland",
       "description": "Leaning headstones in long grass, a yew tree, and a lych-gate onto the street.",
       "shape": "...B...\n.......\n.....E.\nA......\n...C...\n.......\n.......\n.......\n..DDD..\n.......\n...F...\n",
       "legend": {
@@ -5510,12 +3923,12 @@
       "type": "location",
       "name": "The duck pond",
       "parent": "bf-village",
+      "bounded": false,
+      "ground": "grassland",
       "description": "> [!read]\n> A muddy pond fringed with reeds, a willow leaning over it, and a dozen ducks who clearly own the place.",
-      "shape": "A.~~~..\n.~~~~.B\n..CCC..\n",
+      "shape": "A.~~~..\n.~~~~..\n.......\n",
       "legend": {
-        "A": "bf-p-inn-yard-pond",
-        "B": "bf-p-pond-washing",
-        "C": "bf-p-pond-green"
+        "A": "bf-p-inn-yard-pond"
       },
       "terrain": {
         "~": "shallow-water"
@@ -5530,6 +3943,7 @@
       "type": "location",
       "name": "The glebe",
       "parent": "bf-village",
+      "ground": "grassland",
       "description": "The chapel's field: rough grass, three goats on tethers, and a hayrick behind a hurdle fence.",
       "shape": "AAA..........\n.............\n.............\n.............\n............B\n.............\n.............\n.............\n.............\n",
       "legend": {
@@ -5546,16 +3960,15 @@
       "type": "location",
       "name": "The Green",
       "parent": "bf-village",
+      "bounded": false,
+      "ground": "grassland",
       "description": "> [!read]\n> A square of cropped grass with a stone well in the middle and an old oak at the north end. Geese wander between the market posts.",
-      "shape": "..FFF.....G...\nE.............\n......C.......\n..............\n..............\n......B.D.....\n..............\n..............\n..............\n..AAAAAAAAAA..\n",
+      "shape": "..............\nE.............\n......C.......\n..............\n..............\n......B.D.....\n..............\n..............\n..............\n..............\n",
       "legend": {
-        "A": "bf-p-green-street",
         "B": "bf-well",
         "C": "bf-oak",
         "D": "bf-notice-board",
-        "E": "bf-p-inn-side-door",
-        "F": "bf-p-pond-green",
-        "G": "bf-p-washing-green"
+        "E": "bf-p-inn-side-door"
       },
       "origin": {
         "x": 14,
@@ -5605,6 +4018,7 @@
       "type": "location",
       "name": "The Hall's back garden",
       "parent": "bf-village",
+      "ground": "grassland",
       "description": "> [!read]\n> Gravel walks, box hedges and a sundial behind Bracken Hall, gone wild at the edges. Ivy covers the back wall of the house like a pelt.",
       "shape": "........C.....\n..............\nA............B\n..............\n..............\n..............\n",
       "legend": {
@@ -5622,12 +4036,10 @@
       "type": "location",
       "name": "The Hall orchard",
       "parent": "bf-village",
+      "bounded": false,
+      "ground": "farmland",
       "description": "Old pear and apple trees in long grass beside the Hall, with a dovecote at the far end.",
-      "shape": "...B....\n........\n........\n........\n........\n........\n........\n........\n........\n...A....\n",
-      "legend": {
-        "A": "bf-p-kennels-orchard",
-        "B": "bf-p-orchard-street"
-      },
+      "shape": "........\n........\n........\n........\n........\n........\n........\n........\n........\n........\n",
       "origin": {
         "x": 42,
         "y": 16
@@ -5730,6 +4142,7 @@
       "type": "location",
       "name": "The inn yard",
       "parent": "bf-village",
+      "ground": "paved",
       "description": "A cobbled yard wrapped round the back and side of the Ford & Lantern: a woodpile, a pump, a dung heap steaming in the cold, and barrels waiting to be rolled in.",
       "shape": ".............C\n....B.........\n..\n..\n..\n..\n..\n..\n..\n..\n..\n..\nA.\n",
       "legend": {
@@ -5747,11 +4160,11 @@
       "type": "location",
       "name": "The kennel yard",
       "parent": "bf-village",
+      "bounded": false,
       "description": "Kennels for the Hall's hounds round a muddy yard. The hounds bay at anyone they do not know.",
-      "shape": "    ...B....\n    ........\n    ........\n    ........\n............\n............\nA...........\n............\n............\n............\n",
+      "shape": "    ........\n    ........\n    ........\n    ........\n............\n............\nA...........\n............\n............\n............\n",
       "legend": {
-        "A": "bf-p-hall-garden-kennels",
-        "B": "bf-p-kennels-orchard"
+        "A": "bf-p-hall-garden-kennels"
       },
       "origin": {
         "x": 38,
@@ -5763,6 +4176,7 @@
       "type": "location",
       "name": "The kitchen gardens",
       "parent": "bf-village",
+      "ground": "farmland",
       "description": "Rows of cabbages, beans and leeks behind wattle fences, each family's plot marked with a painted stake. A scarecrow wears an old hat of the steward's.",
       "shape": "...........\nA..........\n..........B\n.....C.....\n",
       "legend": {
@@ -5780,12 +4194,12 @@
       "type": "location",
       "name": "Mill Lane",
       "parent": "bf-village",
+      "bounded": false,
+      "ground": "paved",
       "description": "A narrow lane going north between cottages toward the river path and the mill.",
-      "shape": "_D_\n___\nB__\n___\n___\n___\n__C\n___\n___\n___\n___\n___\nAAA\n",
+      "shape": "_D_\n___\nB__\n___\n___\n___\n___\n___\n___\n___\n___\n___\n___\n",
       "legend": {
-        "A": "bf-p-lane-street",
         "B": "bf-p-gardens-lane",
-        "C": "bf-p-paddock-lane",
         "D": "bf-p-mill-lane-exit"
       },
       "origin": {
@@ -5798,11 +4212,12 @@
       "type": "location",
       "name": "Midden Lane",
       "parent": "bf-village",
+      "bounded": false,
+      "ground": "paved",
       "description": "> [!read]\n> A muddy back lane between the churchyard and the wall of the Hall, where the village throws what it does not want. Rats scatter at your step.",
-      "shape": "BBBB\n....\n....\n....\n....\n....\n....\n....\n....\n....\n....\n....\n....\n....\n....\nA...\n...C\n....\n....\n....\n",
+      "shape": "....\n....\n....\n....\n....\n....\n....\n....\n....\n....\n....\n....\n....\n....\n....\nA...\n...C\n....\n....\n....\n",
       "legend": {
         "A": "bf-p-bees-midden",
-        "B": "bf-p-midden-street",
         "C": "bf-p-midden-hall-garden"
       },
       "origin": {
@@ -5815,12 +4230,10 @@
       "type": "location",
       "name": "The paddock",
       "parent": "bf-village",
+      "bounded": false,
+      "ground": "grassland",
       "description": "A railed paddock east of Mill Lane where the village's ponies graze, and the horses waiting for the smith.",
-      "shape": "........\n........\n........\n........\n........\n........\nA.......\n........\n........\n........\n........\n........\n...B....\n",
-      "legend": {
-        "A": "bf-p-paddock-lane",
-        "B": "bf-p-paddock-street"
-      },
+      "shape": "........\n........\n........\n........\n........\n........\n........\n........\n........\n........\n........\n........\n........\n",
       "origin": {
         "x": 42,
         "y": 0
@@ -5831,10 +4244,10 @@
       "type": "location",
       "name": "The sawpit",
       "parent": "bf-village",
+      "bounded": false,
       "description": "A long pit under a lean-to roof beside the chapel, where two men saw planks, one on top and one below in the sawdust.",
-      "shape": "AAA\n...\n...\n...\n...\n...\n...\n...\n...\n...\nBBB\n",
+      "shape": "...\n...\n...\n...\n...\n...\n...\n...\n...\n...\nBBB\n",
       "legend": {
-        "A": "bf-p-sawpit-street",
         "B": "bf-p-sawpit-glebe"
       },
       "origin": {
@@ -5847,11 +4260,11 @@
       "type": "location",
       "name": "Main Street",
       "parent": "bf-village",
+      "bounded": false,
+      "ground": "paved",
       "description": "A cobbled street, muddy at the edges, running east to west through the village. Houses lean over it on both sides.",
-      "shape": "I_____C____DD___AAAAAAAAAA__JJ___E___KKBBB___L____\nP________________________________________________Q\nMMM____FF_______G___NNNN________HH___________O____\n",
+      "shape": "I_____C____DD____________________E________________\nP________________________________________________Q\n_______FF_______G_______________HH________________\n",
       "legend": {
-        "A": "bf-p-green-street",
-        "B": "bf-p-lane-street",
         "C": "bf-p-inn-door",
         "D": "bf-p-inn-stable-doors",
         "E": "bf-p-shop-door",
@@ -5859,12 +4272,6 @@
         "G": "bf-p-lychgate",
         "H": "bf-p-manor-gates",
         "I": "bf-p-inn-yard-gate",
-        "J": "bf-p-alley-west",
-        "K": "bf-p-alley-east",
-        "L": "bf-p-paddock-street",
-        "M": "bf-p-sawpit-street",
-        "N": "bf-p-midden-street",
-        "O": "bf-p-orchard-street",
         "P": "bf-p-village-road",
         "Q": "bf-p-village-road-east"
       },
@@ -5878,12 +4285,12 @@
       "type": "location",
       "name": "Tallow Alley",
       "parent": "bf-village",
+      "bounded": false,
+      "ground": "paved",
       "description": "> [!read]\n> A narrow alley round the back of Hobb's shop, smelling of tallow and cats, choked with empty crates and a rain barrel.",
-      "shape": ".....A.....\n....D......\n..       ..\n..       ..\n..       ..\n..       ..\n..       ..\n..       ..\nBB       CC\n",
+      "shape": ".....A.....\n....D......\n..       ..\n..       ..\n..       ..\n..       ..\n..       ..\n..       ..\n..       ..\n",
       "legend": {
         "A": "bf-p-gardens-alley",
-        "B": "bf-p-alley-west",
-        "C": "bf-p-alley-east",
         "D": "bf-p-shop-back"
       },
       "origin": {
@@ -5902,6 +4309,7 @@
         "y": 9
       },
       "entry": "bf-street",
+      "bounded": true,
       "description": "> [!read]\n> Thirty houses of grey stone and thatch along a single street, a green with a well, the squat tower of a chapel, and behind its walls the slate roofs of Bracken Hall.",
       "notes": "About 150 people: farmers, shepherds, a smith, the miller up the river. The manor's guards keep the peace.",
       "grid": {
@@ -5923,11 +4331,11 @@
       "type": "location",
       "name": "The washing green",
       "parent": "bf-village",
+      "bounded": false,
+      "ground": "grassland",
       "description": "A strip of grass criss-crossed with washing lines, where the village's sheets flap like sails on a good day.",
-      "shape": ".......\nA.....C\n...B...\n",
+      "shape": ".......\n......C\n.......\n",
       "legend": {
-        "A": "bf-p-pond-washing",
-        "B": "bf-p-washing-green",
         "C": "bf-p-washing-gardens"
       },
       "origin": {
