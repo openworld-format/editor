@@ -12,7 +12,7 @@ http.createServer((req, res) => {
   if (p === "/") { res.writeHead(302, { location: "/demo/" }); return res.end(); }
   if (p.endsWith("/")) p += "index.html";
   const file = path.join(root, path.normalize(p));
-  if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end("not found"); }
+  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end("not found"); }
   res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream", "cache-control": "no-store" });
   fs.createReadStream(file).pipe(res);
 }).listen(port, () => console.log(`http://localhost:${port}/demo/`));

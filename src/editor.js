@@ -793,7 +793,7 @@ export function mount(element, options = {}) {
         if (!j || typeof j !== "object" || Array.isArray(j)) throw new Error(t("Game-system data is an object: { \"namespace\": { … } }"));
         return j;
       }
-      case "md": return v.replace(/\s+$/, "") || undefined;
+      case "md": return v.trimEnd() || undefined;
       default: return v.trim() || undefined;
     }
   }

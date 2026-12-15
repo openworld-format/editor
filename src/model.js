@@ -29,7 +29,7 @@ const older = (a, b) => {
 /** an id from a name (SPEC §4.1): lowercase, no accents, hyphens */
 export function slug(s) {
   return String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); // runs are already one hyphen
 }
 
 /** a new, empty world */
@@ -155,7 +155,7 @@ export class World {
 
   /** writes the grid back as the location's shape, and keeps its legend and terrain to what is drawn */
   writeGrid(loc, g) {
-    let rows = g.rows.map((r) => r.join("").replace(/\s+$/, ""));
+    let rows = g.rows.map((r) => r.join("").trimEnd());
     while (rows.length && !rows[rows.length - 1]) rows.pop();
     if (!rows.length) {
       if (loc.origin) this.positions.set(loc.id, loc.origin);

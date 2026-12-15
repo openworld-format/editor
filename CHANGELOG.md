@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1 — 2026-12-15
+
+- **Long texts stay quick.** Reading a check ("Perception 14 — only by day") and trimming plans and texts no longer slow down on long runs of spaces or numbers. They read as before.
+- The demo server (`npm run demo`) serves nothing outside the package folder, not even a neighbouring folder with a similar name.
+- Releases install a fixed version of npm and run no package's install scripts.
+- Needs openworld-core 0.3.1.
+
 ## 0.6.0 — 2026-12-11
 
 Writes OWF 0.9.

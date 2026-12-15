@@ -137,9 +137,17 @@ export function checkText(v) {
 export function parseCheck(s) {
   s = String(s).trim();
   if (!s) return undefined;
-  const m = s.match(/^(.+?)\s+(\d+)(?:\s+[—–-]\s+(.+))?$/);
-  if (!m) return s;
-  const c = { skill: m[1], dc: Number(m[2]) };
-  if (m[3]) c.note = m[3];
-  return c;
+  // "skill DC" or "skill DC — note": the first number after a space that ends the text or comes
+  // before a dash; looked for one number at a time, so a long text stays quick
+  const num = /\s+(\d+)/g;
+  for (let m = num.exec(s); m; m = num.exec(s)) {
+    if (m.index === 0) continue;
+    const rest = s.slice(num.lastIndex);
+    const note = rest && /^\s+[—–-]\s+(\S.*)$/.exec(rest);
+    if (rest && !note) continue;
+    const c = { skill: s.slice(0, m.index), dc: Number(m[1]) };
+    if (note) c.note = note[1];
+    return c;
+  }
+  return s;
 }
