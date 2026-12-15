@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2 — 2026-12-15
+
+- Reading a check stays quick also on a long run of spaces with no number after it; 0.6.1 still took seconds on one.
+
 ## 0.6.1 — 2026-12-15
 
 - **Long texts stay quick.** Reading a check ("Perception 14 — only by day") and trimming plans and texts no longer slow down on long runs of spaces or numbers. They read as before.
