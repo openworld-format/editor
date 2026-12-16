@@ -472,7 +472,7 @@ export function mount(element, options = {}) {
           marks.push(`<g class="mk t-${o?.type || "x"}${o?.id === SEL ? " sel" : ""}" data-id="${esc(info.id)}"><circle cx="${X}" cy="${Y}" r="${(U * 0.32).toFixed(1)}"/><text x="${X}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
         }
       }));
-      out.push(`<g class="${cls}${state}" data-loc="${esc(loc.id)}">${Object.entries(fills).map(([k, d]) => fillPaths(k, d.join(""))).join("")}</g>`);
+      out.push(`<g class="${cls}${state}" data-loc="${esc(loc.id)}">${Object.entries(fills).map(([k, d]) => fillPaths(k, d.join(""), loc)).join("")}</g>`);
       out.push(`<path class="wall ${cls}${state}" d="${walls.splice(0).join("")}"/>`);
       if (n && !it.owner) {
         const [X, Y] = px([sx / n, sy / n]);
@@ -582,12 +582,14 @@ export function mount(element, options = {}) {
     if (h && o) h.textContent = W.nameOf(o);
   }
 
-  /** how a set of cells of one kind is drawn: a built-in kind by its class, one of the world's own
-   *  (OWF 0.11) in its colour and by how it moves */
-  function fillPaths(k, d) {
-    if (k === "floor" || k === "thing" || k === "passage" || k === "solid") return `<path class="c-${k}" d="${d}"/>`;
-    const own = Object.hasOwn(W.ownKinds, k) && !Object.hasOwn(BUILTIN_KINDS, k) ? { ...W.ownKinds[k], declared: true } : null;
-    return `<path class="c-floor" d="${d}"/>` + groundPaths(k, d, { kind: own }).join("");
+  /** how a set of cells of one kind is drawn (openworld-map, as the viewer draws them): the floor,
+   *  the place's ground under it (SPEC §7.6), then the cells' own terrain */
+  function fillPaths(k, d, loc) {
+    if (k === "solid") return `<path class="c-solid" d="${d}"/>`;
+    const base = `<path class="c-${k === "thing" || k === "passage" ? k : "floor"}" d="${d}"/>`;
+    const terrain = k === "floor" || k === "thing" || k === "passage" ? null : k;
+    const ground = loc?.ground && (!terrain || terrain === "road" || terrain === "difficult") ? groundPaths(loc.ground, d, { kind: W.kind(loc.ground), asGround: true }) : [];
+    return base + ground.join("") + (terrain ? groundPaths(terrain, d, { kind: W.kind(terrain) }).join("") : "");
   }
   /** the world's own kinds of ground (OWF 0.11, SPEC §7.6), in the world's panel */
   function kindsPanel() {
