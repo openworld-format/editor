@@ -244,13 +244,15 @@ export function mount(element, options = {}) {
   /** the location whose inside shows `loc`: its parent if it is placed there, else itself */
   function levelOf(loc) {
     if (!loc) return W.root.id;
+    // a group and its parts are drawn on the map they are placed on (OWF 0.12, §7.7)
+    if (W.isGroup(loc) && W.mapOf(loc.id)) return W.mapOf(loc.id);
     // a site on one cell of its parent's map (OWF 0.9, §7.4) opens on its own map, when it has one
     const siteMark = !loc.shape && loc.site && loc.origin;
-    if (loc.origin && W.get(loc.parent) && !(siteMark && W.rooms(loc.id).length)) return loc.parent;
+    if (loc.origin && W.mapOf(loc.id) && !(siteMark && W.rooms(loc.id).length)) return W.mapOf(loc.id);
     if (W.rooms(loc.id).length || loc.shape || !loc.parent) return loc.id;
     return loc.parent;
   }
-  const drawnHere = (loc) => loc && (loc.id === LEVEL || (loc.parent === LEVEL && (loc.origin || !loc.shape)));
+  const drawnHere = (loc) => loc && (loc.id === LEVEL || (W.mapOf(loc.id) === LEVEL && (loc.origin || !loc.shape || W.isGroup(loc))));
 
   function select(id, draw = true) {
     SEL = id;
@@ -330,17 +332,17 @@ export function mount(element, options = {}) {
     const items = [];
     const k = curLevel();
     if (O?.shape) items.push({ loc: O, ox: 0, oy: 0, g: W.grid(O), owner: true });
-    for (const r of W.rooms(LEVEL)) if (r.shape && r.origin && (k === undefined || r.level === k)) items.push({ loc: r, ox: r.origin.x, oy: r.origin.y, g: W.grid(r) });
-    // a site on one cell (OWF 0.9): drawn as that cell, not painted
-    for (const r of W.rooms(LEVEL)) if (!r.shape && r.site && r.origin && (k === undefined || r.level === k))
-      items.push({ loc: r, ox: r.origin.x, oy: r.origin.y, g: W.grid({ ...r, shape: S.siteText(W.levelKind(LEVEL) === "hex", r.origin.y) }), site: true });
+    for (const r of W.placed(LEVEL)) if (r.shape && r.origin && (k === undefined || r.level === k)) items.push({ loc: r, ox: r.origin.x, oy: r.origin.y, g: W.grid(r) });
+    // a site on one cell (OWF 0.9), or on the cells of its footprint (0.12): drawn as them, not painted
+    for (const r of W.placed(LEVEL)) if (!r.shape && r.site && r.origin && (k === undefined || r.level === k))
+      items.push({ loc: r, ox: r.origin.x, oy: r.origin.y, g: W.grid({ ...r, shape: typeof r.footprint === "string" ? r.footprint : S.siteText(W.levelKind(LEVEL) === "hex", r.origin.y) }), site: true });
     return items;
   }
   /** the placed rooms of the other stacked levels, drawn faded behind */
   function otherItems() {
     const k = curLevel();
     if (k === undefined) return [];
-    return W.rooms(LEVEL).filter((r) => r.shape && r.origin && r.level !== k).map((r) => ({ loc: r, ox: r.origin.x, oy: r.origin.y, g: W.grid(r) }));
+    return W.placed(LEVEL).filter((r) => r.shape && r.origin && r.level !== k).map((r) => ({ loc: r, ox: r.origin.x, oy: r.origin.y, g: W.grid(r) }));
   }
   /** the stacked levels of a place, bottom to top, or null */
   const stackOf = (pid) => { const ls = W.get(pid)?.levels; return Array.isArray(ls) && ls.length ? ls : null; };
@@ -351,7 +353,7 @@ export function mount(element, options = {}) {
     const k = LVKEY.get(pid);
     if (ls.some((l) => l.key === k)) return k;
     // the level with a way out of the place, as the viewer opens it; else the lowest
-    const rooms = W.rooms(pid).filter((r) => r.origin);
+    const rooms = W.placed(pid).filter((r) => r.origin);
     const out = rooms.find((r) => W.passagesOf(r.id).some((p) => { const o = W.get(p.a === r.id ? p.b : p.a); return o && o.parent !== pid; }));
     return out?.level ?? ls[0].key;
   }
@@ -507,7 +509,7 @@ export function mount(element, options = {}) {
     // the bar above: where we are, what is painted
     const A = W.get(ACTIVE);
     const crumbs = W.ancestors(LEVEL).map((o) => `<button class="link" data-inside="${esc(o.id)}">${esc(W.nameOf(o))}</button>`).join(" › ");
-    const choices = [paintsOwn(W.get(LEVEL)) ? W.get(LEVEL) : null, ...W.rooms(LEVEL).filter((r) => (r.origin && (curLevel() === undefined || r.level === curLevel())) || !r.shape)].filter(Boolean);
+    const choices = [paintsOwn(W.get(LEVEL)) ? W.get(LEVEL) : null, ...W.placed(LEVEL).filter((r) => (r.origin && (curLevel() === undefined || r.level === curLevel())) || !r.shape)].filter(Boolean);
     $(".levelbar").innerHTML = `<span class="crumbs">${crumbs}</span>
       <label class="active-pick">${esc(t("Drawing"))} <select data-active>${paintsOwn(W.get(LEVEL)) ? "" : `<option value="${esc(LEVEL)}"${ACTIVE === LEVEL ? " selected" : ""}>${esc(t("— a new room —"))}</option>`}${choices.map((r) => `<option value="${esc(r.id)}"${r.id === ACTIVE ? " selected" : ""}>${esc(W.nameOf(r))}${r.id === LEVEL ? ` (${esc(t("its own plan"))})` : r.shape ? "" : ` (${esc(t("not drawn yet"))})`}</option>`).join("")}</select></label>
       <button class="btn small" data-add-room="${esc(LEVEL)}">+ ${esc(t("Room here"))}</button>
@@ -522,7 +524,7 @@ export function mount(element, options = {}) {
   /** the levels of the place drawn, top to bottom: the one shown is painted on (SPEC §8.6) */
   function levelsBar() {
     const ls = stackOf(LEVEL);
-    if (!ls) return W.rooms(LEVEL).some((r) => r.origin) ? `<button class="btn small" data-lv-add="${esc(LEVEL)}" title="${esc(t("Another floor of this place, above the rooms drawn"))}">+ ${esc(t("Level"))}</button>` : "";
+    if (!ls) return W.placed(LEVEL).some((r) => r.origin) ? `<button class="btn small" data-lv-add="${esc(LEVEL)}" title="${esc(t("Another floor of this place, above the rooms drawn"))}">+ ${esc(t("Level"))}</button>` : "";
     const k = curLevel();
     return `<span class="levels-pick" role="group" aria-label="${esc(t("Levels"))}">${esc(t("Levels"))}
       ${[...ls].reverse().map((l) => `<button class="btn small${l.key === k ? " on" : ""}" data-lv="${esc(l.key)}" aria-pressed="${l.key === k}">${esc(l.name)}</button>`).join("")}
@@ -657,7 +659,7 @@ export function mount(element, options = {}) {
     if (stackOf(o.id)) {
       const ls = stackOf(o.id);
       h += `<h3>${esc(t("Levels"))}</h3><ul class="list levels-list">${[...ls].reverse().map((l, i) => {
-        const n = W.rooms(o.id).filter((r) => r.origin && r.level === l.key).length;
+        const n = W.placed(o.id).filter((r) => r.origin && r.level === l.key).length;
         return `<li><input data-lv-name="${esc(l.key)}" data-place="${esc(o.id)}" value="${esc(l.name)}" aria-label="${esc(t("Name"))}">
           <button class="btn small" data-lv-move="1" data-key="${esc(l.key)}" data-place="${esc(o.id)}" aria-label="${esc(t("up"))}"${i === 0 ? " disabled" : ""}>↑</button><button class="btn small" data-lv-move="-1" data-key="${esc(l.key)}" data-place="${esc(o.id)}" aria-label="${esc(t("down"))}"${i === ls.length - 1 ? " disabled" : ""}>↓</button>
           ${n ? `<small class="quiet">${esc(t(n === 1 ? "{0} room" : "{0} rooms", n))}</small>` : `<button class="btn small" data-lv-del="${esc(l.key)}" data-place="${esc(o.id)}">${esc(t("Remove"))}</button>`}</li>`;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — 2026-12-16
+
+For OWF 0.12. Worlds are saved in version 0.12; older ones open as before. Needs openworld-core 0.6.
+
+- **Groups.** A place can be marked as a group (SPEC §7.7). Its parts are drawn and painted on the map the group is on, and selecting the group or one of its parts opens that map. A part with no name goes by its group's name and its id.
+- **Footprints.** A site covering several cells is drawn on all of them. The footprint is kept as written when the world is saved.
+
 ## 0.8.0 — 2026-12-16
 
 For OWF 0.11. Worlds are saved in version 0.11; older ones open as before. When a world from before 0.11 is opened, the editor says how many places now count as difficult ground, because from 0.11 a place's ground also sets how the party moves there.

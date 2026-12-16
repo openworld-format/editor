@@ -6,7 +6,7 @@ import { readWorld as coreReadWorld, BUILTIN_KINDS, MOVES } from "openworld-core
 export { BUILTIN_KINDS, MOVES };
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.11";
+export const FORMAT_VERSION = "0.12";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
 // the contained objects the editor creates (clues are not edited yet)
@@ -78,6 +78,12 @@ export class World {
   get root() { return this.doc.objects.find((o) => o.type === "location" && !o.parent && !o.template); }
   children(id) { return this.kids.get(id) || []; }
   rooms(id) { return this.children(id).filter((o) => o.type === "location" && !o.template); }
+  /** a group (§7.7, from 0.12): a place drawn on its parent's map through its parts */
+  isGroup(o) { o = typeof o === "string" ? this.get(o) : o; return !!o && o.type === "location" && o.group === true; }
+  /** the place whose map `id` is drawn on: its parent, through groups */
+  mapOf(id) { let p = this.get(this.get(id)?.parent); for (let n = 0; this.isGroup(p) && n < 100; n++) p = this.get(p.parent); return p?.id ?? null; }
+  /** the rooms drawn inside `id`: its own, and the parts of its groups in its frame */
+  placed(id, depth = 0) { return depth > 40 ? [] : this.rooms(id).flatMap((o) => (this.isGroup(o) ? this.placed(o.id, depth + 1) : [o])); }
   passagesOf(id) { return this.ends.get(id) || []; }
   templateOf(o) { return o?.from ? this.get(o.from) : null; }
   /** the attribute as the viewer reads it: the object's own, else its template's */
@@ -102,6 +108,8 @@ export class World {
     const n = this.value(o, "name");
     if (n) return n;
     if (o.type === "passage") return `${this.nameOf(this.get(o.a))} ↔ ${this.nameOf(this.get(o.b))}`;
+    // an unnamed part goes by its group's name (§13.9, from 0.12)
+    if (o.type === "location" && this.isGroup(o.parent)) return `${this.nameOf(this.get(o.parent))} · ${o.id}`;
     const c = this.value(o, "creatures")?.[0]?.name || this.value(o, "items")?.[0]?.name || this.value(o, "form");
     return c || o.id;
   }
@@ -119,7 +127,7 @@ export class World {
     if (loc.shape) return S.parse(loc.shape).hex ? "hex" : "square";
     if (this.kinds.has(loc.id)) return this.kinds.get(loc.id);
     const parent = this.get(loc.parent);
-    for (const sib of parent ? this.rooms(parent.id) : []) if (sib.shape && sib.origin) return S.parse(sib.shape).hex ? "hex" : "square";
+    for (const sib of this.mapOf(loc.id) ? this.placed(this.mapOf(loc.id)) : []) if (sib.shape && sib.origin) return S.parse(sib.shape).hex ? "hex" : "square";
     if (parent?.shape) return S.parse(parent.shape).hex ? "hex" : "square";
     for (const c of this.rooms(loc.id)) if (c.shape) return S.parse(c.shape).hex ? "hex" : "square";
     return parent ? this.kindOf(parent, seen) : "square";
@@ -128,7 +136,7 @@ export class World {
   levelKind(id) {
     const P = this.get(id);
     if (P?.shape) return this.kindOf(P);
-    const placed = this.rooms(id).find((c) => c.shape && c.origin);
+    const placed = this.placed(id).find((c) => c.shape && c.origin);
     return placed ? this.kindOf(placed) : this.kinds.get(`level:${id}`) || this.kindOf(P);
   }
 
@@ -165,7 +173,7 @@ export class World {
       return;
     }
     // empty rows above and columns on the left are taken away; the rooms placed inside stay where they are
-    const placed = this.rooms(loc.id).filter((c) => c.origin);
+    const placed = this.placed(loc.id).filter((c) => c.origin);
     let top = rows.findIndex((r) => r.length);
     let left = Math.min(...rows.filter((r) => r).map((r) => r.match(/^ */)[0].length));
     if (placed.length) {
@@ -200,14 +208,14 @@ export class World {
   shiftFrame(loc, dx, dy) {
     if (!dx && !dy) return;
     if (loc.origin) loc.origin = { x: loc.origin.x - dx, y: loc.origin.y - dy };
-    for (const c of this.rooms(loc.id)) if (c.origin) c.origin = { x: c.origin.x + dx, y: c.origin.y + dy };
+    for (const c of this.placed(loc.id)) if (c.origin) c.origin = { x: c.origin.x + dx, y: c.origin.y + dy };
   }
 
   /** origins are never negative: moves the whole level, or widens the parent's plan */
   normalizeLevel(pid) {
     const P = this.get(pid);
     if (!P) return;
-    const placed = this.rooms(pid).filter((c) => c.origin);
+    const placed = this.placed(pid).filter((c) => c.origin);
     let dx = -Math.min(0, ...placed.map((c) => c.origin.x));
     let dy = -Math.min(0, ...placed.map((c) => c.origin.y));
     if (!dx && !dy) return;
