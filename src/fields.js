@@ -45,6 +45,7 @@ export const FIELDS = {
     { key: "closure", label: "At the start", type: "enum", options: ["", "open", "closed", "locked", "barred"] },
     { key: "lock", label: "Lock", type: "check" },
     { key: "key", label: "Opened by", type: "ids", of: ["loot", "document"] },
+    { key: "length", label: "Length", type: "text", hint: "1½ miles, an hour bent double… Shown between its ends when they are apart on one plan (SPEC §8.9)." },
     { key: "flow", label: "Crossed", type: "enum", options: ["", "both", "a-to-b", "b-to-a"], def: "both", labels: { both: "both ways", "a-to-b": "only from {a}", "b-to-a": "only from {b}" } },
     ...SHARED,
     { key: "side_a", label: "From {a}", type: "side" },

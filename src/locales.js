@@ -96,7 +96,7 @@ const fr = {
   "only through passages (a building)": "seulement par des passages (un bâtiment)",
   Conditions: "Conditions", "darkness, fog… separated by commas": "obscurité, brouillard… séparés par des virgules",
   "Top of the plan": "Haut du plan", "Top of the plans": "Haut des plans",
-  "At the start": "Au départ", Lock: "Serrure", "Opened by": "S’ouvre avec", Crossed: "Se franchit",
+  "At the start": "Au départ", Lock: "Serrure", "Opened by": "S’ouvre avec", Crossed: "Se franchit", Length: "Longueur", "1½ miles, an hour bent double… Shown between its ends when they are apart on one plan (SPEC §8.9).": "2 km, une heure plié en deux… Affichée entre ses deux bouts quand ils sont éloignés sur un même plan (SPEC §8.9).",
   "both ways": "dans les deux sens", "only from {a}": "seulement depuis {a}", "only from {b}": "seulement depuis {b}",
   "From {a}": "Depuis {a}", "From {b}": "Depuis {b}",
   Creatures: "Créatures", Count: "Nombre", Catalog: "Catalogue", Behaviour: "Comportement",

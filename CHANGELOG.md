@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 — 2026-12-16
+
+For OWF 0.13. Worlds are saved in version 0.13; older ones open as before.
+
+- A passage's **Length** ("1½ miles", "an hour bent double"), shown by viewers between its ends when they are apart on one plan.
+
 ## 0.9.0 — 2026-12-16
 
 For OWF 0.12. Worlds are saved in version 0.12; older ones open as before. Needs openworld-core 0.6.
