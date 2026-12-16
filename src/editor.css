@@ -1,3 +1,6 @@
+/* the ground and moving by hand: openworld-map's */
+@import "openworld-map/css";
+
 /* OpenWorld Editor — every rule applies inside the element the editor is mounted in (.owe).
    Colours are custom properties on .owe: a host page can override any of them. */
 .owe {
@@ -155,17 +158,16 @@
   .stage { flex: 1; position: relative; min-height: 0; }
   .canvas { position: absolute; inset: 0; overflow: auto; background: var(--bg); }
   .plan { display: block; touch-action: none; user-select: none; }
+  &.space .plan { cursor: grab; }
+  & .canvas.panning .plan { cursor: grabbing; }
   &[data-current="paint"] .plan, &[data-current="thing"] .plan, &[data-current="passage"] .plan { cursor: crosshair; }
   .plan .grid { fill: none; stroke: var(--grid); stroke-width: 1; }
   .plan .owner .c-floor, .plan .owner .c-thing, .plan .owner .c-passage { fill: var(--owner); }
   .plan .room .c-floor, .plan .room .c-thing, .plan .room .c-passage { fill: var(--floor-other); }
   .plan .active .c-floor, .plan .active .c-thing, .plan .active .c-passage, .plan .sel .c-floor { fill: var(--floor); }
+  /* the ground: openworld-map's, with the editor's own patterns (its plans are in pixels) */
+  & { --owm-hatch: url(#owe-hatch); --owm-cross: url(#owe-cross); --c-cross-bg: color-mix(in srgb, var(--wall) 25%, transparent); }
   .plan .c-road { fill: var(--c-road); }
-  .plan .c-difficult { fill: url(#owe-hatch); }
-  .plan .c-shallow-water { fill: var(--c-shallow); }
-  .plan .c-deep-water { fill: var(--c-deep); }
-  .plan .c-impassable { fill: url(#owe-cross); }
-  .cross-bg { fill: color-mix(in srgb, var(--wall) 25%, transparent); }
   .cross-line { stroke: var(--wall); stroke-width: 1; stroke-opacity: .7; }
   .plan .c-solid { fill: var(--c-solid); }
   .plan .wall { fill: none; stroke: var(--wall); stroke-width: 2.5; stroke-linecap: round; }
@@ -189,7 +191,7 @@
   .levels-list input { flex: 1; min-width: 0; }
   .plan .hover { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); stroke-width: 1.5; pointer-events: none; }
   .plan .hover.edge { fill: none; stroke-width: 6; stroke-opacity: .8; }
-  .hatch-bg { fill: var(--floor); }
+  .hatch-bg { fill: none; }
   .hatch-line { stroke: var(--c-hatch); stroke-width: 1.5; }
   .tip {
     position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;

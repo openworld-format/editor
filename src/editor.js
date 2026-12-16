@@ -2,14 +2,11 @@
 import { World, readWorld, blankWorld, THINGS, NATURES, FLOOR_NATURES, FORMAT_VERSION, BUILTIN_KINDS, MOVES, DMShape as S } from "./model.js";
 import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck } from "./fields.js";
 import { LOCALES } from "./locales.js";
+import { gestures, groundPaths, groundPatterns } from "openworld-map";
 
-const R3 = Math.sqrt(3);
-const ROW_H = R3 / 2;
-const HR = 1 / R3;
+const ROW_H = Math.sqrt(3) / 2;
 const mod = (n, m) => ((n % m) + m) % m;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const SQ_EDGE = { up: [0, 1], right: [1, 2], down: [2, 3], left: [3, 0] };
-const HEX_EDGE = { "up-right": [0, 1], right: [1, 2], "down-right": [2, 3], "down-left": [3, 4], left: [4, 5], "up-left": [5, 0] };
 const BRUSHES = [
   ["floor", "Floor"], ["road", "Road"], ["difficult", "Difficult"], ["shallow-water", "Shallow water"],
   ["deep-water", "Deep water"], ["impassable", "Impassable"], ["solid", "Solid"], ["erase", "Erase"],
@@ -63,7 +60,7 @@ export function mount(element, options = {}) {
   const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); CLEANUP.push(() => target.removeEventListener(type, fn, opts)); };
   const STORE = OPT.onChange || OPT.storageKey === false ? null : OPT.storageKey || "openworld-editor:world";
 
-  ROOT.classList.add("owe");
+  ROOT.classList.add("owe", "owm");
   ROOT.innerHTML = template();
   const $ = (sel) => ROOT.querySelector(sel);
   const svg = $(".plan");
@@ -141,8 +138,7 @@ export function mount(element, options = {}) {
       <div class="preview-body"></div>
     </div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-      <pattern id="owe-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" class="hatch-bg"/><path d="M0 0V6" class="hatch-line"/></pattern>
-      <pattern id="owe-cross" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" class="cross-bg"/><path d="M0 0V6M0 0H6" class="cross-line"/></pattern>
+      ${groundPatterns(6, "owe")}
     </defs></svg>`;
   }
 
@@ -357,17 +353,15 @@ export function mount(element, options = {}) {
     const out = rooms.find((r) => W.passagesOf(r.id).some((p) => { const o = W.get(p.a === r.id ? p.b : p.a); return o && o.parent !== pid; }));
     return out?.level ?? ls[0].key;
   }
+  // the level's grid (openworld-core): which rows are shifted, where cells are
   const shifted = (y) => GEO.hex && mod(y + GEO.phase, 2) === 1;
-  function centre(x, y) { return GEO.hex ? [x + 0.5 + (shifted(y) ? 0.5 : 0), y * ROW_H + HR] : [x + 0.5, y + 0.5]; }
-  function corners(x, y) {
-    if (!GEO.hex) return [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
-    const [cx, cy] = centre(x, y);
-    return [[cx, cy - HR], [cx + 0.5, cy - HR / 2], [cx + 0.5, cy + HR / 2], [cx, cy + HR], [cx - 0.5, cy + HR / 2], [cx - 0.5, cy - HR / 2]];
-  }
+  let GRID = S.grid(false);
+  const centre = (x, y) => GRID.centre(x, y);
+  const corners = (x, y) => GRID.corners(x, y);
   const DIRS = () => (GEO.hex ? S.HEX : S.GRID);
   const px = ([x, y]) => [((x - VIEW.minX) * U).toFixed(1), ((y - VIEW.minY * (GEO.hex ? ROW_H : 1)) * U).toFixed(1)];
   const poly = (pts) => "M" + pts.map((p) => px(p).join(" ")).join("L") + "Z";
-  function edgePts(x, y, d) { const c = corners(x, y); const [i, j] = (GEO.hex ? HEX_EDGE : SQ_EDGE)[d]; return [c[i], c[j]]; }
+  function edgePts(x, y, d) { const [ax, ay, bx, by] = GRID.edge(x, y, d); return [[ax, ay], [bx, by]]; }
 
   // whether side d of a passage's cells is where the passage is (the rest of their outline is wall)
   let DOORS = new Map();
@@ -397,6 +391,7 @@ export function mount(element, options = {}) {
     DOORS = new Map();
     const O = W.get(LEVEL);
     GEO = { hex: W.levelKind(LEVEL) === "hex", phase: O?.shape ? W.grid(O).phase : 0 };
+    GRID = S.grid(GEO.hex, shifted);
     const items = levelItems();
     const others = otherItems();
     // bounds, with room around to paint (the other levels too: the grid stays put between them)
@@ -590,11 +585,9 @@ export function mount(element, options = {}) {
   /** how a set of cells of one kind is drawn: a built-in kind by its class, one of the world's own
    *  (OWF 0.11) in its colour and by how it moves */
   function fillPaths(k, d) {
-    const own = Object.hasOwn(W.ownKinds, k) && !Object.hasOwn(BUILTIN_KINDS, k) ? W.ownKinds[k] : null;
-    if (!own) return `<path class="c-${k}" d="${d}"/>`;
-    const color = HEX_COLOR.test(own.color || "") ? `<path class="c-floor" style="fill:${own.color}" d="${d}"/>` : "";
-    const how = MOVES_CLASS[own.moves];
-    return (color || `<path class="c-floor" d="${d}"/>`) + (how && !(color && (own.moves === "wade" || own.moves === "swim")) ? `<path class="${how}" d="${d}"/>` : "");
+    if (k === "floor" || k === "thing" || k === "passage" || k === "solid") return `<path class="c-${k}" d="${d}"/>`;
+    const own = Object.hasOwn(W.ownKinds, k) && !Object.hasOwn(BUILTIN_KINDS, k) ? { ...W.ownKinds[k], declared: true } : null;
+    return `<path class="c-floor" d="${d}"/>` + groundPaths(k, d, { kind: own }).join("");
   }
   /** the world's own kinds of ground (OWF 0.11, SPEC §7.6), in the world's panel */
   function kindsPanel() {
@@ -864,20 +857,7 @@ export function mount(element, options = {}) {
     const r = svg.getBoundingClientRect();
     const ux = (ev.clientX - r.left) / U + VIEW.minX;
     const uy = (ev.clientY - r.top) / U + VIEW.minY * (GEO.hex ? ROW_H : 1);
-    let x, y;
-    if (!GEO.hex) { x = Math.floor(ux); y = Math.floor(uy); }
-    else {
-      let best = Infinity;
-      const yr = Math.floor((uy - HR + ROW_H / 2) / ROW_H);
-      for (let yy = yr - 1; yy <= yr + 1; yy++) {
-        const xr = Math.round(ux - 0.5 - (shifted(yy) ? 0.5 : 0));
-        for (let xx = xr - 1; xx <= xr + 1; xx++) {
-          const [cx, cy] = centre(xx, yy);
-          const d = (cx - ux) ** 2 + (cy - uy) ** 2;
-          if (d < best) { best = d; x = xx; y = yy; }
-        }
-      }
-    }
+    const [x, y] = GRID.cellAt(ux, uy);
     const [cx, cy] = centre(x, y);
     // the nearest side, unless the pointer is near the middle
     let side = null, bd = Infinity;
@@ -949,7 +929,7 @@ export function mount(element, options = {}) {
   }
 
   on(svg, "pointerdown", (ev) => {
-    if (ev.button !== 0 || !W) return;
+    if (ev.button !== 0 || !W || SPACE) return;
     const h = hit(ev);
     const here = at(h.x, h.y);
     if (TOOL === "select") {
@@ -1332,7 +1312,7 @@ export function mount(element, options = {}) {
       return edit(() => { delete W.info.kinds[key]; if (!Object.keys(W.info.kinds).length) delete W.info.kinds; if (BRUSH === key) BRUSH = "floor"; });
     }
     if (T("[data-cancel-pending]")) { PENDING = null; return render({ panel: false }); }
-    if ((b = T("[data-zoom]"))) { U = Math.max(10, Math.min(80, Math.round(U * (b.dataset.zoom > 0 ? 1.25 : 0.8)))); return renderLevel(); }
+    if ((b = T("[data-zoom]"))) { const r = canvas.getBoundingClientRect(); return zoomAt(b.dataset.zoom > 0 ? 1.25 : 0.8, { x: r.left + r.width / 2, y: r.top + r.height / 2 }); }
     if ((b = T("[data-inside]"))) return openInside(b.dataset.inside);
     if ((b = T("[data-add-room]"))) return addRoom(b.dataset.addRoom);
     if ((b = T("[data-lv]"))) { LVKEY.set(LEVEL, b.dataset.lv); if (W.get(ACTIVE)?.origin) ACTIVE = LEVEL; return render(); }
@@ -1479,6 +1459,39 @@ export function mount(element, options = {}) {
   });
   on(ROOT, "dragend", () => { DRAGGED = null; ROOT.querySelectorAll(".tree .drop").forEach((e) => e.classList.remove("drop")); });
   on(ROOT, "input", (ev) => { if (ev.target.matches("textarea")) grow(ev.target); });
+  // moving the plan by hand (openworld-map): the wheel and two fingers zoom about the pointer;
+  // dragging pans with the Select tool, or with any tool while the space bar is held
+  let SPACE = false;
+  /** zoom by f, keeping the point of the plan under the client point at where it is */
+  function zoomAt(f, at) {
+    const u = Math.max(10, Math.min(80, U * f));
+    if (Math.abs(u - U) < 1e-6) return;
+    const rh = GEO.hex ? ROW_H : 1;
+    const r0 = svg.getBoundingClientRect();
+    const ux = (at.x - r0.left) / U + VIEW.minX, uy = (at.y - r0.top) / U + VIEW.minY * rh;
+    U = u;
+    renderLevel();
+    const r1 = svg.getBoundingClientRect();
+    canvas.scrollLeft += r1.left + (ux - VIEW.minX) * U - at.x;
+    canvas.scrollTop += r1.top + (uy - VIEW.minY * rh) * U - at.y;
+  }
+  const HAND = gestures(canvas, {
+    canStart: (ev) => !!W && (SPACE || TOOL === "select") && !!ev.target.closest(".plan"),
+    pan: (dx, dy) => { canvas.scrollLeft -= dx; canvas.scrollTop -= dy; tip.hidden = true; },
+    zoom: (f, at) => W && zoomAt(f, at),
+    wheel: () => !!W && $(".preview").hidden,
+  });
+  CLEANUP.push(() => HAND.destroy());
+  const spaceUp = () => { SPACE = false; ROOT.classList.remove("space"); };
+  on(document, "keyup", (ev) => { if (ev.key === " " && SPACE) { ev.preventDefault(); spaceUp(); } });
+  on(window, "blur", spaceUp);
+  on(document, "keydown", (ev) => {
+    if (ev.key === " " && !ev.repeat && W && $(".preview").hidden && !dlg.open && ROOT.contains(ev.target === document.body ? svg : ev.target)
+      && !ev.target.closest("input, textarea, select, [contenteditable], .panel, dialog")) {
+      ev.preventDefault(); SPACE = true; ROOT.classList.add("space"); return;
+    }
+    if (ev.key === " " && SPACE) { ev.preventDefault(); return; }
+  });
   on(document, "keydown", (ev) => {
     if (!W || !$(".preview").hidden || dlg.open) return;
     if (ev.target !== document.body && !ROOT.contains(ev.target)) return;
@@ -1518,7 +1531,7 @@ export function mount(element, options = {}) {
       if (PV) { PV.destroy(); PV = null; }
       CLEANUP.splice(0).forEach((f) => f());
       ROOT.innerHTML = "";
-      ROOT.classList.remove("owe");
+      ROOT.classList.remove("owe", "owm");
       delete ROOT.dataset.current;
       if (CURRENT === api) CURRENT = null;
     },

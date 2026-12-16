@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0 — 2026-12-16
+
+- The wheel zooms about the pointer, and so does pinching on a trackpad or with two fingers; the − and + buttons zoom about the middle.
+- Dragging the plan pans it with the Select tool, and with any tool while the space bar is held. With the Paint tool, dragging still paints.
+- The ground is drawn as the viewer draws it, from [openworld-map](https://github.com/openworld-format/map): a place's ground (forest, hills, a world's own kinds…) in its colour, water in blue, difficult ground hatched.
+- The cells' geometry is openworld-core's `DMShape.grid`.
+
 ## 0.10.0 — 2026-12-16
 
 For OWF 0.13. Worlds are saved in version 0.13; older ones open as before.
