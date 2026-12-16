@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1 — 2026-12-16
+
+- The ground drawing announced in 0.11.0, which that release missed: a file-sync conflict had split it off into a stray copy of `src/editor.js`, published by mistake. Use this version rather than 0.11.0.
+
 ## 0.11.0 — 2026-12-16
 
 - The wheel zooms about the pointer, and so does pinching on a trackpad or with two fingers; the − and + buttons zoom about the middle.
