@@ -2,10 +2,11 @@
 // No DOM here. The world is the .owf document itself, changed in place: what the editor does
 // not know (clues, `ext`, attributes of later versions) stays as it was read.
 import "openworld-core/shape";
-import { readWorld as coreReadWorld } from "openworld-core";
+import { readWorld as coreReadWorld, BUILTIN_KINDS, MOVES } from "openworld-core";
+export { BUILTIN_KINDS, MOVES };
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.10";
+export const FORMAT_VERSION = "0.11";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
 // the contained objects the editor creates (clues are not edited yet)
@@ -288,10 +289,33 @@ export class World {
     (loc.legend ||= {})[c] = id;
     return c;
   }
+  /** the world's own kinds of ground (§7.6, from 0.11), by key */
+  get ownKinds() { return this.info.kinds || {}; }
+  /** a kind of ground: { key, name, moves, color, declared, builtin }, or null */
+  kind(key) {
+    const b = Object.hasOwn(BUILTIN_KINDS, key) ? BUILTIN_KINDS[key] : null, d = Object.hasOwn(this.ownKinds, key) ? this.ownKinds[key] : null;
+    return b || d ? { key, name: d?.name || key, moves: d?.moves || b?.moves || "open", color: d?.color || null, declared: !!d, builtin: !!b } : null;
+  }
+  /** the places whose ground or terrain is this kind */
+  usesOfKind(key) {
+    return this.doc.objects.filter((o) => o.type === "location" && (o.ground === key || Object.values(o.terrain || {}).includes(key)));
+  }
+  /** renames a kind of the world, and every place that uses it */
+  renameKind(from, to) {
+    const k = this.info.kinds;
+    if (!k || !(from in k)) return;
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(to)) throw new Error("A kind of ground is written in lowercase letters, digits and single hyphens.");
+    if (to in k || Object.hasOwn(BUILTIN_KINDS, to)) throw new Error(`There is already a kind “${to}”.`);
+    this.info.kinds = Object.fromEntries(Object.entries(k).map(([key, v]) => [key === from ? to : key, v]));
+    for (const o of this.usesOfKind(from)) {
+      if (o.ground === from) o.ground = to;
+      for (const [g, v] of Object.entries(o.terrain || {})) if (v === from) o.terrain[g] = to;
+    }
+  }
   terrainGlyph(loc, kind) {
     const have = Object.keys(loc.terrain || {}).find((c) => loc.terrain[c] === kind);
     if (have) return have;
-    const c = this.freeGlyph(loc, TERRAIN_GLYPH[kind]);
+    const c = this.freeGlyph(loc, TERRAIN_GLYPH[kind] ?? this.kind(kind)?.name ?? kind);
     (loc.terrain ||= {})[c] = kind;
     return c;
   }
@@ -734,6 +758,11 @@ export class World {
         split.push(this.nameOf(P));
       }
       if (split.length) notes.push(["Rooms joined by stairs in one place are now on levels of it (version 0.8): {0}. Their levels are named “{1}”, “{2}”…: rename them in the place’s panel.", split.join(", "), levelName(0), levelName(1)]);
+    }
+    if (older(v, "0.11")) {
+      // from 0.11 a place's ground also says how the party moves there (§7.6)
+      const slow = this.doc.objects.filter((o) => o.type === "location" && BUILTIN_KINDS[o.ground] && BUILTIN_KINDS[o.ground].moves !== "open");
+      if (slow.length) notes.push(["From version 0.11 a place's ground also says how the party moves there: {0} places of forest, heath, marsh, mountains or snow are now difficult ground.", slow.length]);
     }
     this.doc.version = FORMAT_VERSION;
     notes.unshift(["This world was written for version {0} of the format; it is saved in version {1}.", v, FORMAT_VERSION]);

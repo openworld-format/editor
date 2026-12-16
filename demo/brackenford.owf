@@ -1,12 +1,28 @@
 {
   "format": "openworld",
-  "version": "0.10",
+  "version": "0.11",
   "world": {
     "title": "Brackenford",
     "system": "dnd5e-2024",
     "description": "A village at the ford of a small river, the vale of bracken and pasture around it, the Greywood beyond, and a cave in the hills that someone has been digging out.\n\nAn original example world for the OpenWorld Format: a village with an inn, a shop, a church and a manor, each with its plans; a hexcrawl with a road, a river, undergrowth and forest, and random encounters on and off the road; and a cave in two levels, the first natural, the second cut by human hands. It has no story yet: the places, people and creatures are ready for one.\n\nWritten for the OpenWorld Format and released under the Creative Commons Attribution 4.0 International License (CC BY 4.0). Creature and item names refer to the System Reference Document 5.2 by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd, licensed under CC BY 4.0.",
     "orientation": {
       "up": "n"
+    },
+    "kinds": {
+      "deep-wood": {
+        "name": "Deep wood",
+        "moves": "impassable",
+        "color": "#1f3d26",
+        "description": "Old forest grown too close for anyone to pass: trunks, thorn and fallen timber knotted together.",
+        "notes": "No one goes in, on foot or mounted. Cutting a way through takes a day per hex and a crew with axes; whatever lives inside does not like it."
+      },
+      "peaks": {
+        "name": "Peaks",
+        "moves": "impassable",
+        "color": "#6e655e",
+        "description": "Sheer rock and knife-edge ridges above the fells.",
+        "notes": "No path goes up. A climber with ropes and pitons might try, at the DM's ruling, but no one in the vale ever has."
+      }
     }
   },
   "objects": [
@@ -18,12 +34,12 @@
       "access": "passages",
       "site": "cave",
       "origin": {
-        "x": 20,
-        "y": 3
+        "x": 21,
+        "y": 1
       },
       "entry": "bf-cave-mouth",
       "bounded": true,
-      "description": "A cave in the north-east hills, hidden by bracken, that goes further down than anyone in the village knows."
+      "description": "A cave under the north-east fells, hidden by bracken, that goes further down than anyone in the village knows."
     },
     {
       "id": "bf-cave-bats",
@@ -700,7 +716,7 @@
       "id": "bf-p-cave-mouth",
       "type": "passage",
       "name": "Cave mouth",
-      "a": "bf-brake-stonechat-bank",
+      "a": "bf-hill-stonechat-bank",
       "b": "bf-cave-mouth",
       "nature": "path",
       "side_a": {
@@ -1194,17 +1210,17 @@
       "id": "bf-p-mill-lane-exit",
       "type": "passage",
       "name": "Top of Mill Lane",
-      "a": "bf-field-lane-end",
+      "a": "bf-field-the-mill-meadows",
       "b": "bf-lane",
       "nature": "path",
-      "description": "Mill Lane runs out of the village between hedges and becomes a sheep track over the pasture, toward the river and the mill.",
+      "description": "Mill Lane runs out of the village between hedges and becomes a track along the river, up to the mill.",
       "side_a": {
-        "direction": "w",
+        "direction": "se",
         "label": "Mill Lane, into Brackenford"
       },
       "side_b": {
         "direction": "n",
-        "label": "the sheep track toward the mill"
+        "label": "the track up to the mill"
       }
     },
     {
@@ -1257,27 +1273,28 @@
       "id": "bf-p-village-road-east",
       "type": "passage",
       "name": "East end of Main Street",
-      "a": "bf-road-5",
+      "a": "bf-road-9",
       "b": "bf-street",
       "nature": "road",
       "side_a": {
-        "direction": "nw",
-        "label": "Brackenford"
+        "direction": "w",
+        "label": "Brackenford, across the ford"
       },
       "side_b": {
-        "direction": "e"
+        "direction": "e",
+        "label": "the road down to the ford"
       }
     },
     {
       "id": "bf-p-village-road",
       "type": "passage",
       "name": "West end of Main Street",
-      "a": "bf-road-4",
+      "a": "bf-road-8",
       "b": "bf-street",
       "nature": "road",
       "side_a": {
         "direction": "e",
-        "label": "Brackenford, at the ford"
+        "label": "Brackenford"
       },
       "side_b": {
         "direction": "w"
@@ -1517,16 +1534,10 @@
       "parent": "bf-vale",
       "description": "A sunny slope of dead bracken where adders bask.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": " ::\n>:::\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "shape": ".\n>.\n",
       "origin": {
-        "x": 6,
-        "y": 2
+        "x": 16,
+        "y": 6
       }
     },
     {
@@ -1543,16 +1554,10 @@
       "parent": "bf-vale",
       "description": "Young birches crowding up through the bracken, white as bone.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": " ::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "shape": "> ..\n ...\n>..\n",
       "origin": {
-        "x": 4,
-        "y": 2
+        "x": 3,
+        "y": 3
       }
     },
     {
@@ -1569,19 +1574,13 @@
       "parent": "bf-vale",
       "description": "Bracken grown over a hollow where crows gather and something smells of old death.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": " A:\n>::\n",
+      "shape": ">..\n A.\n> .\n",
       "legend": {
         "A": "bf-dead-traveller"
       },
-      "terrain": {
-        ":": "difficult"
-      },
       "origin": {
-        "x": 11,
-        "y": 12
+        "x": 9,
+        "y": 11
       }
     },
     {
@@ -1628,16 +1627,10 @@
       "parent": "bf-vale",
       "description": "Unbroken bracken in every direction, rustling like surf.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": ":\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "shape": "  ..\n>...\n",
       "origin": {
-        "x": 20,
-        "y": 6
+        "x": 16,
+        "y": 18
       }
     },
     {
@@ -1654,50 +1647,18 @@
       "parent": "bf-vale",
       "description": "Bramble over everything, hooking at cloaks; blackberries in season.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": ":::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "shape": ">    .\n. ...\n>....\n .\n",
       "origin": {
-        "x": 2,
-        "y": 2
+        "x": 6,
+        "y": 1
       }
     },
     {
-      "id": "bf-brake-bramble-bank-encounters",
+      "id": "bf-off-road-brake",
       "type": "encounter-table",
       "name": "Off the road: the brake",
       "from": "bf-t-off-road",
       "parent": "bf-brake-bramble-bank"
-    },
-    {
-      "id": "bf-brake-broom-hill",
-      "type": "location",
-      "name": "Broom Hill",
-      "parent": "bf-vale",
-      "description": "Broom and bracken on a stony hill, crackling in the heat.",
-      "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": "> :\n::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
-      "origin": {
-        "x": 20,
-        "y": 11
-      }
-    },
-    {
-      "id": "bf-brake-broom-hill-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the brake",
-      "from": "bf-t-off-road",
-      "parent": "bf-brake-broom-hill"
     },
     {
       "id": "bf-brake-burnt-brake",
@@ -1706,16 +1667,10 @@
       "parent": "bf-vale",
       "description": "A patch burnt last summer: black stalks and new green shoots.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": ">::\n::\n>:\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "shape": ">..\n",
       "origin": {
-        "x": 20,
-        "y": 9
+        "x": 0,
+        "y": 19
       }
     },
     {
@@ -1726,75 +1681,16 @@
       "parent": "bf-brake-burnt-brake"
     },
     {
-      "id": "bf-brake-elder-bottom",
-      "type": "location",
-      "name": "Elder Bottom",
-      "parent": "bf-vale",
-      "description": "A damp bottom of elder bushes, smelling of cat.",
-      "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": "::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
-      "origin": {
-        "x": 5,
-        "y": 12
-      }
-    },
-    {
-      "id": "bf-brake-elder-bottom-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the brake",
-      "from": "bf-t-off-road",
-      "parent": "bf-brake-elder-bottom"
-    },
-    {
-      "id": "bf-brake-fern-ridge",
-      "type": "location",
-      "name": "Fern Ridge",
-      "parent": "bf-vale",
-      "description": "A long ridge of bracken with a view over the whole vale.",
-      "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": " ~:\n>:~:\n",
-      "terrain": {
-        ":": "difficult",
-        "~": "shallow-water"
-      },
-      "origin": {
-        "x": 13,
-        "y": 12
-      }
-    },
-    {
-      "id": "bf-brake-fern-ridge-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the brake",
-      "from": "bf-t-off-road",
-      "parent": "bf-brake-fern-ridge"
-    },
-    {
       "id": "bf-brake-fernhollow",
       "type": "location",
       "name": "Fernhollow",
       "parent": "bf-vale",
       "description": "A dip where the bracken grows taller than a rider.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": " ::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "shape": ">....\n  ...\n>  ..\n",
       "origin": {
-        "x": 13,
-        "y": 2
+        "x": 16,
+        "y": 9
       }
     },
     {
@@ -1811,16 +1707,10 @@
       "parent": "bf-vale",
       "description": "Foxgloves taller than a child on a bank of loose stone.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": ":\n>::\n::\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "shape": "...\n> .\n",
       "origin": {
-        "x": 2,
-        "y": 6
+        "x": 23,
+        "y": 14
       }
     },
     {
@@ -1835,18 +1725,12 @@
       "type": "location",
       "name": "Gorse Knoll",
       "parent": "bf-vale",
-      "description": "A knoll of gorse, yellow and coconut-scented, impassable in places.",
+      "description": "A knoll of gorse, yellow and coconut-scented, hard going in places.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": "::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "shape": " .\n>..\n ...\n>  ..\n   .\n",
       "origin": {
-        "x": 9,
-        "y": 2
+        "x": 24,
+        "y": 6
       }
     },
     {
@@ -1857,48 +1741,16 @@
       "parent": "bf-brake-gorse-knoll"
     },
     {
-      "id": "bf-brake-hazel-brake",
-      "type": "location",
-      "name": "Hazel Brake",
-      "parent": "bf-vale",
-      "description": "Hazel coppice gone wild among the ferns.",
-      "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": " ::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
-      "origin": {
-        "x": 9,
-        "y": 12
-      }
-    },
-    {
-      "id": "bf-brake-hazel-brake-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the brake",
-      "from": "bf-t-off-road",
-      "parent": "bf-brake-hazel-brake"
-    },
-    {
       "id": "bf-brake-hollow-lane",
       "type": "location",
       "name": "Hollow Lane",
       "parent": "bf-vale",
       "description": "The sunken trace of an old lane, overgrown and roofed with briar.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": "::\n> :\n :\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "shape": " .\n>..\n ..\n> .\n",
       "origin": {
-        "x": 20,
-        "y": 2
+        "x": 9,
+        "y": 14
       }
     },
     {
@@ -1915,17 +1767,10 @@
       "parent": "bf-vale",
       "description": "Open heath among the bracken; at dusk, the churr of nightjars.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": " ~:\n>:~:\n",
-      "terrain": {
-        ":": "difficult",
-        "~": "shallow-water"
-      },
+      "shape": ">.\n .\n> .\n  ..\n",
       "origin": {
-        "x": 15,
-        "y": 2
+        "x": 20,
+        "y": 9
       }
     },
     {
@@ -1936,48 +1781,16 @@
       "parent": "bf-brake-nightjar-heath"
     },
     {
-      "id": "bf-brake-rabbit-bank",
-      "type": "location",
-      "name": "Rabbit Bank",
-      "parent": "bf-vale",
-      "description": "A sandy bank where the bracken thins, pocked with burrows.",
-      "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": "::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
-      "origin": {
-        "x": 18,
-        "y": 12
-      }
-    },
-    {
-      "id": "bf-brake-rabbit-bank-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the brake",
-      "from": "bf-t-off-road",
-      "parent": "bf-brake-rabbit-bank"
-    },
-    {
       "id": "bf-brake-rowan-scrub",
       "type": "location",
       "name": "Rowan Scrub",
       "parent": "bf-vale",
       "description": "Rowans with red berries among the ferns, a charm against witches.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": "::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "shape": ">.\n .\n>.\n..\n",
       "origin": {
-        "x": 18,
-        "y": 2
+        "x": 11,
+        "y": 11
       }
     },
     {
@@ -1988,77 +1801,16 @@
       "parent": "bf-brake-rowan-scrub"
     },
     {
-      "id": "bf-brake-snake-ditch",
-      "type": "location",
-      "name": "Snake Ditch",
-      "parent": "bf-vale",
-      "description": "An old boundary ditch, deep and choked with bracken.",
-      "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": ":::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
-      "origin": {
-        "x": 7,
-        "y": 12
-      }
-    },
-    {
-      "id": "bf-brake-snake-ditch-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the brake",
-      "from": "bf-t-off-road",
-      "parent": "bf-brake-snake-ditch"
-    },
-    {
-      "id": "bf-brake-stonechat-bank",
-      "type": "location",
-      "name": "Stonechat Bank",
-      "parent": "bf-vale",
-      "description": "Rocky ground under the north-east hills, bracken to the shoulder; stonechats clack from the gorse tops.",
-      "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": "A\n>::\n :\n",
-      "legend": {
-        "A": "bf-p-cave-mouth"
-      },
-      "terrain": {
-        ":": "difficult"
-      },
-      "origin": {
-        "x": 20,
-        "y": 4
-      }
-    },
-    {
-      "id": "bf-brake-stonechat-bank-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the brake",
-      "from": "bf-t-off-road",
-      "parent": "bf-brake-stonechat-bank"
-    },
-    {
       "id": "bf-brake-the-tangle",
       "type": "location",
       "name": "The Tangle",
       "parent": "bf-vale",
       "description": "Bracken, bramble and honeysuckle knotted chest-high.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": ":::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "shape": ">.\n .\n> ..\n   ..\n",
       "origin": {
-        "x": 11,
-        "y": 2
+        "x": 1,
+        "y": 7
       }
     },
     {
@@ -2069,55 +1821,23 @@
       "parent": "bf-brake-the-tangle"
     },
     {
-      "id": "bf-brake-thornyhurst",
-      "type": "location",
-      "name": "Thornyhurst",
-      "parent": "bf-vale",
-      "description": "A thicket of hawthorn and sloe, hung with tufts of sheep's wool.",
-      "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": "::\n>::\n :\n",
-      "terrain": {
-        ":": "difficult"
-      },
-      "origin": {
-        "x": 2,
-        "y": 10
-      }
-    },
-    {
-      "id": "bf-brake-thornyhurst-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the brake",
-      "from": "bf-t-off-road",
-      "parent": "bf-brake-thornyhurst"
-    },
-    {
       "id": "bf-brake-tuskers-wallow",
       "type": "location",
       "name": "Tusker's Wallow",
       "parent": "bf-vale",
       "description": "Churned mud and flattened bracken around a wallow. The bark of the birches is scored at the height of a man's hip.",
       "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": "::\n>::\n A\n",
+      "shape": ">.\n.A\n> .\n ..\n> ..\n  .\n",
       "legend": {
         "A": "bf-boar"
       },
-      "terrain": {
-        ":": "difficult"
-      },
       "origin": {
-        "x": 2,
-        "y": 4
+        "x": 7,
+        "y": 9
       }
     },
     {
-      "id": "bf-off-road-brake",
+      "id": "bf-brake-tuskers-wallow-encounters",
       "type": "encounter-table",
       "name": "Off the road: the brake",
       "from": "bf-t-off-road",
@@ -2132,76 +1852,199 @@
       "parent": "bf-brake-tuskers-wallow"
     },
     {
-      "id": "bf-brake-wethers-loss",
+      "id": "bf-fell-dragons-back",
       "type": "location",
-      "name": "Wether's Loss",
+      "name": "Dragon's Back",
       "parent": "bf-vale",
-      "description": "Where sheep stray and do not come back. The shepherds go round it.",
-      "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": ": :\n>:::\n",
+      "description": "A knife-edge ridge of shattered rock that no one crosses.",
+      "ground": "peaks",
+      "shape": "   ..\n>.....\n",
+      "origin": {
+        "x": 23,
+        "y": 18
+      }
+    },
+    {
+      "id": "bf-fell-eagle-scar",
+      "type": "location",
+      "name": "Eagle Scar",
+      "parent": "bf-vale",
+      "description": "A cliff-girt slope where an eagle has nested for as long as anyone remembers.",
+      "ground": "mountains",
+      "shape": ">    ...\n  ...\n>..\n",
+      "origin": {
+        "x": 21,
+        "y": 17
+      }
+    },
+    {
+      "id": "bf-fell-eagle-scar-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-fell-eagle-scar"
+    },
+    {
+      "id": "bf-fell-fell-gate",
+      "type": "location",
+      "name": "Fell Gate",
+      "parent": "bf-vale",
+      "description": "A high pass of bare rock and cold wind, the only easy way over the tops.",
+      "ground": "mountains",
+      "shape": " ...\n>..\n",
+      "origin": {
+        "x": 7,
+        "y": 18
+      }
+    },
+    {
+      "id": "bf-fell-fell-gate-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-fell-fell-gate"
+    },
+    {
+      "id": "bf-fell-gable-end",
+      "type": "location",
+      "name": "Gable End",
+      "parent": "bf-vale",
+      "description": "A steep shoulder of the fells, shaped like the end of a house.",
+      "ground": "mountains",
+      "shape": ">..\n.\n",
+      "origin": {
+        "x": 26,
+        "y": 3
+      }
+    },
+    {
+      "id": "bf-fell-gable-end-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-fell-gable-end"
+    },
+    {
+      "id": "bf-fell-raven-crag",
+      "type": "location",
+      "name": "Raven Crag",
+      "parent": "bf-vale",
+      "description": "A crag of black rock above the scree, white with the droppings of ravens.",
+      "ground": "mountains",
+      "shape": "....\n>\n",
+      "origin": {
+        "x": 20,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-fell-raven-crag-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-fell-raven-crag"
+    },
+    {
+      "id": "bf-fell-shivering-fell",
+      "type": "location",
+      "name": "Shivering Fell",
+      "parent": "bf-vale",
+      "description": "High, cold, bare ground where the snow lies into May.",
+      "ground": "mountains",
+      "shape": "..\n>\n",
+      "origin": {
+        "x": 12,
+        "y": 18
+      }
+    },
+    {
+      "id": "bf-fell-shivering-fell-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-fell-shivering-fell"
+    },
+    {
+      "id": "bf-fell-the-black-wall",
+      "type": "location",
+      "name": "The Black Wall",
+      "parent": "bf-vale",
+      "description": "A cliff hundreds of feet high, wet and black, streaked with falling water.",
+      "ground": "peaks",
+      "shape": "  .\n>......\n",
+      "origin": {
+        "x": 9,
+        "y": 18
+      }
+    },
+    {
+      "id": "bf-fell-the-cauldron",
+      "type": "location",
+      "name": "The Cauldron",
+      "parent": "bf-vale",
+      "description": "A ring of cliffs around a dark tarn, with no way down to the water.",
+      "ground": "peaks",
+      "shape": ">..\n",
+      "origin": {
+        "x": 19,
+        "y": 19
+      }
+    },
+    {
+      "id": "bf-fell-the-grey-teeth",
+      "type": "location",
+      "name": "The Grey Teeth",
+      "parent": "bf-vale",
+      "description": "Sheer pinnacles of grey rock. No path goes up them.",
+      "ground": "peaks",
+      "shape": " .\n>.\n",
+      "origin": {
+        "x": 26,
+        "y": 4
+      }
+    },
+    {
+      "id": "bf-fell-the-scree-slopes",
+      "type": "location",
+      "name": "The Scree Slopes",
+      "parent": "bf-vale",
+      "description": "Loose scree that slides underfoot; every step up is half a step back.",
+      "ground": "mountains",
+      "shape": "..=..\n> =...\n =...\n",
       "terrain": {
-        ":": "difficult"
+        "=": "deep-water"
       },
       "origin": {
-        "x": 2,
-        "y": 12
+        "x": 15,
+        "y": 0
       }
     },
     {
-      "id": "bf-brake-wethers-loss-encounters",
+      "id": "bf-off-road-fells",
       "type": "encounter-table",
-      "name": "Off the road: the brake",
+      "name": "Off the road: the hills",
       "from": "bf-t-off-road",
-      "parent": "bf-brake-wethers-loss"
+      "parent": "bf-fell-the-scree-slopes"
     },
     {
-      "id": "bf-brake-whin-moor",
+      "id": "bf-fell-the-stairs",
       "type": "location",
-      "name": "Whin Moor",
+      "name": "The Stairs",
       "parent": "bf-vale",
-      "description": "Whin and heather on poor ground, crossed by sheep tracks.",
-      "ground": "heath",
-      "conditions": [
-        "difficult terrain"
-      ],
-      "shape": "::\n>::\n",
-      "terrain": {
-        ":": "difficult"
-      },
+      "description": "Ledges of rock like giant steps, climbed with hands as well as feet.",
+      "ground": "mountains",
+      "shape": " ...\n>..\n",
       "origin": {
-        "x": 16,
-        "y": 12
+        "x": 0,
+        "y": 4
       }
     },
     {
-      "id": "bf-brake-whin-moor-encounters",
+      "id": "bf-fell-the-stairs-encounters",
       "type": "encounter-table",
-      "name": "Off the road: the brake",
+      "name": "Off the road: the hills",
       "from": "bf-t-off-road",
-      "parent": "bf-brake-whin-moor"
-    },
-    {
-      "id": "bf-field-alder-carr",
-      "type": "location",
-      "name": "Alder Carr",
-      "parent": "bf-vale",
-      "description": "Alders and wet ground along a ditch, full of midges.",
-      "ground": "grassland",
-      "shape": "..\n>..\n",
-      "origin": {
-        "x": 18,
-        "y": 6
-      }
-    },
-    {
-      "id": "bf-field-alder-carr-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the open vale",
-      "from": "bf-t-off-road",
-      "parent": "bf-field-alder-carr"
+      "parent": "bf-fell-the-stairs"
     },
     {
       "id": "bf-field-barrow-field",
@@ -2210,13 +2053,10 @@
       "parent": "bf-vale",
       "description": "A long low mound in the middle of a field, never ploughed.",
       "ground": "grassland",
-      "shape": " ..\n>~..\n",
-      "terrain": {
-        "~": "shallow-water"
-      },
+      "shape": "..\n>.\n",
       "origin": {
-        "x": 15,
-        "y": 6
+        "x": 22,
+        "y": 8
       }
     },
     {
@@ -2233,13 +2073,10 @@
       "parent": "bf-vale",
       "description": "A thick old hedge of blackthorn between two pastures, heavy with sloes in autumn.",
       "ground": "grassland",
-      "shape": ">.~...\n",
-      "terrain": {
-        "~": "shallow-water"
-      },
+      "shape": " .\n>..\n..\n",
       "origin": {
-        "x": 13,
-        "y": 11
+        "x": 26,
+        "y": 12
       }
     },
     {
@@ -2250,16 +2087,76 @@
       "parent": "bf-field-blackthorn-hedge"
     },
     {
+      "id": "bf-field-brookside",
+      "type": "location",
+      "name": "Brookside",
+      "parent": "bf-vale",
+      "description": "Water-meadow beside a quick brook, lush and soft underfoot.",
+      "ground": "grassland",
+      "shape": ".\n>.\n..\n",
+      "origin": {
+        "x": 0,
+        "y": 16
+      }
+    },
+    {
+      "id": "bf-field-brookside-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the open vale",
+      "from": "bf-t-off-road",
+      "parent": "bf-field-brookside"
+    },
+    {
+      "id": "bf-field-church-acre",
+      "type": "location",
+      "name": "Church Acre",
+      "parent": "bf-vale",
+      "description": "Strips of oats belonging to the chapel, the boundary stones carved with a sun.",
+      "ground": "farmland",
+      "shape": ">.\n.\n",
+      "origin": {
+        "x": 14,
+        "y": 9
+      }
+    },
+    {
+      "id": "bf-field-church-acre-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the open vale",
+      "from": "bf-t-off-road",
+      "parent": "bf-field-church-acre"
+    },
+    {
+      "id": "bf-field-coney-warren",
+      "type": "location",
+      "name": "Coney Warren",
+      "parent": "bf-vale",
+      "description": "A rabbit warren, the turf pocked and nibbled short.",
+      "ground": "grassland",
+      "shape": "...\n>...\n....\n>....\n .\n",
+      "origin": {
+        "x": 6,
+        "y": 14
+      }
+    },
+    {
+      "id": "bf-field-coney-warren-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the open vale",
+      "from": "bf-t-off-road",
+      "parent": "bf-field-coney-warren"
+    },
+    {
       "id": "bf-field-cowslip-bank",
       "type": "location",
       "name": "Cowslip Bank",
       "parent": "bf-vale",
       "description": "A south-facing bank, yellow with cowslips in spring.",
       "ground": "grassland",
-      "shape": " ..\n>..\n",
+      "shape": ">...\n ...\n>  ..\n   .\n",
       "origin": {
-        "x": 13,
-        "y": 4
+        "x": 21,
+        "y": 3
       }
     },
     {
@@ -2276,10 +2173,10 @@
       "parent": "bf-vale",
       "description": "Sheep pasture with a lean-to shelter of hurdles.",
       "ground": "grassland",
-      "shape": ">  .\n....\n",
+      "shape": " .\n>..\n",
       "origin": {
-        "x": 4,
-        "y": 7
+        "x": 23,
+        "y": 8
       }
     },
     {
@@ -2296,10 +2193,10 @@
       "parent": "bf-vale",
       "description": "A round clay-lined pond that never quite dries, ringed with hoofprints.",
       "ground": "grassland",
-      "shape": ">..\n..\n",
+      "shape": ">..\n ...\n>...\n",
       "origin": {
-        "x": 16,
-        "y": 9
+        "x": 23,
+        "y": 11
       }
     },
     {
@@ -2316,9 +2213,9 @@
       "parent": "bf-vale",
       "description": "A walled close where the ewes are brought to lamb; the gate hangs on one hinge.",
       "ground": "grassland",
-      "shape": "..\n>..\n",
+      "shape": " ..\n>..\n",
       "origin": {
-        "x": 4,
+        "x": 18,
         "y": 6
       }
     },
@@ -2336,10 +2233,10 @@
       "parent": "bf-vale",
       "description": "Five drystone walls meet here at odd angles, and nobody remembers why.",
       "ground": "grassland",
-      "shape": "...\n>..\n",
+      "shape": ".....\n> ..\n",
       "origin": {
-        "x": 8,
-        "y": 4
+        "x": 3,
+        "y": 0
       }
     },
     {
@@ -2350,16 +2247,36 @@
       "parent": "bf-field-five-walls"
     },
     {
+      "id": "bf-field-ford-field",
+      "type": "location",
+      "name": "Ford Field",
+      "parent": "bf-vale",
+      "description": "The village's open field by the ford, in long strips of barley and beans.",
+      "ground": "farmland",
+      "shape": ".\n>.\n",
+      "origin": {
+        "x": 15,
+        "y": 6
+      }
+    },
+    {
+      "id": "bf-field-ford-field-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the open vale",
+      "from": "bf-t-off-road",
+      "parent": "bf-field-ford-field"
+    },
+    {
       "id": "bf-field-foxearth",
       "type": "location",
       "name": "Foxearth",
       "parent": "bf-vale",
       "description": "A sandy bank riddled with fox earths.",
       "ground": "grassland",
-      "shape": "..\n>..\n",
+      "shape": " .\n>..\n",
       "origin": {
-        "x": 6,
-        "y": 10
+        "x": 1,
+        "y": 12
       }
     },
     {
@@ -2376,12 +2293,9 @@
       "parent": "bf-vale",
       "description": "A bare knoll where an old gibbet post still stands, crusted with lichen.",
       "ground": "grassland",
-      "shape": " ~.\n>~..\n",
-      "terrain": {
-        "~": "shallow-water"
-      },
+      "shape": " ..\n>...\n ..\n> .\n",
       "origin": {
-        "x": 15,
+        "x": 16,
         "y": 4
       }
     },
@@ -2393,16 +2307,36 @@
       "parent": "bf-field-gallow-knap"
     },
     {
+      "id": "bf-field-hall-fields",
+      "type": "location",
+      "name": "Hall Fields",
+      "parent": "bf-vale",
+      "description": "The manor's wheat, behind a ditch and a quickset hedge.",
+      "ground": "farmland",
+      "shape": ".\n>..\n .\n",
+      "origin": {
+        "x": 12,
+        "y": 8
+      }
+    },
+    {
+      "id": "bf-field-hall-fields-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the open vale",
+      "from": "bf-t-off-road",
+      "parent": "bf-field-hall-fields"
+    },
+    {
       "id": "bf-field-hares-furlong",
       "type": "location",
       "name": "Hare's Furlong",
       "parent": "bf-vale",
       "description": "Short turf and hare runs; a buzzard hangs overhead.",
       "ground": "grassland",
-      "shape": " .\n>.\n..\n",
+      "shape": ">..\n.\n",
       "origin": {
-        "x": 10,
-        "y": 4
+        "x": 16,
+        "y": 3
       }
     },
     {
@@ -2419,10 +2353,10 @@
       "parent": "bf-vale",
       "description": "Hay meadow, mown at midsummer, the ricks standing like loaves.",
       "ground": "grassland",
-      "shape": "..\n>..\n",
+      "shape": ".\n>.\n",
       "origin": {
-        "x": 4,
-        "y": 10
+        "x": 0,
+        "y": 12
       }
     },
     {
@@ -2439,13 +2373,10 @@
       "parent": "bf-vale",
       "description": "The ruin of a lime kiln, a stone throat full of nettles.",
       "ground": "grassland",
-      "shape": ">.~\n.~\n",
-      "terrain": {
-        "~": "shallow-water"
-      },
+      "shape": "..\n>...\n ..\n",
       "origin": {
-        "x": 14,
-        "y": 9
+        "x": 2,
+        "y": 10
       }
     },
     {
@@ -2456,39 +2387,16 @@
       "parent": "bf-field-kiln-field"
     },
     {
-      "id": "bf-field-lane-end",
-      "type": "location",
-      "name": "Lane End",
-      "parent": "bf-vale",
-      "description": "Pasture just outside Brackenford where Mill Lane runs out into a sheep track.",
-      "ground": "grassland",
-      "shape": ">..\n...\n>A\n",
-      "legend": {
-        "A": "bf-p-mill-lane-exit"
-      },
-      "origin": {
-        "x": 9,
-        "y": 7
-      }
-    },
-    {
-      "id": "bf-field-lane-end-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the open vale",
-      "from": "bf-t-off-road",
-      "parent": "bf-field-lane-end"
-    },
-    {
       "id": "bf-field-lark-rise",
       "type": "location",
       "name": "Lark Rise",
       "parent": "bf-vale",
       "description": "A gentle rise of short grass, with larks going up from it all day.",
       "ground": "grassland",
-      "shape": " ..\n>..\n",
+      "shape": ">.\n..\n>..\n..\n>..\n .\n",
       "origin": {
-        "x": 11,
-        "y": 6
+        "x": 0,
+        "y": 7
       }
     },
     {
@@ -2505,14 +2413,14 @@
       "parent": "bf-vale",
       "description": "A long strip of old ploughland gone back to grass, its ridges still showing.",
       "ground": "grassland",
-      "shape": "...\n>..\n",
+      "shape": "...\n>\n",
       "origin": {
-        "x": 4,
-        "y": 4
+        "x": 0,
+        "y": 0
       }
     },
     {
-      "id": "bf-field-long-acre-encounters",
+      "id": "bf-off-road-fields",
       "type": "encounter-table",
       "name": "Off the road: the open vale",
       "from": "bf-t-off-road",
@@ -2525,13 +2433,13 @@
       "parent": "bf-vale",
       "description": "A low rise beyond the river where nine grey stones stand in a ring and nothing grazes.",
       "ground": "grassland",
-      "shape": ">..\n..\n>A.\n",
+      "shape": "> A\n ..\n>...\n",
       "legend": {
         "A": "bf-stones"
       },
       "origin": {
-        "x": 18,
-        "y": 9
+        "x": 20,
+        "y": 5
       }
     },
     {
@@ -2546,7 +2454,7 @@
       "type": "fixture",
       "name": "The Nine Maidens",
       "description": "A ring of nine standing stones on a low rise, each leaning a little toward the centre.",
-      "interactions": "At dawn, the shadow of the tallest stone points toward the hills to the north-east.",
+      "interactions": "At dawn, the shadow of the tallest stone points north, toward the fells and the caves.",
       "parent": "bf-field-maidens-rise"
     },
     {
@@ -2556,10 +2464,10 @@
       "parent": "bf-vale",
       "description": "Open pasture in the middle of the vale, so flat a rider can be seen a mile off.",
       "ground": "grassland",
-      "shape": "..\n>..\n",
+      "shape": ">.\n .\n> .\n",
       "origin": {
-        "x": 18,
-        "y": 4
+        "x": 22,
+        "y": 5
       }
     },
     {
@@ -2576,9 +2484,9 @@
       "parent": "bf-vale",
       "description": "A dozen ancient apple trees, unpruned, where a farm stood once.",
       "ground": "grassland",
-      "shape": ">..\n..\n>.\n",
+      "shape": ">.\n .\n",
       "origin": {
-        "x": 12,
+        "x": 25,
         "y": 9
       }
     },
@@ -2590,46 +2498,44 @@
       "parent": "bf-field-old-orchard"
     },
     {
-      "id": "bf-field-rush-moor",
+      "id": "bf-field-shepherds-cross",
       "type": "location",
-      "name": "Rush Moor",
+      "name": "Shepherd's Cross",
       "parent": "bf-vale",
-      "description": "Wet ground, tussocks of rush and a smell of peat. Boots sink to the ankle.",
+      "description": "A worn stone cross where the shepherds meet to swap strays.",
       "ground": "grassland",
-      "shape": " ..\n>..\n .\n",
+      "shape": "   ..\n>.....\n  ...\n>    .\n",
       "origin": {
-        "x": 7,
-        "y": 6
+        "x": 1,
+        "y": 14
       }
     },
     {
-      "id": "bf-field-rush-moor-encounters",
+      "id": "bf-field-shepherds-cross-encounters",
       "type": "encounter-table",
       "name": "Off the road: the open vale",
       "from": "bf-t-off-road",
-      "parent": "bf-field-rush-moor"
+      "parent": "bf-field-shepherds-cross"
     },
     {
       "id": "bf-field-the-mill-meadows",
       "type": "location",
       "name": "The Mill Meadows",
       "parent": "bf-vale",
-      "description": "Water-meadows along the river, cut by the mill race; the slow knock of the wheel carries a long way.",
-      "ground": "grassland",
-      "shape": " A~\n>..\n",
+      "description": "Water-meadows along the river above the village, cut by the mill race; the slow knock of the wheel carries a long way. Mill Lane comes up here from Brackenford.",
+      "ground": "farmland",
+      "shape": ">.\n A\n> B\n",
       "legend": {
-        "A": "bf-mill"
-      },
-      "terrain": {
-        "~": "shallow-water"
+        "A": "bf-mill",
+        "B": "bf-p-mill-lane-exit"
       },
       "origin": {
-        "x": 13,
-        "y": 6
+        "x": 12,
+        "y": 5
       }
     },
     {
-      "id": "bf-field-the-mill-meadows-encounters",
+      "id": "bf-off-road-farm",
       "type": "encounter-table",
       "name": "Off the road: the open vale",
       "from": "bf-t-off-road",
@@ -2639,7 +2545,7 @@
       "id": "bf-mill",
       "type": "fixture",
       "name": "Fenwick's mill",
-      "description": "A timber watermill on the river, its wheel turning slowly. Flour dust hangs in the doorway.",
+      "description": "A timber watermill on the river above the village, its wheel turning slowly. Flour dust hangs in the doorway.",
       "interactions": "The miller sells flour and lets travellers sleep in the loft for a copper.",
       "parent": "bf-field-the-mill-meadows"
     },
@@ -2662,10 +2568,10 @@
       "parent": "bf-vale",
       "description": "Pasture gone to thistle, purple in summer and loud with goldfinches.",
       "ground": "grassland",
-      "shape": " ..\n>..\n",
+      "shape": ">...\n ...\n> ..\n",
       "origin": {
-        "x": 11,
-        "y": 4
+        "x": 18,
+        "y": 3
       }
     },
     {
@@ -2676,84 +2582,23 @@
       "parent": "bf-field-thistle-leys"
     },
     {
-      "id": "bf-field-tower-hill",
-      "type": "location",
-      "name": "Tower Hill",
-      "parent": "bf-vale",
-      "description": "A long green hill above the road, crowned by the stump of a ruined tower.",
-      "ground": "grassland",
-      "shape": ".  .\n>A...\n",
-      "legend": {
-        "A": "bf-watchtower"
-      },
-      "origin": {
-        "x": 8,
-        "y": 10
-      }
-    },
-    {
-      "id": "bf-field-tower-hill-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the open vale",
-      "from": "bf-t-off-road",
-      "parent": "bf-field-tower-hill"
-    },
-    {
-      "id": "bf-watchtower",
-      "type": "fixture",
-      "name": "Ruined watchtower",
-      "description": "The stump of a round tower, two storeys left of four, ivy to the top. It overlooks the road for miles in both directions.",
-      "interactions": "A DC 12 Wisdom (Survival) check finds a recent campfire and boot prints on the upper floor.",
-      "parent": "bf-field-tower-hill"
-    },
-    {
-      "id": "bf-lookouts",
-      "type": "mob",
-      "name": "Bandit lookouts",
-      "creatures": [
-        {
-          "name": "Bandit",
-          "count": 2,
-          "catalog": "srd-5.2:bandit"
-        }
-      ],
-      "behavior": "Watch the road and signal the band with a mirror. They run rather than fight.",
-      "presence": "by day",
-      "parent": "bf-watchtower"
-    },
-    {
-      "id": "bf-lookout-purse",
-      "type": "loot",
-      "coins": {
-        "sp": 14,
-        "cp": 30
-      },
-      "items": [
-        {
-          "name": "Signal mirror",
-          "value": "5 gp"
-        }
-      ],
-      "parent": "bf-lookouts"
-    },
-    {
       "id": "bf-field-wennas-fold",
       "type": "location",
       "name": "Wenna's Fold",
       "parent": "bf-vale",
       "description": "Sheep-cropped turf around a shepherd's hut and a fold of drystone walls. Three dogs come out to look at you.",
       "ground": "grassland",
-      "shape": " .\n>A.\n..\n",
+      "shape": "> ..\n .A\n>...\n",
       "legend": {
         "A": "bf-wenna"
       },
       "origin": {
-        "x": 6,
-        "y": 4
+        "x": 5,
+        "y": 11
       }
     },
     {
-      "id": "bf-off-road-fields",
+      "id": "bf-field-wennas-fold-encounters",
       "type": "encounter-table",
       "name": "Off the road: the open vale",
       "from": "bf-t-off-road",
@@ -2786,13 +2631,15 @@
       "description": "Tall ash trees and open ground beneath, the easiest going in the wood.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": ">.\n .\n>..\n",
+      "shape": ">.=\n.==\n> =\n",
+      "terrain": {
+        "=": "deep-water"
+      },
       "origin": {
-        "x": 1,
-        "y": 13
+        "x": 14,
+        "y": 17
       }
     },
     {
@@ -2810,13 +2657,12 @@
       "description": "A steep bank of badger setts, the spoil heaps fresh.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "..\n>..\n",
+      "shape": ">..\n ..\n",
       "origin": {
-        "x": 17,
-        "y": 0
+        "x": 6,
+        "y": 7
       }
     },
     {
@@ -2834,13 +2680,12 @@
       "description": "Beeches clinging to a steep slope, their roots like knuckles.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": ".\n>.\n..\n>.\n",
+      "shape": " .\n>..\n ...\n",
       "origin": {
-        "x": 0,
-        "y": 12
+        "x": 19,
+        "y": 16
       }
     },
     {
@@ -2851,6 +2696,19 @@
       "parent": "bf-greywood-beech-hanger"
     },
     {
+      "id": "bf-greywood-blackthorn-wall",
+      "type": "location",
+      "name": "Blackthorn Wall",
+      "parent": "bf-vale",
+      "description": "Blackthorn and bramble grown into a wall of thorns twice a man's height.",
+      "ground": "deep-wood",
+      "shape": ">  ..\n   ..\n>  ...\n  ...\n>.. .\n",
+      "origin": {
+        "x": 10,
+        "y": 1
+      }
+    },
+    {
       "id": "bf-greywood-blackwater",
       "type": "location",
       "name": "Blackwater",
@@ -2858,13 +2716,15 @@
       "description": "Peaty pools under alders; the water is the colour of tea.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "..\n>..\n .\n",
+      "shape": " =..\n>=...\n ...\n>=..\n =\n",
+      "terrain": {
+        "=": "deep-water"
+      },
       "origin": {
-        "x": 0,
-        "y": 10
+        "x": 16,
+        "y": 14
       }
     },
     {
@@ -2882,13 +2742,12 @@
       "description": "Beech and bluebells; in spring the ground is a blue haze.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "> .\n..\n>..\n",
+      "shape": ">..\n",
       "origin": {
-        "x": 22,
-        "y": 1
+        "x": 4,
+        "y": 9
       }
     },
     {
@@ -2906,20 +2765,19 @@
       "description": "A clearing of stumps and turf mounds under the oaks, the air blue with charcoal smoke.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": ".\n>.A\n .\n",
+      "shape": "  .\n>.A\n .\n",
       "legend": {
         "A": "bf-charcoal"
       },
       "origin": {
-        "x": 0,
-        "y": 4
+        "x": 2,
+        "y": 6
       }
     },
     {
-      "id": "bf-off-road-forest",
+      "id": "bf-greywood-burners-clearing-encounters",
       "type": "encounter-table",
       "name": "Off the road: the Greywood",
       "from": "bf-t-off-road",
@@ -2944,13 +2802,12 @@
       "description": "Holly understorey so thick the party goes in single file.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "...\n>..\n",
+      "shape": ">..\n",
       "origin": {
-        "x": 12,
-        "y": 0
+        "x": 5,
+        "y": 5
       }
     },
     {
@@ -2968,13 +2825,12 @@
       "description": "A storm-felled stand of oaks, trunks across trunks, a maze to climb through.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "...\n>..\n",
+      "shape": "> .\n .\n>..\n...\n",
       "origin": {
-        "x": 21,
-        "y": 0
+        "x": 10,
+        "y": 7
       }
     },
     {
@@ -2985,30 +2841,6 @@
       "parent": "bf-greywood-fallen-oaks"
     },
     {
-      "id": "bf-greywood-fox-covert",
-      "type": "location",
-      "name": "Fox Covert",
-      "parent": "bf-vale",
-      "description": "Low scrub under the trees, full of fox runs.",
-      "ground": "forest",
-      "conditions": [
-        "dense forest",
-        "lightly obscured"
-      ],
-      "shape": " ..\n>..\n",
-      "origin": {
-        "x": 20,
-        "y": 14
-      }
-    },
-    {
-      "id": "bf-greywood-fox-covert-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the Greywood",
-      "from": "bf-t-off-road",
-      "parent": "bf-greywood-fox-covert"
-    },
-    {
       "id": "bf-greywood-hangmans-oak",
       "type": "location",
       "name": "Hangman's Oak",
@@ -3016,13 +2848,15 @@
       "description": "A huge lone oak in a glade, one branch worn smooth by a rope long gone.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": " ..\n>...\n",
+      "shape": "> =\n =\n>=.\n",
+      "terrain": {
+        "=": "deep-water"
+      },
       "origin": {
-        "x": 9,
-        "y": 0
+        "x": 14,
+        "y": 3
       }
     },
     {
@@ -3040,13 +2874,15 @@
       "description": "A spring under a rock, trampled by deer, the water very cold.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "..\n>..\n",
+      "shape": ">=\n=\n",
+      "terrain": {
+        "=": "deep-water"
+      },
       "origin": {
-        "x": 22,
-        "y": 4
+        "x": 15,
+        "y": 9
       }
     },
     {
@@ -3057,30 +2893,6 @@
       "parent": "bf-greywood-harts-spring"
     },
     {
-      "id": "bf-greywood-hermits-rock",
-      "type": "location",
-      "name": "Hermit's Rock",
-      "parent": "bf-vale",
-      "description": "A grey crag with a cell cut into its foot, empty for a hundred years.",
-      "ground": "forest",
-      "conditions": [
-        "dense forest",
-        "lightly obscured"
-      ],
-      "shape": "...\n>..\n",
-      "origin": {
-        "x": 5,
-        "y": 14
-      }
-    },
-    {
-      "id": "bf-greywood-hermits-rock-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the Greywood",
-      "from": "bf-t-off-road",
-      "parent": "bf-greywood-hermits-rock"
-    },
-    {
       "id": "bf-greywood-hollytangle",
       "type": "location",
       "name": "Hollytangle",
@@ -3088,16 +2900,15 @@
       "description": "Holly trees so close their crowns touch, grey sheets of web strung between them.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "..\n>A.\n",
+      "shape": "> ..\n  ..\n>...\n .A.\n>...\n",
       "legend": {
         "A": "bf-webbed-hollow"
       },
       "origin": {
-        "x": 12,
-        "y": 14
+        "x": 11,
+        "y": 13
       }
     },
     {
@@ -3140,16 +2951,15 @@
       "description": "Every trunk wrapped in ivy, the wood dark even at noon.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": " .~\n>..~\n",
+      "shape": "=\n>=\n",
       "terrain": {
-        "~": "shallow-water"
+        "=": "deep-water"
       },
       "origin": {
         "x": 14,
-        "y": 0
+        "y": 6
       }
     },
     {
@@ -3167,13 +2977,12 @@
       "description": "Hazel and holly, and jays screaming at anyone who comes.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "> .\n .\n>..\n",
+      "shape": ">..\n",
       "origin": {
-        "x": 22,
-        "y": 13
+        "x": 2,
+        "y": 19
       }
     },
     {
@@ -3191,13 +3000,12 @@
       "description": "A stony hilltop of stunted oaks bearded with lichen.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": ".\n>..\n..\n",
+      "shape": " ..\n>...\n",
       "origin": {
-        "x": 0,
-        "y": 6
+        "x": 15,
+        "y": 10
       }
     },
     {
@@ -3208,30 +3016,6 @@
       "parent": "bf-greywood-lichen-hill"
     },
     {
-      "id": "bf-greywood-mistle-wood",
-      "type": "location",
-      "name": "Mistle Wood",
-      "parent": "bf-vale",
-      "description": "Old apple and lime trees hung with mistletoe.",
-      "ground": "forest",
-      "conditions": [
-        "dense forest",
-        "lightly obscured"
-      ],
-      "shape": "..\n>..\n",
-      "origin": {
-        "x": 16,
-        "y": 14
-      }
-    },
-    {
-      "id": "bf-greywood-mistle-wood-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the Greywood",
-      "from": "bf-t-off-road",
-      "parent": "bf-greywood-mistle-wood"
-    },
-    {
       "id": "bf-greywood-mossy-bottom",
       "type": "location",
       "name": "Mossy Bottom",
@@ -3239,21 +3023,33 @@
       "description": "A valley floor of moss over boulders, every sound soft.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "..\n>..\n",
+      "shape": "   .\n>   .\n   ..\n>  ..\n....\n",
       "origin": {
-        "x": 0,
+        "x": 8,
         "y": 0
       }
     },
     {
-      "id": "bf-greywood-mossy-bottom-encounters",
+      "id": "bf-off-road-forest",
       "type": "encounter-table",
       "name": "Off the road: the Greywood",
       "from": "bf-t-off-road",
       "parent": "bf-greywood-mossy-bottom"
+    },
+    {
+      "id": "bf-greywood-nightshade-thicket",
+      "type": "location",
+      "name": "Nightshade Thicket",
+      "parent": "bf-vale",
+      "description": "Yew and holly as dark as a cellar, where no bird sings.",
+      "ground": "deep-wood",
+      "shape": ">.\n..\n",
+      "origin": {
+        "x": 4,
+        "y": 7
+      }
     },
     {
       "id": "bf-greywood-old-coppice",
@@ -3263,13 +3059,15 @@
       "description": "Hazel and ash coppice, long uncut, grown into crooked thickets.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "..\n>..\n",
+      "shape": ">..=\n ..=...\n>  =...\n   ==\n",
+      "terrain": {
+        "=": "deep-water"
+      },
       "origin": {
-        "x": 22,
-        "y": 6
+        "x": 12,
+        "y": 11
       }
     },
     {
@@ -3287,12 +3085,11 @@
       "description": "Ivy-choked oaks where owls call by day as well as night.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": " ..\n>...\n",
+      "shape": ".\n>.\n",
       "origin": {
-        "x": 4,
+        "x": 25,
         "y": 0
       }
     },
@@ -3304,30 +3101,6 @@
       "parent": "bf-greywood-owl-wood"
     },
     {
-      "id": "bf-greywood-rook-wood",
-      "type": "location",
-      "name": "Rook Wood",
-      "parent": "bf-vale",
-      "description": "Tall elms full of rooks' nests, the ground white beneath.",
-      "ground": "forest",
-      "conditions": [
-        "dense forest",
-        "lightly obscured"
-      ],
-      "shape": "..\n>..\n",
-      "origin": {
-        "x": 10,
-        "y": 14
-      }
-    },
-    {
-      "id": "bf-greywood-rook-wood-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the Greywood",
-      "from": "bf-t-off-road",
-      "parent": "bf-greywood-rook-wood"
-    },
-    {
       "id": "bf-greywood-stags-ride",
       "type": "location",
       "name": "Stag's Ride",
@@ -3335,13 +3108,12 @@
       "description": "A long green ride kept open by deer, straight as a road.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "...\n>..\n",
+      "shape": " ..\n>.\n",
       "origin": {
-        "x": 7,
-        "y": 0
+        "x": 25,
+        "y": 2
       }
     },
     {
@@ -3352,6 +3124,19 @@
       "parent": "bf-greywood-stags-ride"
     },
     {
+      "id": "bf-greywood-the-deepwood",
+      "type": "location",
+      "name": "The Deepwood",
+      "parent": "bf-vale",
+      "description": "Oak and holly so old and so close that no one gets through; the daylight stops at the edge.",
+      "ground": "deep-wood",
+      "shape": "..\n>..\n",
+      "origin": {
+        "x": 26,
+        "y": 0
+      }
+    },
+    {
       "id": "bf-greywood-the-green-chapel",
       "type": "location",
       "name": "The Green Chapel",
@@ -3359,13 +3144,12 @@
       "description": "A ring of yews around a mossy stone, like a chapel without a roof.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "..\n>..\n .\n",
+      "shape": ">.\n .\n",
       "origin": {
-        "x": 0,
-        "y": 2
+        "x": 8,
+        "y": 9
       }
     },
     {
@@ -3380,15 +3164,14 @@
       "type": "location",
       "name": "The Grey Holt",
       "parent": "bf-vale",
-      "description": "Lichen-grey oaks in close ranks, the oldest part of the wood.",
+      "description": "Lichen-grey oaks in close ranks, the oldest part of the wood that can still be walked.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "...\n>..\n",
+      "shape": "...\n>  ..\n   .\n",
       "origin": {
-        "x": 2,
+        "x": 12,
         "y": 0
       }
     },
@@ -3400,103 +3183,30 @@
       "parent": "bf-greywood-the-grey-holt"
     },
     {
-      "id": "bf-greywood-the-weeping-oak",
+      "id": "bf-greywood-the-tanglewood",
       "type": "location",
-      "name": "The Weeping Oak",
+      "name": "The Tanglewood",
       "parent": "bf-vale",
-      "description": "An oak whose bark oozes red sap. Woodcutters will not touch it.",
-      "ground": "forest",
-      "conditions": [
-        "dense forest",
-        "lightly obscured"
-      ],
-      "shape": "...\n>..\n",
+      "description": "Fallen trees on fallen trees, roofed with ivy, rotten and treacherous.",
+      "ground": "deep-wood",
+      "shape": "..\n>\n",
       "origin": {
-        "x": 18,
-        "y": 14
+        "x": 8,
+        "y": 6
       }
     },
     {
-      "id": "bf-greywood-the-weeping-oak-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the Greywood",
-      "from": "bf-t-off-road",
-      "parent": "bf-greywood-the-weeping-oak"
-    },
-    {
-      "id": "bf-greywood-thornwood",
+      "id": "bf-greywood-the-wildwood",
       "type": "location",
-      "name": "Thornwood",
+      "name": "The Wildwood",
       "parent": "bf-vale",
-      "description": "Old hawthorns grown into trees, twisted and grey.",
-      "ground": "forest",
-      "conditions": [
-        "dense forest",
-        "lightly obscured"
-      ],
-      "shape": " ..\n>...\n",
+      "description": "Trees no axe has touched, roots knotted over boulders. The woodcutters' marks stop at its edge.",
+      "ground": "deep-wood",
+      "shape": ">..\n ..\n> .\n",
       "origin": {
-        "x": 7,
-        "y": 14
+        "x": 19,
+        "y": 13
       }
-    },
-    {
-      "id": "bf-greywood-thornwood-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the Greywood",
-      "from": "bf-t-off-road",
-      "parent": "bf-greywood-thornwood"
-    },
-    {
-      "id": "bf-greywood-toadstool-ring",
-      "type": "location",
-      "name": "Toadstool Ring",
-      "parent": "bf-vale",
-      "description": "A wide ring of red toadstools in a beech glade. The locals walk round it.",
-      "ground": "forest",
-      "conditions": [
-        "dense forest",
-        "lightly obscured"
-      ],
-      "shape": "..\n>..\n",
-      "origin": {
-        "x": 3,
-        "y": 14
-      }
-    },
-    {
-      "id": "bf-greywood-toadstool-ring-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the Greywood",
-      "from": "bf-t-off-road",
-      "parent": "bf-greywood-toadstool-ring"
-    },
-    {
-      "id": "bf-greywood-wildcat-crag",
-      "type": "location",
-      "name": "Wildcat Crag",
-      "parent": "bf-vale",
-      "description": "Broken rocks among the oaks, and the musky smell of a wildcat's lair.",
-      "ground": "forest",
-      "conditions": [
-        "dense forest",
-        "lightly obscured"
-      ],
-      "shape": "~.\n>~.\n",
-      "terrain": {
-        "~": "shallow-water"
-      },
-      "origin": {
-        "x": 14,
-        "y": 14
-      }
-    },
-    {
-      "id": "bf-greywood-wildcat-crag-encounters",
-      "type": "encounter-table",
-      "name": "Off the road: the Greywood",
-      "from": "bf-t-off-road",
-      "parent": "bf-greywood-wildcat-crag"
     },
     {
       "id": "bf-greywood-wolf-hollow",
@@ -3506,16 +3216,15 @@
       "description": "A hollow under the roots of a fallen oak, the ground trodden bare and littered with bones.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "> .\n..\n>A\n",
+      "shape": "> .\n .\n>...\n.A..\n>....\n",
       "legend": {
         "A": "bf-wolf-den"
       },
       "origin": {
-        "x": 22,
-        "y": 11
+        "x": 21,
+        "y": 13
       }
     },
     {
@@ -3541,13 +3250,12 @@
       "description": "A dell of dead standing trees, drummed on all day.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": ">..\n..\n>.\n",
+      "shape": ">  .\n ...\n>.  .\n",
       "origin": {
-        "x": 22,
-        "y": 9
+        "x": 18,
+        "y": 11
       }
     },
     {
@@ -3565,13 +3273,12 @@
       "description": "A damp hollow of wych elms, their roots in black water.",
       "ground": "forest",
       "conditions": [
-        "dense forest",
         "lightly obscured"
       ],
-      "shape": "..\n>..\n",
+      "shape": ">...\n ..\n> .\n",
       "origin": {
-        "x": 19,
-        "y": 0
+        "x": 8,
+        "y": 7
       }
     },
     {
@@ -3582,16 +3289,323 @@
       "parent": "bf-greywood-wych-hollow"
     },
     {
-      "id": "bf-road-1",
+      "id": "bf-hill-beacon-hill",
       "type": "location",
-      "name": "The Vale Road, west eaves",
+      "name": "Beacon Hill",
       "parent": "bf-vale",
-      "description": "The road comes out from under the oaks, rutted and puddled, with grass down the middle.",
-      "ground": "forest",
-      "shape": ">__\n",
+      "description": "A hilltop with the black ring of an old beacon fire.",
+      "ground": "hills",
+      "shape": ">.\n...\n>...\n",
+      "origin": {
+        "x": 4,
+        "y": 17
+      }
+    },
+    {
+      "id": "bf-hill-beacon-hill-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-beacon-hill"
+    },
+    {
+      "id": "bf-hill-cairn-head",
+      "type": "location",
+      "name": "Cairn Head",
+      "parent": "bf-vale",
+      "description": "A rounded summit with a great cairn, added to by every shepherd who passes.",
+      "ground": "hills",
+      "shape": ">..\n..  ..\n>....\n.\n",
       "origin": {
         "x": 0,
-        "y": 9
+        "y": 1
+      }
+    },
+    {
+      "id": "bf-hill-cairn-head-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-cairn-head"
+    },
+    {
+      "id": "bf-hill-curlew-hill",
+      "type": "location",
+      "name": "Curlew Hill",
+      "parent": "bf-vale",
+      "description": "Rough grass and curlews calling over the slopes.",
+      "ground": "hills",
+      "shape": ">..\n..\n",
+      "origin": {
+        "x": 2,
+        "y": 17
+      }
+    },
+    {
+      "id": "bf-hill-curlew-hill-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-curlew-hill"
+    },
+    {
+      "id": "bf-hill-grey-knoll",
+      "type": "location",
+      "name": "Grey Knoll",
+      "parent": "bf-vale",
+      "description": "A hill of grey outcrops and thin turf; ravens sit on the rocks.",
+      "ground": "hills",
+      "shape": ">..\n .\n",
+      "origin": {
+        "x": 6,
+        "y": 1
+      }
+    },
+    {
+      "id": "bf-hill-grey-knoll-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-grey-knoll"
+    },
+    {
+      "id": "bf-hill-hollin-rigg",
+      "type": "location",
+      "name": "Hollin Rigg",
+      "parent": "bf-vale",
+      "description": "A ridge of hollies and grass, bent by the wind.",
+      "ground": "hills",
+      "shape": ">.\n ..\n> .\n",
+      "origin": {
+        "x": 0,
+        "y": 15
+      }
+    },
+    {
+      "id": "bf-hill-hollin-rigg-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-hollin-rigg"
+    },
+    {
+      "id": "bf-hill-long-brow",
+      "type": "location",
+      "name": "Long Brow",
+      "parent": "bf-vale",
+      "description": "The long brow of a hill, looking down over the whole vale.",
+      "ground": "hills",
+      "shape": ".\n>. .\n ..\n> ..\n",
+      "origin": {
+        "x": 25,
+        "y": 4
+      }
+    },
+    {
+      "id": "bf-hill-long-brow-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-long-brow"
+    },
+    {
+      "id": "bf-hill-sheepwalk",
+      "type": "location",
+      "name": "Sheepwalk",
+      "parent": "bf-vale",
+      "description": "Rolling hill pasture crossed by a hundred sheep paths, each going somewhere else.",
+      "ground": "hills",
+      "shape": " .\n>..\n ..\n> .\n",
+      "origin": {
+        "x": 23,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-hill-sheepwalk-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-sheepwalk"
+    },
+    {
+      "id": "bf-hill-stone-ends",
+      "type": "location",
+      "name": "Stone Ends",
+      "parent": "bf-vale",
+      "description": "Hillside strewn with boulders, as if a wall had been kicked over.",
+      "ground": "hills",
+      "shape": ">...\n...\n",
+      "origin": {
+        "x": 25,
+        "y": 15
+      }
+    },
+    {
+      "id": "bf-hill-stone-ends-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-stone-ends"
+    },
+    {
+      "id": "bf-hill-stonechat-bank",
+      "type": "location",
+      "name": "Stonechat Bank",
+      "parent": "bf-vale",
+      "description": "Rocky ground under the north-east fells, bracken to the shoulder; stonechats clack from the gorse tops.",
+      "ground": "hills",
+      "shape": ">. .\n.A..\n",
+      "legend": {
+        "A": "bf-p-cave-mouth"
+      },
+      "origin": {
+        "x": 20,
+        "y": 1
+      }
+    },
+    {
+      "id": "bf-hill-stonechat-bank-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-stonechat-bank"
+    },
+    {
+      "id": "bf-hill-the-saddle",
+      "type": "location",
+      "name": "The Saddle",
+      "parent": "bf-vale",
+      "description": "A dip between two hills, where the wind funnels through.",
+      "ground": "hills",
+      "shape": ">..\n..\n",
+      "origin": {
+        "x": 2,
+        "y": 1
+      }
+    },
+    {
+      "id": "bf-hill-the-saddle-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-the-saddle"
+    },
+    {
+      "id": "bf-hill-tower-hill",
+      "type": "location",
+      "name": "Tower Hill",
+      "parent": "bf-vale",
+      "description": "A long green hill above the road, crowned by the stump of a ruined tower.",
+      "ground": "hills",
+      "shape": ">  .\n...A\n",
+      "legend": {
+        "A": "bf-watchtower"
+      },
+      "origin": {
+        "x": 0,
+        "y": 5
+      }
+    },
+    {
+      "id": "bf-hill-tower-hill-encounters",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-tower-hill"
+    },
+    {
+      "id": "bf-watchtower",
+      "type": "fixture",
+      "name": "Ruined watchtower",
+      "description": "The stump of a round tower, two storeys left of four, ivy to the top. It overlooks the road for miles in both directions.",
+      "interactions": "A DC 12 Wisdom (Survival) check finds a recent campfire and boot prints on the upper floor.",
+      "parent": "bf-hill-tower-hill"
+    },
+    {
+      "id": "bf-lookouts",
+      "type": "mob",
+      "name": "Bandit lookouts",
+      "creatures": [
+        {
+          "name": "Bandit",
+          "count": 2,
+          "catalog": "srd-5.2:bandit"
+        }
+      ],
+      "behavior": "Watch the road and signal the band with a mirror. They run rather than fight.",
+      "presence": "by day",
+      "parent": "bf-watchtower"
+    },
+    {
+      "id": "bf-lookout-purse",
+      "type": "loot",
+      "coins": {
+        "sp": 14,
+        "cp": 30
+      },
+      "items": [
+        {
+          "name": "Signal mirror",
+          "value": "5 gp"
+        }
+      ],
+      "parent": "bf-lookouts"
+    },
+    {
+      "id": "bf-hill-windy-knowe",
+      "type": "location",
+      "name": "Windy Knowe",
+      "parent": "bf-vale",
+      "description": "A bald green hill where the wind never stops and the grass lies flat.",
+      "ground": "hills",
+      "shape": "...\n>..\n",
+      "origin": {
+        "x": 8,
+        "y": 0
+      }
+    },
+    {
+      "id": "bf-off-road-hills",
+      "type": "encounter-table",
+      "name": "Off the road: the hills",
+      "from": "bf-t-off-road",
+      "parent": "bf-hill-windy-knowe"
+    },
+    {
+      "id": "bf-marsh-sedge-fen",
+      "type": "location",
+      "name": "Sedge Fen",
+      "parent": "bf-vale",
+      "description": "Sedge and black water at the river's edge; the ground quakes underfoot.",
+      "ground": "marsh",
+      "shape": ">..\n .=\n",
+      "terrain": {
+        "=": "deep-water"
+      },
+      "origin": {
+        "x": 14,
+        "y": 15
+      }
+    },
+    {
+      "id": "bf-off-road-marsh",
+      "type": "encounter-table",
+      "name": "Off the road: the marsh",
+      "from": "bf-t-off-road",
+      "parent": "bf-marsh-sedge-fen"
+    },
+    {
+      "id": "bf-road-1",
+      "type": "location",
+      "name": "The Vale Road, west end",
+      "parent": "bf-vale",
+      "description": "The road comes into the vale from the west over open pasture, rutted and puddled, with grass down the middle.",
+      "ground": "grassland",
+      "shape": "____\n>\n",
+      "origin": {
+        "x": 0,
+        "y": 14
       }
     },
     {
@@ -3604,13 +3618,13 @@
     {
       "id": "bf-road-10",
       "type": "location",
-      "name": "The Vale Road, the long straight",
+      "name": "The Vale Road, beyond the river",
       "parent": "bf-vale",
-      "description": "A long straight stretch of road between hedges, dusty in summer.",
+      "description": "On the far bank the road runs over open pasture, a broken wall beside it.",
       "ground": "grassland",
-      "shape": "__\n>\n",
+      "shape": "____\n>\n",
       "origin": {
-        "x": 18,
+        "x": 17,
         "y": 8
       }
     },
@@ -3624,13 +3638,13 @@
     {
       "id": "bf-road-11",
       "type": "location",
-      "name": "The Vale Road, the milestone",
+      "name": "The Vale Road, the turn south",
       "parent": "bf-vale",
-      "description": "A grassy stretch of road with a stone post at the verge.",
-      "ground": "heath",
-      "shape": "__\n>\n",
+      "description": "The road swings south round the foot of the hills, between hedges, dusty in summer.",
+      "ground": "grassland",
+      "shape": "_\n>_\n _\n> _\n",
       "origin": {
-        "x": 20,
+        "x": 21,
         "y": 8
       }
     },
@@ -3642,23 +3656,16 @@
       "parent": "bf-road-11"
     },
     {
-      "id": "bf-milestone",
-      "type": "fixture",
-      "name": "Milestone",
-      "description": "A stone post: BRACKENFORD III on one face, a weathered sun on the other.",
-      "parent": "bf-road-11"
-    },
-    {
       "id": "bf-road-12",
       "type": "location",
-      "name": "The Vale Road, east eaves",
+      "name": "The Vale Road, the milestone",
       "parent": "bf-vale",
-      "description": "The road runs into the shade of the Greywood, toward the world beyond the vale.",
-      "ground": "forest",
-      "shape": "__\n>\n",
+      "description": "A grassy stretch of road with a stone post at the verge.",
+      "ground": "grassland",
+      "shape": "___\n>  _\n",
       "origin": {
-        "x": 22,
-        "y": 8
+        "x": 23,
+        "y": 10
       }
     },
     {
@@ -3669,16 +3676,43 @@
       "parent": "bf-road-12"
     },
     {
-      "id": "bf-road-2",
+      "id": "bf-milestone",
+      "type": "fixture",
+      "name": "Milestone",
+      "description": "A stone post: BRACKENFORD III on one face, a weathered sun on the other.",
+      "parent": "bf-road-12"
+    },
+    {
+      "id": "bf-road-13",
       "type": "location",
-      "name": "The Vale Road, west brake",
+      "name": "The Vale Road, east end",
       "parent": "bf-vale",
-      "description": "The road cuts through bracken taller than a rider; the verges are trampled where something crossed.",
-      "ground": "heath",
+      "description": "The road runs out of the vale to the east, toward the world beyond.",
+      "ground": "grassland",
       "shape": ">__\n",
       "origin": {
-        "x": 2,
-        "y": 9
+        "x": 26,
+        "y": 11
+      }
+    },
+    {
+      "id": "bf-road-13-table",
+      "type": "encounter-table",
+      "name": "On the road",
+      "from": "bf-t-on-road",
+      "parent": "bf-road-13"
+    },
+    {
+      "id": "bf-road-2",
+      "type": "location",
+      "name": "The Vale Road, the western pastures",
+      "parent": "bf-vale",
+      "description": "Open pasture on both sides, stone walls running off from the road, sheep watching you go.",
+      "ground": "grassland",
+      "shape": ">__\n",
+      "origin": {
+        "x": 3,
+        "y": 13
       }
     },
     {
@@ -3691,14 +3725,14 @@
     {
       "id": "bf-road-3",
       "type": "location",
-      "name": "The Vale Road, west pastures",
+      "name": "The Vale Road, by Wenna's Fold",
       "parent": "bf-vale",
-      "description": "Open pasture on both sides, stone walls running off from the road, sheep watching you go.",
+      "description": "The road bends north past a shepherd's fold; dogs bark from behind the walls, and the bracken begins.",
       "ground": "grassland",
-      "shape": ">__\n",
+      "shape": " _\n>_\n_\n",
       "origin": {
-        "x": 4,
-        "y": 9
+        "x": 5,
+        "y": 10
       }
     },
     {
@@ -3711,21 +3745,18 @@
     {
       "id": "bf-road-4",
       "type": "location",
-      "name": "The Vale Road, at the ford",
+      "name": "The Vale Road, into the bracken",
       "parent": "bf-vale",
-      "description": "A rutted cart road of packed earth, wide enough for one wagon, with grass down the middle. Every mile or so a moss-grown stone marks the distance to the ford. Ahead, the grey roofs of Brackenford.",
-      "ground": "grassland",
-      "shape": ">_A\n",
-      "legend": {
-        "A": "bf-p-village-road"
-      },
+      "description": "The road cuts through bracken taller than a rider and into the first trees; the verges are trampled where something crossed.",
+      "ground": "heath",
+      "shape": "_\n>_\n",
       "origin": {
         "x": 6,
-        "y": 9
+        "y": 8
       }
     },
     {
-      "id": "bf-road-table",
+      "id": "bf-road-4-table",
       "type": "encounter-table",
       "name": "On the road",
       "from": "bf-t-on-road",
@@ -3734,17 +3765,14 @@
     {
       "id": "bf-road-5",
       "type": "location",
-      "name": "The Vale Road, below the village",
+      "name": "The Vale Road, under Tower Hill",
       "parent": "bf-vale",
-      "description": "The road leaves Brackenford at the east end of the street and swings round the foot of the village, past its last hedges.",
-      "ground": "grassland",
-      "shape": "A_\n>\n",
-      "legend": {
-        "A": "bf-p-village-road-east"
-      },
+      "description": "The road climbs along the edge of the wood below a green hill crowned by the stump of a tower.",
+      "ground": "forest",
+      "shape": "__\n>_\n",
       "origin": {
-        "x": 9,
-        "y": 10
+        "x": 5,
+        "y": 6
       }
     },
     {
@@ -3757,14 +3785,14 @@
     {
       "id": "bf-road-6",
       "type": "location",
-      "name": "The Vale Road, the rise",
+      "name": "The Vale Road, the Greywood",
       "parent": "bf-vale",
-      "description": "The road climbs a little rise; from the top you see the river and the bridge ahead.",
-      "ground": "grassland",
-      "shape": ">__\n",
+      "description": "The road runs under oak and holly, rutted and dim; the wood presses in on both sides.",
+      "ground": "forest",
+      "shape": ">__\n_\n",
       "origin": {
-        "x": 10,
-        "y": 9
+        "x": 7,
+        "y": 5
       }
     },
     {
@@ -3777,14 +3805,14 @@
     {
       "id": "bf-road-7",
       "type": "location",
-      "name": "The Vale Road, the causeway",
+      "name": "The Vale Road, the hollow way",
       "parent": "bf-vale",
-      "description": "The road runs on a raised causeway of turf and stone over wet meadows.",
-      "ground": "grassland",
-      "shape": "__\n>\n",
+      "description": "The road has worn itself deep between banks of roots here, and two carts cannot pass.",
+      "ground": "forest",
+      "shape": ">_\n ___\n",
       "origin": {
-        "x": 12,
-        "y": 8
+        "x": 9,
+        "y": 5
       }
     },
     {
@@ -3797,14 +3825,17 @@
     {
       "id": "bf-road-8",
       "type": "location",
-      "name": "The Vale Road, the old bridge",
+      "name": "The Vale Road, down to the ford",
       "parent": "bf-vale",
-      "description": "The road crosses the river on three worn stone arches.",
-      "ground": "grassland",
-      "shape": "__\n>\n",
+      "description": "Out of the wood, the road runs down between the village's fields to the grey roofs of Brackenford and the river.",
+      "ground": "farmland",
+      "shape": ">_\n A\n",
+      "legend": {
+        "A": "bf-p-village-road"
+      },
       "origin": {
-        "x": 14,
-        "y": 8
+        "x": 12,
+        "y": 7
       }
     },
     {
@@ -3815,39 +3846,42 @@
       "parent": "bf-road-8"
     },
     {
-      "id": "bf-bridge",
-      "type": "fixture",
-      "name": "The old bridge",
-      "description": "Three stone arches over the river, worn smooth. A carved head on the keystone has lost its face to the weather.",
-      "interactions": "Fishing from the bridge for an hour catches supper on a DC 10 Wisdom (Survival) check.",
-      "parent": "bf-road-8"
-    },
-    {
       "id": "bf-road-9",
       "type": "location",
-      "name": "The Vale Road, beyond the river",
+      "name": "The Vale Road, at the ford",
       "parent": "bf-vale",
-      "description": "On the far bank the road runs between alders and a broken wall.",
-      "ground": "grassland",
-      "shape": "__\n>\n",
+      "description": "The road goes down into the river at the ford, knee-deep over a paved bed between white posts, and comes out on the far bank among reeds and wet ground.",
+      "ground": "marsh",
+      "shape": "A_\n>\n",
+      "legend": {
+        "A": "bf-p-village-road-east"
+      },
       "origin": {
-        "x": 16,
+        "x": 15,
         "y": 8
       }
     },
     {
-      "id": "bf-road-9-table",
+      "id": "bf-road-table",
       "type": "encounter-table",
       "name": "On the road",
       "from": "bf-t-on-road",
       "parent": "bf-road-9"
     },
     {
+      "id": "bf-ford",
+      "type": "fixture",
+      "name": "The ford",
+      "description": "A paved ford, knee-deep in summer, between two lines of white-painted posts. The village takes its name from it. Above and below, the river runs deep and quick.",
+      "interactions": "After heavy rain the river runs in spate: crossing then takes a DC 12 Strength (Athletics) check, or the current carries the one who fails 20 yards downstream.",
+      "parent": "bf-road-9"
+    },
+    {
       "id": "bf-vale",
       "type": "location",
       "name": "The Bracken Vale",
-      "description": "A long green vale between wooded hills: pasture and bracken around a single road, a quick shallow river running north to south, and the Greywood closing in on every side.\n\n**The open vale.** Rolling pasture cropped short by sheep, stone walls half-swallowed by turf, and the river glinting between alders.\n\n**The bracken brake.** Bracken taller than a man, tangled with bramble and young birch, where the pasture gives up and the forest has not yet begun.\n\n**The Greywood.** Old oak and holly, grey with lichen, crowding the hills. The light comes down green and the ground is soft with a hundred years of leaves.",
-      "notes": "Hexes are half a mile across. On foot, the party crosses 2 hexes an hour on the road or in the open vale, 1 hex an hour through the bracken brake or the Greywood. Travel on the road is quick and fairly safe by day: roll on *On the road* once per 4 hours of travel; off the road, on the table of the part the party is in.",
+      "description": "A green vale ringed by hills and old forest: pasture and bracken along a winding road, a quick river running down from the northern fells, too deep to wade except at the ford of Brackenford, and the Greywood closing in on every side.\n\n**The open vale.** Rolling pasture cropped short by sheep, stone walls half-swallowed by turf, and the river glinting between alders.\n\n**The bracken brake.** Bracken taller than a man, tangled with bramble and young birch, where the pasture gives up and the forest has not yet begun.\n\n**The Greywood.** Old oak and holly, grey with lichen, crowding the hills. The light comes down green and the ground is soft with a hundred years of leaves. In its heart the trees grow too close for anyone to pass.\n\n**The hills and the fells.** Sheep-walks and cairns on the hills; above them scree, crags and bare tops, and peaks no one climbs.",
+      "notes": "Hexes are half a mile across. On foot, the party crosses 2 hexes an hour on the road, in the open vale and on the hills, 1 hex an hour on difficult ground: the brake, the Greywood, the marsh and the fells. Impassable hexes (the deep wood, the peaks) cannot be entered. The river is deep and quick: it is crossed at the ford, or swum. Travel on the road is quick and fairly safe by day: roll on *On the road* once per 4 hours of travel; off the road, on the table of the part the party is in.",
       "grid": {
         "size": 0.5,
         "unit": "mi"
@@ -4305,8 +4339,8 @@
       "parent": "bf-vale",
       "site": "village",
       "origin": {
-        "x": 8,
-        "y": 9
+        "x": 14,
+        "y": 8
       },
       "entry": "bf-street",
       "bounded": true,

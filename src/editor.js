@@ -1,5 +1,5 @@
 // OpenWorld Editor: draws and edits an OpenWorld Format world in the element it is mounted in.
-import { World, readWorld, blankWorld, THINGS, NATURES, FLOOR_NATURES, FORMAT_VERSION, DMShape as S } from "./model.js";
+import { World, readWorld, blankWorld, THINGS, NATURES, FLOOR_NATURES, FORMAT_VERSION, BUILTIN_KINDS, MOVES, DMShape as S } from "./model.js";
 import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck } from "./fields.js";
 import { LOCALES } from "./locales.js";
 
@@ -16,6 +16,11 @@ const BRUSHES = [
 ];
 const BRUSH_TITLE = { difficult: "Difficult terrain: rubble, undergrowth, mud…", impassable: "Impassable: a cliff, a rock face, a thicket no one gets through", solid: "Solid: a pillar, a block of rock, not part of the room", erase: "Erase: the cell is no longer part of the room" };
 const BRUSH_CHAR = { floor: ".", road: "_", solid: "#", erase: " " };
+// the built-in kinds offered as a place's ground (SPEC §7.6); the terrain kinds are brushes
+const GROUND_KINDS = ["grassland", "farmland", "heath", "scrub", "forest", "hills", "mountains", "marsh", "desert", "snow", "water", "paved"];
+const MOVES_LABEL = { open: "open ground", difficult: "difficult ground", wade: "wading", swim: "swimming", impassable: "impassable" };
+const MOVES_CLASS = { difficult: "c-difficult", wade: "c-shallow-water", swim: "c-deep-water", impassable: "c-impassable" };
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 // what may sit inside what (SPEC §6.3), for "add inside"
 const INSIDE = {
   location: THINGS, passage: ["mob", "trap", "fixture", "event", "npc", "loot", "document"],
@@ -94,7 +99,7 @@ export function mount(element, options = {}) {
     const home = OPT.home?.href ? `<a class="home-link" href="${esc(OPT.home.href)}" title="${esc(OPT.home.title || "")}">${esc(OPT.home.label || "Home")}</a>` : "";
     const actions = (OPT.actions || []).map((a, i) => `<button class="btn" data-action="${i}">${esc(a.label)}</button>`).join("");
     return `<header class="topbar">
-      <h1>${home}<button class="world-title" data-sel="world" title="${esc(t("The world: title, game system, cell size"))}"></button></h1>
+      <h1>${home}<button class="world-title" data-sel="world" title="${esc(t("The world: title, game system, cell size, kinds of ground"))}"></button></h1>
       <div class="top-actions">
         <button class="btn" data-new>${esc(t("New"))}</button>
         <label class="btn">${esc(t("Open"))}<input data-open type="file" accept=".owf,.json,application/json" hidden></label>
@@ -298,7 +303,9 @@ export function mount(element, options = {}) {
   function renderToolOpts() {
     const box = $(".tool-opts");
     if (TOOL === "paint") {
-      box.innerHTML = `<span class="seg"><button data-shape="rect" aria-pressed="${SHAPE === "rect"}" title="${esc(t("Drag to paint a rectangle"))}">▭ ${esc(t("Rectangle"))}</button><button data-shape="cell" aria-pressed="${SHAPE === "cell"}" title="${esc(t("Drag to paint cell by cell"))}">✎ ${esc(t("Cells"))}</button></span>` + BRUSHES.map(([k, label]) => `<button class="brush b-${k}" data-brush="${k}" aria-pressed="${BRUSH === k}" title="${esc(t(BRUSH_TITLE[k] || label))}"><span class="sw"></span>${esc(t(label))}</button>`).join("");
+      box.innerHTML = `<span class="seg"><button data-shape="rect" aria-pressed="${SHAPE === "rect"}" title="${esc(t("Drag to paint a rectangle"))}">▭ ${esc(t("Rectangle"))}</button><button data-shape="cell" aria-pressed="${SHAPE === "cell"}" title="${esc(t("Drag to paint cell by cell"))}">✎ ${esc(t("Cells"))}</button></span>` + BRUSHES.map(([k, label]) => `<button class="brush b-${k}" data-brush="${k}" aria-pressed="${BRUSH === k}" title="${esc(t(BRUSH_TITLE[k] || label))}"><span class="sw"></span>${esc(t(label))}</button>`).join("")
+        // the world's own kinds of ground (OWF 0.11)
+        + Object.entries(W.ownKinds).filter(([k]) => !Object.hasOwn(BUILTIN_KINDS, k)).map(([k, d]) => `<button class="brush b-own" data-brush="${esc(k)}" aria-pressed="${BRUSH === k}" title="${esc(`${d.name || k}: ${t(MOVES_LABEL[d.moves] || "open ground")}`)}"><span class="sw ${MOVES_CLASS[d.moves] ? `sw-${esc(d.moves)}` : ""}"${HEX_COLOR.test(d.color || "") ? ` style="background-color:${d.color}"` : ""}></span>${esc(d.name || k)}</button>`).join("");
     } else if (TOOL === "thing") {
       box.innerHTML = PENDING
         ? `<span class="quiet">${esc(t("Click a cell to put “{0}” there.", W.nameOf(W.get(PENDING))))}</span> <button class="btn" data-cancel-pending>${esc(t("Cancel"))}</button>`
@@ -468,7 +475,7 @@ export function mount(element, options = {}) {
           marks.push(`<g class="mk t-${o?.type || "x"}${o?.id === SEL ? " sel" : ""}" data-id="${esc(info.id)}"><circle cx="${X}" cy="${Y}" r="${(U * 0.32).toFixed(1)}"/><text x="${X}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
         }
       }));
-      out.push(`<g class="${cls}${state}" data-loc="${esc(loc.id)}">${Object.entries(fills).map(([k, d]) => `<path class="c-${k}" d="${d.join("")}"/>`).join("")}</g>`);
+      out.push(`<g class="${cls}${state}" data-loc="${esc(loc.id)}">${Object.entries(fills).map(([k, d]) => fillPaths(k, d.join(""))).join("")}</g>`);
       out.push(`<path class="wall ${cls}${state}" d="${walls.splice(0).join("")}"/>`);
       if (n && !it.owner) {
         const [X, Y] = px([sx / n, sy / n]);
@@ -578,12 +585,54 @@ export function mount(element, options = {}) {
     if (h && o) h.textContent = W.nameOf(o);
   }
 
+  /** how a set of cells of one kind is drawn: a built-in kind by its class, one of the world's own
+   *  (OWF 0.11) in its colour and by how it moves */
+  function fillPaths(k, d) {
+    const own = Object.hasOwn(W.ownKinds, k) && !Object.hasOwn(BUILTIN_KINDS, k) ? W.ownKinds[k] : null;
+    if (!own) return `<path class="c-${k}" d="${d}"/>`;
+    const color = HEX_COLOR.test(own.color || "") ? `<path class="c-floor" style="fill:${own.color}" d="${d}"/>` : "";
+    const how = MOVES_CLASS[own.moves];
+    return (color || `<path class="c-floor" d="${d}"/>`) + (how && !(color && (own.moves === "wade" || own.moves === "swim")) ? `<path class="${how}" d="${d}"/>` : "");
+  }
+  /** the world's own kinds of ground (OWF 0.11, SPEC §7.6), in the world's panel */
+  function kindsPanel() {
+    const rows = Object.entries(W.ownKinds).map(([k, d]) => {
+      const builtin = Object.hasOwn(BUILTIN_KINDS, k);
+      const moves = `<select data-kind-prop="moves" aria-label="${esc(t("How it moves"))}">${(builtin ? ["", ...MOVES] : MOVES).map((m) => `<option value="${m}"${(d.moves || "") === m ? " selected" : ""}>${esc(m ? t(MOVES_LABEL[m]) : t("— default: {0}", t(MOVES_LABEL[BUILTIN_KINDS[k].moves])))}</option>`).join("")}</select>`;
+      return `<div class="kind-row" data-kind="${esc(k)}">
+        <div class="kind-line"><input data-kind-key value="${esc(k)}" aria-label="${esc(t("Key"))}" title="${esc(t("How places name it: lowercase letters, digits and hyphens"))}"${builtin ? " readonly" : ""}>
+        <input data-kind-prop="name" value="${esc(d.name || "")}" placeholder="${esc(t("Name"))}" aria-label="${esc(t("Name"))}">
+        <input type="color" data-kind-prop="color" value="${esc(HEX_COLOR.test(d.color || "") ? d.color : BUILTIN_KINDS[k]?.color || "#888888")}" aria-label="${esc(t("Colour"))}" title="${esc(t("Colour on maps"))}">
+        <button class="btn small" data-kind-del="${esc(k)}" title="${esc(t("Remove this kind"))}">×</button></div>
+        <div class="kind-line">${moves}</div>
+        <textarea data-kind-prop="notes" rows="2" placeholder="${esc(t("DM notes: its rules in your game"))}">${esc(d.notes || "")}</textarea>
+      </div>`;
+    }).join("");
+    return `<h3>${esc(t("Kinds of ground"))}</h3>
+      <p class="quiet small">${esc(t("Ground of your own, beyond forest, marsh, hills… (SPEC §7.6): an ice shelf, a lava field. Each moves in one of five ways; places use it as their ground, and it is a brush on plans."))}</p>
+      <div class="kinds">${rows}</div>
+      <p><button class="btn small" data-kind-add>+ ${esc(t("Kind of ground"))}</button></p>`;
+  }
+  function editKind(el) {
+    const key = el.closest("[data-kind]").dataset.kind;
+    if (el.matches("[data-kind-key]")) {
+      const to = el.value.trim().toLowerCase();
+      if (to === key) return;
+      return edit(() => W.renameKind(key, to));
+    }
+    const prop = el.dataset.kindProp, v = el.value.trim();
+    edit(() => {
+      const d = W.info.kinds[key];
+      if (v) d[prop] = v; else delete d[prop];
+    }, { panel: prop !== "notes" && prop !== "name" });
+  }
   function worldPanel() {
     const fields = WORLD_FIELDS.map((f) => field(f, W.info, f.key)).join("");
     const counts = {};
     for (const o of W.doc.objects) counts[o.type] = (counts[o.type] || 0) + 1;
     return `<div class="ph"><span class="type">${esc(t("World"))}</span><h2>${esc(W.info.title || "")}</h2></div>
       <form class="fields" data-obj="world" onsubmit="return false">${fields}</form>
+      ${kindsPanel()}
       <p class="quiet small">${esc(t("Format version {0}.", W.doc.version))} ${Object.entries(counts).map(([k, n]) => `${n} ${esc(t(TYPE_LABEL[k] || k))}`).join(" · ")}</p>`;
   }
 
@@ -715,7 +764,8 @@ export function mount(element, options = {}) {
       case "enum": {
         let def = tv ?? f.def;
         if (path === "closure") def = ["door", "gate", "trapdoor"].includes(W.value(o, "nature")) ? "closed" : "open";
-        const opts = f.options.map((k) => {
+        const options = f.options === "kinds" ? ["", ...GROUND_KINDS, ...Object.keys(W.ownKinds).filter((k) => !Object.hasOwn(BUILTIN_KINDS, k))] : f.options;
+        const opts = options.map((k) => {
           const text = k === "" ? (def !== undefined ? t("— default: {0}", optLabel(f, def, o)) : "—") : optLabel(f, k, o);
           return `<option value="${esc(k)}"${(v ?? "") === k ? " selected" : ""}>${esc(text)}</option>`;
         }).join("");
@@ -778,6 +828,7 @@ export function mount(element, options = {}) {
     return `<input data-path="${esc(path)}" data-type="${range ? "range" : c.key === "range" ? "range" : "text"}" value="${esc(v ?? "")}"${c.hint ? ` placeholder="${esc(c.hint)}"` : ""}${style}>`;
   }
   function optLabel(f, k, o) {
+    if (f.options === "kinds" && W.ownKinds[k]?.name) return W.ownKinds[k].name;
     const l = f.labels?.[k];
     if (!l) return t(k);
     return t(l).replace("{a}", W.nameOf(W.get(o.a))).replace("{b}", W.nameOf(W.get(o.b)));
@@ -1268,6 +1319,16 @@ export function mount(element, options = {}) {
     if ((b = T("[data-tool]"))) return setTool(b.dataset.tool);
     if ((b = T("[data-shape]"))) { SHAPE = b.dataset.shape; return renderToolOpts(); }
     if ((b = T("[data-brush]"))) { BRUSH = b.dataset.brush; return renderToolOpts(); }
+    if (T("[data-kind-add]")) {
+      let key = "new-kind";
+      for (let i = 2; Object.hasOwn(W.ownKinds, key) || Object.hasOwn(BUILTIN_KINDS, key); i++) key = `new-kind-${i}`;
+      return edit(() => { (W.info.kinds ||= {})[key] = { name: t("New kind"), moves: "difficult", color: "#9aa7b0" }; });
+    }
+    if ((b = T("[data-kind-del]"))) {
+      const key = b.dataset.kindDel, uses = W.usesOfKind(key);
+      if (uses.length && !Object.hasOwn(BUILTIN_KINDS, key)) return alert(t("{0} places use “{1}”: change their ground or terrain first.", uses.length, W.ownKinds[key]?.name || key));
+      return edit(() => { delete W.info.kinds[key]; if (!Object.keys(W.info.kinds).length) delete W.info.kinds; if (BRUSH === key) BRUSH = "floor"; });
+    }
     if (T("[data-cancel-pending]")) { PENDING = null; return render({ panel: false }); }
     if ((b = T("[data-zoom]"))) { U = Math.max(10, Math.min(80, Math.round(U * (b.dataset.zoom > 0 ? 1.25 : 0.8)))); return renderLevel(); }
     if ((b = T("[data-inside]"))) return openInside(b.dataset.inside);
@@ -1368,6 +1429,7 @@ export function mount(element, options = {}) {
       if (el.value) edit(() => setPath(o, path, [...(getPath(o, path) || []), el.value]));
       return;
     }
+    if (el.closest("[data-kind]") && el.matches("[data-kind-key], [data-kind-prop]")) return editKind(el);
     if (!el.matches("[data-path]")) return;
     const o = formObj(el);
     if (!o) return;

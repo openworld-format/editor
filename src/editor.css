@@ -135,6 +135,16 @@
   .b-shallow-water .sw { background: var(--c-shallow); }
   .b-deep-water .sw { background: var(--c-deep); }
   .b-impassable .sw { background: repeating-linear-gradient(45deg, var(--wall) 0 1.5px, transparent 1.5px 4px), repeating-linear-gradient(-45deg, var(--wall) 0 1.5px, color-mix(in srgb, var(--wall) 25%, var(--floor)) 1.5px 4px); }
+  /* the world's own kinds of ground (OWF 0.11): their colour, and how they move over it */
+  .b-own .sw { background-color: var(--floor); }
+  .b-own .sw-difficult { background-image: repeating-linear-gradient(45deg, var(--c-hatch) 0 1.5px, transparent 1.5px 4px); }
+  .b-own .sw-impassable { background-image: repeating-linear-gradient(45deg, var(--wall) 0 1.5px, transparent 1.5px 4px), repeating-linear-gradient(-45deg, var(--wall) 0 1.5px, transparent 1.5px 4px); }
+  .kinds { display: grid; gap: 10px; margin: 6px 0; }
+  .kind-row { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--line, #8884); border-radius: 6px; }
+  .kind-line { display: flex; gap: 6px; align-items: center; }
+  .kind-line input:not([type=color]) { flex: 1; min-width: 0; }
+  .kind-line input[type=color] { width: 34px; height: 28px; padding: 0; border: none; background: none; }
+  .kind-row textarea { width: 100%; }
   .b-solid .sw { background: var(--c-solid); }
   .b-erase .sw { background: none; border-style: dashed; }
   .zoom { display: flex; gap: 4px; }

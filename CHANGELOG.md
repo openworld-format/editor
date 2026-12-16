@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 — 2026-12-16
+
+For OWF 0.11. Worlds are saved in version 0.11; older ones open as before. When a world from before 0.11 is opened, the editor says how many places now count as difficult ground, because from 0.11 a place's ground also sets how the party moves there.
+
+- **Kinds of ground** in the world's panel: add ground of your own (an ice shelf, a lava field) with a name, how it moves (open, difficult, wading, swimming, impassable), a colour and notes for the DM. Renaming one renames it everywhere it is used, and one in use cannot be removed.
+- The world's kinds can be chosen as a place's **Ground**, and they are **brushes** on plans, drawn in their own colour.
+- Needs openworld-core 0.5.
+
 ## 0.7.0 — 2026-12-15
 
 For OWF 0.10. Worlds are saved in version 0.10; older ones open as before and need no change.
