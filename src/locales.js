@@ -129,6 +129,10 @@ const fr = {
   "Click or drag along a wall between two spaces for a door; in a room for stairs, a ladder, a trapdoor…": "Clique ou fais glisser le long d’un mur entre deux espaces pour une porte ; dans une pièce pour un escalier, une échelle, une trappe…",
   "There is already a place named “{0}”: {1}. Keep this name anyway?": "Il y a déjà un lieu nommé « {0} » : {1}. Garder ce nom quand même ?",
   "Another place has this name: {0}.": "Un autre lieu porte ce nom : {0}.",
+  // the editor's own dialogs, in place of the browser's
+  "Another place has this name": "Un autre lieu porte ce nom", "Keep the name": "Garder ce nom",
+  Continue: "Continuer", "Open it": "L’ouvrir", "Open “{0}”?": "Ouvrir « {0} » ?",
+  "“{0}” has changes that were not downloaded. Opening another world replaces it: download it first to keep them.": "« {0} » a des changements qui n’ont pas été téléchargés. Ouvrir un autre monde le remplace : télécharge-le d’abord pour les garder.",
   "Put it under another place": "Le mettre dans un autre lieu", "Move to…": "Déplacer vers…",
   "Make a new place around it, such as the building around a flat": "Créer un nouveau lieu autour, comme l’immeuble autour d’un appartement",
   "Put inside a new place…": "Mettre dans un nouveau lieu…", "A new place around {0}": "Un nouveau lieu autour de {0}",

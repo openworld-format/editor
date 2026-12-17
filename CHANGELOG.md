@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0 — 2026-12-17
+
+- **Questions and messages in the page.** Deleting, opening a file over unsaved work, starting a new world, giving a place a name another place has: all ask in the editor's own dialog, not the browser's. Errors show in the page.
+- **Unsaved work is not lost to a link.** Opening the editor on a world (from the viewer's "Edit") while the world kept in this browser has changes that were not downloaded keeps those changes and asks first: download them, or open the other world.
+- **Stairs down from a room on no level** (a cellar under a room) give the new room its own plan, with the passage on it, so both ends are drawn.
+- A check typed into a field is shown back the way it is stored ("Perception DC 15").
+- In the tree, "no plan" is only shown for places with neither a plan nor rooms placed on one.
+- **Labels on the plan.** A group's unnamed parts get one italic label for the group instead of one per part. Names over 28 characters are shortened. Labels that would overlap are hidden, the current and selected room's first.
+
 ## 0.11.1 — 2026-12-16
 
 - The ground drawing announced in 0.11.0, which that release missed: a file-sync conflict had split it off into a stray copy of `src/editor.js`, published by mistake. Use this version rather than 0.11.0.

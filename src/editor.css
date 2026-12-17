@@ -181,6 +181,7 @@
   .plan .mk.sel text { fill: var(--panel); }
   .plan .room-name { font-size: 11px; text-anchor: middle; fill: var(--quiet); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
   .plan .room-name.active { fill: var(--accent); font-weight: 600; }
+  .plan .room-name.group { font-style: italic; }
   /* stacked levels: the others faded under the one drawn */
   .plan .other-level { opacity: .18; pointer-events: none; }
   .plan .other-level .c-floor { fill: var(--floor-other); }
