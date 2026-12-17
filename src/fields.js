@@ -143,13 +143,13 @@ export function parseCheck(s) {
   if (!s) return undefined;
   // "skill DC" or "skill DC — note": the first number after a space that ends the text or comes
   // before a dash; looked for one number at a time, so a long text stays quick
-  const num = /\s+(\d+)/g;
+  const num = /\s(\d+)/g;
   for (let m = num.exec(s); m; m = num.exec(s)) {
     if (m.index === 0) continue;
     const rest = s.slice(num.lastIndex);
     const note = rest && /^\s+[—–-]\s+(\S.*)$/.exec(rest);
     if (rest && !note) continue;
-    const c = { skill: s.slice(0, m.index), dc: Number(m[1]) };
+    const c = { skill: s.slice(0, m.index).trimEnd(), dc: Number(m[1]) };
     if (note) c.note = note[1];
     return c;
   }
