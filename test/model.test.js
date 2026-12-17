@@ -58,6 +58,20 @@ test("hex room keeps shifted rows on odd rows of the level", () => {
   assert.ok(S.parse(w.get("ford").shape).hex, "a one-row hex room still reads as hex");
 });
 
+test("stairs down to a new room on no level: the room gets a plan of its own, with the stairs", () => {
+  const w = new World(blankWorld({ title: "Keep" }));
+  const hall = w.addLocation({ name: "Hall", parent: w.root.id, kind: "square" });
+  w.placeAt(hall.id, 0, 0);
+  w.paint(hall.id, [{ x: 1, y: 0, c: "." }, { x: 2, y: 0, c: "." }, { x: 2, y: 1, c: "." }]);
+  const p = w.addPassage({ fromId: hall.id, cells: [[2, 0], [2, 1]], side: null, vertical: "down", nature: "stairs", target: { sibling: "Cellar" } });
+  const cellar = w.get(p.b);
+  assert.equal(cellar.origin, undefined);
+  const g = cellar.legend && Object.entries(cellar.legend).find(([, v]) => v === p.id || v?.id === p.id);
+  assert.ok(g, "the stairs are in the cellar's legend");
+  assert.equal(cellar.shape, `${g[0]}\n${g[0]}`);
+  assert.equal(p.side_b.direction, "up");
+});
+
 test("stairs to a new place line up", () => {
   const w = new World(blankWorld({ title: "Inn" }));
   const ground = w.addLocation({ name: "Ground floor", parent: w.root.id, kind: "square" });

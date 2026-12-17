@@ -171,7 +171,7 @@ export function mount(element, options = {}) {
     saveTimer = setTimeout(() => {
       if (OPT.onChange) OPT.onChange(structuredClone(W.doc));
       if (STORE) {
-        try { localStorage.setItem(STORE, JSON.stringify({ text: text(), name: FILE, kinds: [...W.kinds] })); }
+        try { localStorage.setItem(STORE, JSON.stringify({ text: text(), name: FILE, kinds: [...W.kinds], dirty: DIRTY })); }
         catch (err) { console.warn("openworld-editor: the world could not be kept in this browser", err); }
       }
     }, 250);
@@ -187,7 +187,7 @@ export function mount(element, options = {}) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    if (body === text()) DIRTY = false;
+    if (body === text()) { DIRTY = false; save(); }
   }
   // the story of an older world, taken out when it was opened (SPEC §12)
   let STORY = null;
@@ -212,7 +212,7 @@ export function mount(element, options = {}) {
   }
   function edit(fn, opts) {
     begin();
-    try { fn(); } catch (err) { console.error(err); restore(UNDO.pop()); alert(err.message); }
+    try { fn(); } catch (err) { console.error(err); restore(UNDO.pop()); note(err.message); }
     done(opts);
   }
   function restore(s) {
@@ -316,7 +316,7 @@ export function mount(element, options = {}) {
       if (depth > 40) return "";
       const kids = W.rooms(loc.id);
       const cls = [loc.id === SEL ? "sel" : "", loc.id === ACTIVE ? "active" : "", loc.id === LEVEL ? "level" : ""].join(" ");
-      return `<li><button class="node ${cls}" data-sel="${esc(loc.id)}"${loc === W.root ? "" : ` draggable="true" data-drag="${esc(loc.id)}"`}>${esc(W.nameOf(loc))}${loc.shape ? "" : `<small>${esc(t("no plan"))}</small>`}</button>${kids.length ? `<ul>${kids.map((k) => node(k, depth + 1)).join("")}</ul>` : ""}</li>`;
+      return `<li><button class="node ${cls}" data-sel="${esc(loc.id)}"${loc === W.root ? "" : ` draggable="true" data-drag="${esc(loc.id)}"`}>${esc(W.nameOf(loc))}${loc.shape || W.placed(loc.id).some((r) => r.origin) ? "" : `<small>${esc(t("no plan"))}</small>`}</button>${kids.length ? `<ul>${kids.map((k) => node(k, depth + 1)).join("")}</ul>` : ""}</li>`;
     };
     const orphans = W.doc.objects.filter((o) => o.type === "location" && !o.template && o.parent && !W.get(o.parent));
     $(".tree").innerHTML = `<ul>${node(W.root, 0)}</ul>` + (orphans.length ? `<div class="pane-head">${esc(t("Outside the world"))}</div><ul>${orphans.map((o) => node(o, 0)).join("")}</ul>` : "");
@@ -421,7 +421,7 @@ export function mount(element, options = {}) {
     let grid = "";
     for (let y = VIEW.minY; y <= VIEW.maxY; y++) for (let x = VIEW.minX; x <= VIEW.maxX; x++) grid += poly(corners(x, y));
     const out = [`<path class="grid" d="${grid}"/>`];
-    const walls = [], doors = [], marks = [], labels = [];
+    const walls = [], doors = [], marks = [], labels = [], groupAt = {};
     // the other levels: their floors and walls, faded, under this one
     if (!LV_ONLY) for (const { g, ox, oy } of others) {
       const cells = [], edges = [];
@@ -475,12 +475,22 @@ export function mount(element, options = {}) {
       out.push(`<g class="${cls}${state}" data-loc="${esc(loc.id)}">${Object.entries(fills).map(([k, d]) => fillPaths(k, d.join(""), loc)).join("")}</g>`);
       out.push(`<path class="wall ${cls}${state}" d="${walls.splice(0).join("")}"/>`);
       if (n && !it.owner) {
-        const [X, Y] = px([sx / n, sy / n]);
-        labels.push(`<text class="room-name${state}" x="${X}" y="${Y}" dy=".35em">${esc(W.nameOf(loc))}</text>`);
+        // an unnamed part of a group is not named on its own: its group is, once (§7.7)
+        const group = !W.value(loc, "name") && W.isGroup(loc.parent) ? loc.parent : null;
+        if (group && !state) (groupAt[group] ||= []).push({ x: sx / n, y: sy / n, n });
+        else labels.push(roomLabel(W.nameOf(loc), sx / n, sy / n, n, state));
       }
+    }
+    // a group's name at the middle of its parts on this map, on the part nearest that middle
+    for (const [gid, parts] of Object.entries(groupAt)) {
+      const all = parts.reduce((a, p) => a + p.n, 0);
+      const mx = parts.reduce((a, p) => a + p.x * p.n, 0) / all, my = parts.reduce((a, p) => a + p.y * p.n, 0) / all;
+      const at = parts.reduce((b, p) => ((p.x - mx) ** 2 + (p.y - my) ** 2 < (b.x - mx) ** 2 + (b.y - my) ** 2 ? p : b), parts[0]);
+      labels.push(roomLabel(W.nameOf(W.get(gid)), at.x, at.y, all, " group"));
     }
     out.push(...doors, ...marks, ...labels, `<path class="hover" d=""/>`);
     svg.innerHTML = out.join("");
+    declutter();
 
     // keep what was under the pointer where it was, when the level grew or moved
     const sh = W.lastShift && W.lastShift.level === LEVEL ? W.lastShift : { dx: 0, dy: 0 };
@@ -1100,6 +1110,25 @@ export function mount(element, options = {}) {
     tip.hidden = false;
   }
 
+  // a room's name on the plan; long names are shortened (pointing at the room shows the whole name)
+  function roomLabel(name, x, y, n, state) {
+    const [X, Y] = px([x, y]);
+    const short = name.length > 28 ? `${name.slice(0, 27)}…` : name;
+    return `<text class="room-name${state}" x="${X}" y="${Y}" dy=".35em" data-n="${n}">${esc(short)}</text>`;
+  }
+  // names that would overlap are hidden: the room being drawn or selected first, then the biggest
+  function declutter() {
+    const first = (el) => (/\b(active|sel)\b/.test(el.getAttribute("class")) ? 1 : 0);
+    const els = [...svg.querySelectorAll(".room-name")].sort((a, b) => first(b) - first(a) || b.dataset.n - a.dataset.n);
+    const kept = [];
+    for (const el of els) {
+      let r;
+      try { r = el.getBBox(); } catch { return; } // not displayed
+      const hit = kept.some((k) => r.x < k.x + k.width + 4 && r.x + r.width + 4 > k.x && r.y < k.y + k.height && r.y + r.height > k.y);
+      if (hit) el.setAttribute("visibility", "hidden"); else kept.push(r);
+    }
+  }
+
   // ---------- dialogs ----------
 
   function ask(title, html, onOk, okLabel = t("Create")) {
@@ -1111,6 +1140,26 @@ export function mount(element, options = {}) {
   }
   function message(title, lines, extra = "") {
     dlg.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul><menu>${extra}<button value="ok" class="btn primary">OK</button></menu></form>`;
+    dlg.onclose = null;
+    dlg.showModal();
+  }
+
+  // the browser's alert() and confirm() are not used: they stop the page, and some browsers and
+  // tools answer them by themselves
+  function closeDlg() { if (dlg.open) { dlg.onclose = null; dlg.close(); } }
+  /** a question: onOk runs only if the user says yes */
+  function confirmIn(title, paras, onOk, okLabel, danger = false) {
+    closeDlg();
+    dlg.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${[].concat(paras).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join("")}<menu><button value="ok" class="btn ${danger ? "danger-btn" : "primary"}">${esc(okLabel)}</button><button value="cancel" class="btn" formnovalidate>${esc(t("Cancel"))}</button></menu></form>`;
+    dlg.returnValue = "";
+    dlg.onclose = () => { if (dlg.returnValue === "ok") onOk(); };
+    dlg.showModal();
+    dlg.querySelector("button[value=cancel]").focus();
+  }
+  /** a message, with OK */
+  function note(text) {
+    closeDlg();
+    dlg.innerHTML = `<form method="dialog"><p>${esc(text)}</p><menu><button value="ok" class="btn primary">OK</button></menu></form>`;
     dlg.onclose = null;
     dlg.showModal();
   }
@@ -1151,11 +1200,12 @@ export function mount(element, options = {}) {
       const target = to === "existing" ? { existing: fd.get("existing") }
         : to === "place" ? { place: String(fd.get("place")).trim() || t("New place"), room: String(fd.get("room")).trim() || t("Entrance"), kind: fd.get("kind") }
         : { sibling: String(fd.get("sibling")).trim() || t("New room") };
-      if (target.sibling !== undefined && !nameOk(target.sibling)) return;
-      if (target.place !== undefined && (!nameOk(target.place) || !nameOk(target.room))) return;
-      let p;
-      edit(() => { p = W.addPassage({ fromId: A.id, cells, side, vertical: fd.get("vertical"), nature: fd.get("nature"), name: String(fd.get("name") || "").trim(), target }); });
-      if (p) { SEL = p.id; render(); }
+      const names = target.sibling !== undefined ? [target.sibling] : target.place !== undefined ? [target.place, target.room] : [];
+      namesOk(names, () => {
+        let p;
+        edit(() => { p = W.addPassage({ fromId: A.id, cells, side, vertical: fd.get("vertical"), nature: fd.get("nature"), name: String(fd.get("name") || "").trim(), target }); });
+        if (p) { SEL = p.id; render(); }
+      });
     });
     // typing a name picks its choice
     dlg.querySelectorAll("input[name=sibling], input[name=place], input[name=room], select[name=kind], select[name=existing]").forEach((i) => i.addEventListener("focus", () => {
@@ -1169,24 +1219,27 @@ export function mount(element, options = {}) {
     const P = W.get(LEVEL);
     ask(t("New room in {0}", W.nameOf(P)), `<label class="f">${esc(t("Name"))}<input name="name" required autocomplete="off"></label>`, (fd) => {
       const name = String(fd.get("name")).trim();
-      if (!nameOk(name)) return;
-      let r;
-      edit(() => {
-        r = W.addLocation({ name, parent: P.id, kind: W.levelKind(P.id) });
+      namesOk([name], () => {
+        let r;
+        edit(() => {
+          r = W.addLocation({ name, parent: P.id, kind: W.levelKind(P.id) });
+          ACTIVE = r.id;
+          paintCells(list);
+        });
         ACTIVE = r.id;
-        paintCells(list);
+        select(r.id);
       });
-      ACTIVE = r.id;
-      select(r.id);
     });
   }
 
-  /** a place named like another: the user is warned, and may keep the name */
-  function nameOk(name, exceptId) {
-    const same = W.sameName(name, exceptId);
-    if (!same.length) return true;
+  /** places named like others: the user is warned about each, and may keep the names; then go() */
+  function namesOk(names, go) {
+    const [name, ...rest] = names;
+    if (name === undefined) return go();
+    const same = W.sameName(name);
+    if (!same.length) return namesOk(rest, go);
     const where = same.map((o) => W.ancestors(o.id).map((a) => W.nameOf(a)).join(" › ")).join("; ");
-    return confirm(t("There is already a place named “{0}”: {1}. Keep this name anyway?", name, where));
+    confirmIn(t("Another place has this name"), t("There is already a place named “{0}”: {1}. Keep this name anyway?", name, where), () => namesOk(rest, go), t("Keep the name"));
   }
 
   /** a key made for a passage: loot in a room the user picks, linked as what opens it */
@@ -1223,23 +1276,27 @@ export function mount(element, options = {}) {
     const P = W.get(parentId);
     ask(t("New room in {0}", W.nameOf(P)), `<label class="f">${esc(t("Name"))}<input name="name" required autocomplete="off"></label>
       ${!P.shape && !W.rooms(P.id).some((r) => r.shape) ? `<label class="f">${esc(t("Grid"))}<select name="kind"><option value="${W.levelKind(P.id)}">${esc(t(W.levelKind(P.id) === "hex" ? "hexes" : "squares"))}</option><option value="${W.levelKind(P.id) === "hex" ? "square" : "hex"}">${esc(t(W.levelKind(P.id) === "hex" ? "squares" : "hexes"))}</option></select></label>` : ""}`, (fd) => {
-      if (!nameOk(String(fd.get("name")).trim())) return;
-      let r;
-      edit(() => {
-        const kind = fd.get("kind") || W.levelKind(P.id);
-        if (fd.get("kind")) W.kinds.set(`level:${P.id}`, kind);
-        r = W.addLocation({ name: String(fd.get("name")).trim(), parent: P.id, kind });
+      namesOk([String(fd.get("name")).trim()], () => {
+        let r;
+        edit(() => {
+          const kind = fd.get("kind") || W.levelKind(P.id);
+          if (fd.get("kind")) W.kinds.set(`level:${P.id}`, kind);
+          r = W.addLocation({ name: String(fd.get("name")).trim(), parent: P.id, kind });
+        });
+        LEVEL = P.id;
+        ACTIVE = r.id;
+        SEL = r.id;
+        TOOL = "paint";
+        render();
       });
-      LEVEL = P.id;
-      ACTIVE = r.id;
-      SEL = r.id;
-      TOOL = "paint";
-      render();
     });
   }
 
   function newWorld() {
-    if (DIRTY && !confirm(t("Start a new world? “{0}” will be closed: download it first to keep your changes.", W.info.title || ""))) return;
+    if (DIRTY) return confirmIn(t("New world"), t("Start a new world? “{0}” will be closed: download it first to keep your changes.", W.info.title || ""), askNewWorld, t("Continue"));
+    askNewWorld();
+  }
+  function askNewWorld() {
     ask(t("New world"), `<label class="f">${esc(t("Title"))}<input name="title" required autocomplete="off"></label>
       <label class="f">${esc(t("Grid"))}<select name="kind"><option value="square">${esc(t("squares"))}</option><option value="hex">${esc(t("hexes"))}</option></select></label>
       <label class="f">${esc(t("Cell size"))}<span class="pair"><input name="size" type="number" min="0" step="any" value="5"><input name="unit" value="ft" list="owe-units"></span></label>`, (fd) => {
@@ -1257,16 +1314,17 @@ export function mount(element, options = {}) {
 
   function remove(id) {
     const o = W.get(id);
-    if (o === W.root) return alert(t("The world's first place cannot be deleted."));
+    if (o === W.root) return note(t("The world's first place cannot be deleted."));
     const { gone, refs } = W.removal(id);
     const others = gone.filter((g) => g.id !== id);
-    let msg = t("Delete “{0}”?", W.nameOf(o));
-    if (others.length) msg += "\n\n" + t("This also deletes: {0}.", others.map((g) => W.nameOf(g)).join(", "));
-    if (refs.length) msg += "\n\n" + t("These point at it and will no longer: {0}.", refs.map((r) => W.nameOf(r)).join(", "));
-    if (!confirm(msg)) return;
-    const back = o.type === "location" ? o.parent : o.type === "passage" ? ACTIVE : o.parent;
-    edit(() => W.remove(id));
-    select(W.get(back) ? back : W.root.id);
+    confirmIn(t("Delete “{0}”?", W.nameOf(o)), [
+      others.length && t("This also deletes: {0}.", others.map((g) => W.nameOf(g)).join(", ")),
+      refs.length && t("These point at it and will no longer: {0}.", refs.map((r) => W.nameOf(r)).join(", ")),
+    ], () => {
+      const back = o.type === "location" ? o.parent : o.type === "passage" ? ACTIVE : o.parent;
+      edit(() => W.remove(id));
+      select(W.get(back) ? back : W.root.id);
+    }, t("Delete"), true);
   }
 
   // ---------- preview ----------
@@ -1310,7 +1368,7 @@ export function mount(element, options = {}) {
     }
     if ((b = T("[data-kind-del]"))) {
       const key = b.dataset.kindDel, uses = W.usesOfKind(key);
-      if (uses.length && !Object.hasOwn(BUILTIN_KINDS, key)) return alert(t("{0} places use “{1}”: change their ground or terrain first.", uses.length, W.ownKinds[key]?.name || key));
+      if (uses.length && !Object.hasOwn(BUILTIN_KINDS, key)) return note(t("{0} places use “{1}”: change their ground or terrain first.", uses.length, W.ownKinds[key]?.name || key));
       return edit(() => { delete W.info.kinds[key]; if (!Object.keys(W.info.kinds).length) delete W.info.kinds; if (BRUSH === key) BRUSH = "floor"; });
     }
     if (T("[data-cancel-pending]")) { PENDING = null; return render({ panel: false }); }
@@ -1326,7 +1384,7 @@ export function mount(element, options = {}) {
       const [dx, dy] = b.dataset.move.split(",").map(Number);
       let ok = true;
       edit(() => { ok = W.move(SEL, dx, dy); });
-      if (!ok) { UNDO.pop(); alert(t("Another room is in the way.")); }
+      if (!ok) { UNDO.pop(); note(t("Another room is in the way.")); }
       return;
     }
     if ((b = T("[data-reparent]"))) return moveTo(b.dataset.reparent);
@@ -1334,9 +1392,10 @@ export function mount(element, options = {}) {
       const id = b.dataset.wrap;
       ask(t("A new place around {0}", W.nameOf(W.get(id))), `<label class="f">${esc(t("Name"))}<input name="name" required autocomplete="off" placeholder="${esc(t("a building, a floor, a district…"))}"></label>`, (fd) => {
         const name = String(fd.get("name")).trim();
-        if (!nameOk(name)) return;
-        edit(() => W.wrap(id, name));
-        select(id);
+        namesOk([name], () => {
+          edit(() => W.wrap(id, name));
+          select(id);
+        });
       });
       return;
     }
@@ -1394,8 +1453,9 @@ export function mount(element, options = {}) {
       const f = el.files[0];
       el.value = "";
       if (!f) return;
-      if (DIRTY && !confirm(t("Open “{0}”? “{1}” will be closed: download it first to keep your changes.", f.name, W.info.title || ""))) return;
-      f.text().then((txt) => { try { load(txt, f.name); save(); } catch (err) { alert(err instanceof SyntaxError ? t("This file is not valid JSON.") : err.message); } });
+      const read = () => f.text().then((txt) => { try { load(txt, f.name); save(); } catch (err) { note(err instanceof SyntaxError ? t("This file is not valid JSON.") : err.message); } });
+      if (DIRTY) return confirmIn(t("Open"), t("Open “{0}”? “{1}” will be closed: download it first to keep your changes.", f.name, W.info.title || ""), read, t("Continue"));
+      read();
       return;
     }
     if (el.matches("[data-thing]")) { THING = el.value; return; }
@@ -1429,6 +1489,7 @@ export function mount(element, options = {}) {
       const whole = el.dataset.whole;
       if (whole) { const g = getPath(o, whole); if (g && (g.size === undefined || !g.unit)) { if (g.size === undefined && !g.unit) setPath(o, whole, undefined); } }
     }, { panel: structural });
+    if (el.dataset.type === "check") el.value = checkText(v);
   });
   // the tree: a place dropped on another goes inside it
   let DRAGGED = null;
@@ -1509,17 +1570,32 @@ export function mount(element, options = {}) {
 
   // ---------- start ----------
 
-  let start = OPT.world;
-  let kinds = null;
-  if (!start && STORE) {
-    try {
-      const kept = JSON.parse(localStorage.getItem(STORE) || "null");
-      if (kept?.text) { start = kept.text; FILE = kept.name; kinds = kept.kinds; }
-    } catch { /* nothing kept */ }
+  let kept = null;
+  if (STORE) { try { kept = JSON.parse(localStorage.getItem(STORE) || "null"); } catch { /* nothing kept */ } }
+  if (!kept?.text) kept = null;
+  const given = OPT.world;
+  const givenText = typeof given === "string" ? given : given ? JSON.stringify(given) : null;
+  if (given && kept?.dirty && kept.text !== givenText) {
+    // a world is given, but the one kept here has changes that were not downloaded: it stays
+    // open until the user says to replace it
+    load(kept.text, kept.name, kept.kinds);
+    DIRTY = true;
+    let title = "";
+    try { title = (typeof given === "string" ? JSON.parse(given) : given).world?.title || ""; } catch { /* named below by its file */ }
+    confirmIn(t("Open “{0}”?", title || OPT.fileName || t("Untitled world")),
+      t("“{0}” has changes that were not downloaded. Opening another world replaces it: download it first to keep them.", W.info.title || t("Untitled world")),
+      () => { try { load(given, OPT.fileName); save(); } catch (err) { note(err instanceof SyntaxError ? t("This file is not valid JSON.") : err.message); } },
+      t("Open it"));
+  } else if (given) {
+    load(given, OPT.fileName);
+    save();
+  } else if (kept) {
+    load(kept.text, OPT.fileName || kept.name, kept.kinds);
+    DIRTY = !!kept.dirty; // still not downloaded, since it was kept
+  } else {
+    load(blankWorld({ title: t("New world") }), OPT.fileName);
+    save();
   }
-  const name = OPT.fileName || FILE;
-  load(start || blankWorld({ title: t("New world") }), name, kinds);
-  if (!start) save();
 
   const api = {
     /** a copy of the world being edited */

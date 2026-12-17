@@ -443,7 +443,17 @@ export class World {
       const list = acrossIn(to.parent) || (to.level && to.level !== from.level ? cells.map(onLevel) : null);
       const occ = list && this.occupancy(to.parent, to.level);
       if (list && list.every(([ax, ay]) => !occ.get(`${ax},${ay}`))) placeNew(list);
-      if (!to.origin) delete to.level; // not placed: it gets a level when it is drawn
+      if (!to.origin) {
+        delete to.level; // not placed: it gets a level when it is drawn
+        // stairs (or a ladder, a trapdoor…) to a room that is on no level: the room gets a plan of
+        // its own, made of the passage's cells, so the passage is on the plans of both its ends
+        if (!side) {
+          this.kinds.set(to.id, this.kindOf(from));
+          const x0 = Math.min(...cells.map(([cx]) => cx)), y0 = Math.min(...cells.map(([, cy]) => cy));
+          const top = fg.hex ? y0 - mod(y0, 2) : y0; // hex rows keep their offset
+          this.paint(to.id, cells.map(([cx, cy]) => ({ x: cx - x0, y: cy - top, c: this.glyphOf(to, p.id) })));
+        }
+      }
     } else if (target.place !== undefined) {
       // a new place: its first room where the passage leads, on a grid of its own (floors line up)
       let list = cells.map((cc) => onLevel(across(cc)));
