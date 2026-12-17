@@ -59,8 +59,8 @@ jobs:
           API: https://sonarcloud.io/api
         run: |
           for i in $(seq 1 40); do
-            REV=$(curl -fsS "$API/project_analyses/search?project=$PROJECT&branch=main&ps=1" \
-              | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).analyses[0]?.revision ?? ""))')
+            curl -fsS -o analyses.json "$API/project_analyses/search?project=$PROJECT&branch=main&ps=1"
+            REV=$(jq -r '.analyses[0].revision // ""' analyses.json)
             [ "$REV" = "$GITHUB_SHA" ] && break
             echo "Sonar's latest analysis of main is for ${REV:-nothing}, not $GITHUB_SHA yet; waiting…"
             sleep 15
@@ -69,8 +69,8 @@ jobs:
             echo "::error::SonarQube Cloud has not analysed $GITHUB_SHA on main: not releasing."
             exit 1
           fi
-          STATUS=$(curl -fsS "$API/qualitygates/project_status?projectKey=$PROJECT&branch=main" \
-            | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).projectStatus.status))')
+          curl -fsS -o gate.json "$API/qualitygates/project_status?projectKey=$PROJECT&branch=main"
+          STATUS=$(jq -r '.projectStatus.status' gate.json)
           if [ "$STATUS" != "OK" ]; then
             echo "::error::SonarQube Cloud's quality gate on $GITHUB_SHA is $STATUS: not releasing. See https://sonarcloud.io/summary/new_code?id=$PROJECT"
             exit 1
