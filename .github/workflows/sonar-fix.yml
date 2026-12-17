@@ -92,7 +92,8 @@ jobs:
         if: steps.tries.outputs.go == 'yes'
         run: |
           npm ci --ignore-scripts
-          npm install -g @anthropic-ai/claude-code@2.1.351
+          npm install -g --ignore-scripts @anthropic-ai/claude-code@2.1.351
+          node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs" # the one setup script it needs
 
       - name: Claude fixes the code
         if: steps.tries.outputs.go == 'yes'
