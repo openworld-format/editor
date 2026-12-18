@@ -259,3 +259,11 @@ test("upgrade to 0.8 puts rooms joined by stairs on levels", () => {
   assert.deepEqual(["common", "kitchen", "hall"].map((id) => w.get(id).level), ["level-1", "level-1", "level-2"]);
   assert.ok(notes.some((n) => String(n[0]).includes("levels")));
 });
+
+test("a world whose origins are not whole numbers is refused", () => {
+  const doc = blankWorld({ title: "Keep" });
+  doc.objects.push({ id: "hall", type: "location", name: "Hall", parent: doc.objects[0].id, shape: ".", origin: { x: '"><img src=x>', y: 0 } });
+  assert.throws(() => readWorld(JSON.stringify(doc)), /not a valid/);
+  doc.objects[1].origin = { x: 1, y: 0 };
+  assert.equal(readWorld(JSON.stringify(doc)).doc.objects.length, 2);
+});

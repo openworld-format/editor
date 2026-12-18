@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1 — 2026-12-18
+
+- **Security: a world could run code in the page.** An object's type was written into the drawing and the lists without being escaped, so a hostile file could carry a script. Everything from a world is now escaped, and a file whose origins are not whole numbers is refused. Update if your page opens files from other people.
+- No inline event handlers, so the editor works on a page whose Content-Security-Policy allows only `script-src 'self'`.
+
 ## 0.12.0 — 2026-12-17
 
 - **Questions and messages in the page.** Deleting, opening a file over unsaved work, starting a new world, giving a place a name another place has: all ask in the editor's own dialog, not the browser's. Errors show in the page.

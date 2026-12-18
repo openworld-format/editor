@@ -469,7 +469,7 @@ export function mount(element, options = {}) {
           const [X, Y] = px([cx, cy]);
           const floorP = info.kind === "passage" && FLOOR_NATURES.has(o?.nature);
           const label = floorP ? (W.passageDir(o, loc.id) === "up" ? "↑" : "↓") : c;
-          marks.push(`<g class="mk t-${o?.type || "x"}${o?.id === SEL ? " sel" : ""}" data-id="${esc(info.id)}"><circle cx="${X}" cy="${Y}" r="${(U * 0.32).toFixed(1)}"/><text x="${X}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
+          marks.push(`<g class="mk t-${esc(o?.type || "x")}${o?.id === SEL ? " sel" : ""}" data-id="${esc(info.id)}"><circle cx="${X}" cy="${Y}" r="${(U * 0.32).toFixed(1)}"/><text x="${X}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
         }
       }));
       out.push(`<g class="${cls}${state}" data-loc="${esc(loc.id)}">${Object.entries(fills).map(([k, d]) => fillPaths(k, d.join(""), loc)).join("")}</g>`);
@@ -569,7 +569,7 @@ export function mount(element, options = {}) {
     if (SEL === "world") { P.innerHTML = worldPanel(); return; }
     const o = W.get(SEL);
     if (!o) { P.innerHTML = `<p class="quiet">${esc(t("Select a place, a room or a thing."))}</p>`; return; }
-    const head = `<div class="ph"><span class="type t-${o.type}">${esc(t(TYPE_LABEL[o.type] || o.type))}</span><h2>${esc(W.nameOf(o))}</h2><code title="${esc(t("Its id never changes: the play state and links use it."))}">${esc(o.id)}</code></div>`;
+    const head = `<div class="ph"><span class="type t-${esc(o.type)}">${esc(t(TYPE_LABEL[o.type] || o.type))}</span><h2>${esc(W.nameOf(o))}</h2><code title="${esc(t("Its id never changes: the play state and links use it."))}">${esc(o.id)}</code></div>`;
     const path = W.ancestors(o.parent).map((a) => `<button class="link" data-sel="${esc(a.id)}">${esc(W.nameOf(a))}</button>`).join(" › ");
     let body = "";
     if (o.from) body += `<p class="note">${esc(t("Made from the template “{0}”: what you leave empty comes from it.", W.nameOf(W.templateOf(o))))}</p>`;
@@ -579,7 +579,7 @@ export function mount(element, options = {}) {
     const fields = FIELDS[o.type];
     if (!fields) body += `<p class="note">${esc(t("This kind of object is edited outside the editor. It is kept as it is."))}</p>`;
     else {
-      body += `<form class="fields" data-obj="${esc(o.id)}" onsubmit="return false">${fields.map((f) => field(f, o, f.key)).join("")}
+      body += `<form class="fields" data-obj="${esc(o.id)}">${fields.map((f) => field(f, o, f.key)).join("")}
         <details class="more"><summary>${esc(t("More"))}</summary>${MORE.map((f) => field(f, o, f.key)).join("")}</details></form>`;
     }
     body += `<div class="danger"><button class="btn danger-btn" data-delete="${esc(o.id)}">${esc(t("Delete"))}</button></div>`;
@@ -638,7 +638,7 @@ export function mount(element, options = {}) {
     const counts = {};
     for (const o of W.doc.objects) counts[o.type] = (counts[o.type] || 0) + 1;
     return `<div class="ph"><span class="type">${esc(t("World"))}</span><h2>${esc(W.info.title || "")}</h2></div>
-      <form class="fields" data-obj="world" onsubmit="return false">${fields}</form>
+      <form class="fields" data-obj="world">${fields}</form>
       ${kindsPanel()}
       <p class="quiet small">${esc(t("Format version {0}.", W.doc.version))} ${Object.entries(counts).map(([k, n]) => `${n} ${esc(t(TYPE_LABEL[k] || k))}`).join(" · ")}</p>`;
   }
@@ -681,7 +681,7 @@ export function mount(element, options = {}) {
   }
   function thingList(things) {
     if (!things.length) return `<p class="quiet small">${esc(t("Nothing yet."))}</p>`;
-    return `<ul class="list">${things.map((c) => `<li><span class="dot t-${c.type}"></span><button class="link" data-sel="${esc(c.id)}">${esc(W.nameOf(c))}</button> <small class="quiet">${esc(t(TYPE_LABEL[c.type] || c.type))}</small></li>`).join("")}</ul>`;
+    return `<ul class="list">${things.map((c) => `<li><span class="dot t-${esc(c.type)}"></span><button class="link" data-sel="${esc(c.id)}">${esc(W.nameOf(c))}</button> <small class="quiet">${esc(t(TYPE_LABEL[c.type] || c.type))}</small></li>`).join("")}</ul>`;
   }
   function addInside(o) {
     const types = INSIDE[o.type];
@@ -1347,6 +1347,8 @@ export function mount(element, options = {}) {
 
   // ---------- events ----------
 
+  // Enter in a field keeps the page: only the dialogs' forms are sent, and those close by themselves
+  on(ROOT, "submit", (ev) => { if (ev.target.method !== "dialog") ev.preventDefault(); });
   on(ROOT, "click", (ev) => {
     const T = (s) => ev.target.closest(s);
     let b;
