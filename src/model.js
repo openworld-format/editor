@@ -47,6 +47,8 @@ export function blankWorld({ title = "New world", size = 5, unit = "ft" } = {}) 
 export function readWorld(text) {
   const doc = JSON.parse(text);
   if (!doc || doc.format !== "openworld" || !Array.isArray(doc.objects)) throw new Error("This file is not a valid OpenWorld Format file.");
+  // origins go into the drawing as they are: anything but two whole numbers is not a world
+  if (doc.objects.some((o) => o?.origin && !(Number.isInteger(o.origin.x) && Number.isInteger(o.origin.y)))) throw new Error("This file is not a valid OpenWorld Format file.");
   const indent = (String(text).match(/^\{\s*\n([ \t]+)"/) || [])[1] ?? (String(text).includes("\n") ? 2 : 0);
   return { doc, indent, newline: /\n$/.test(text) };
 }
