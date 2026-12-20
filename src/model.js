@@ -2,11 +2,11 @@
 // No DOM here. The world is the .owf document itself, changed in place: what the editor does
 // not know (clues, `ext`, attributes of later versions) stays as it was read.
 import "openworld-core/shape";
-import { readWorld as coreReadWorld, BUILTIN_KINDS, MOVES } from "openworld-core";
+import { readWorld as coreReadWorld, surface, layOn, BUILTIN_KINDS, MOVES } from "openworld-core";
 export { BUILTIN_KINDS, MOVES };
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.13";
+export const FORMAT_VERSION = "0.14";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
 // the contained objects the editor creates (clues are not edited yet)
@@ -122,11 +122,61 @@ export class World {
     return id;
   }
 
+  // ---------- maps that join up with themselves (SPEC §8.10, from 0.14) ----------
+  // they are edited unfolded, as they are written; only what lies across a side changes
+
+  /** what the map inside `id` is: a cylinder or a sphere (openworld-core), or null for a flat one */
+  surfaceOf(id) { return surface(this.get(id)?.surface); }
+  /** the same for the map a place is drawn on: its parent's, or its own for a plan without origin */
+  surfaceOn(loc) { return this.surfaceOf(loc.origin ? this.mapOf(loc.id) : loc.id); }
+  /** whether the map inside `id` has a cell at (x, y), as it is drawn unfolded */
+  onMap(id, x, y) { const sf = this.surfaceOf(id); return !sf || (x >= 0 && x < sf.width && !!sf.cell(x, y)); }
+  /** a place's plan as openworld-core reads it, laid on its map when that one joins up with itself */
+  laid(loc) {
+    const sh = S.parse(loc.shape), sf = this.surfaceOn(loc);
+    return sf && sh.hex ? layOn(sh, loc.origin || { x: 0, y: 0 }, sf) : sh;
+  }
+  /** the compass direction of a side of a cell of `loc`: on a sphere it depends on the cell */
+  compass(loc, x, y, dir) {
+    const sf = this.surfaceOn(loc), c = sf?.cell((loc.origin?.x || 0) + x, (loc.origin?.y || 0) + y);
+    if (!c) return S.toCompass(dir, this.up(loc));
+    if (sf.form === "sphere" && (c[1] === 0 || c[1] === sf.height - 1)) return c[1] === 0 ? "s" : "n";
+    return S.toCompass(sf.side(...c, dir), this.up(loc));
+  }
+  /** where the plan of `L` shows its end of a passage (SPEC §9.3): { gridDir, direction, reason } */
+  derivation(L, p) {
+    const sh = this.laid(L), O = this.get(p.a === L.id ? p.b : p.a), og = O?.shape && S.glyphFor(O.legend, p.id);
+    const across = L.origin && O?.origin && this.mapOf(O.id) === this.mapOf(L.id) && og ? S.acrossFn(sh, L.origin, this.laid(O), O.origin, og) : null;
+    const d = S.derive(sh, L.legend, p.id, this.up(L), across);
+    return d.gridDir && sh.surface ? { ...d, direction: this.compass(L, ...S.cells(sh, S.glyphFor(L.legend, p.id))[0], d.gridDir) } : d;
+  }
+  /** the places drawn on the map inside `id` that have a cell it does not have */
+  offMap(id) {
+    if (!this.surfaceOf(id)) return [];
+    return this.placed(id).filter((c) => c.origin && (c.shape ? this.grid(c).rows.some((r, y) => r.some((g, x) => g !== " " && !this.onMap(id, c.origin.x + x, c.origin.y + y))) : !this.onMap(id, c.origin.x, c.origin.y)));
+  }
+  /** makes the map inside `id` flat (no form), a cylinder or a sphere; `size`: its width, or its divisions */
+  setSurface(id, form, size) {
+    const loc = this.get(id);
+    if (!form) { delete loc.surface; return; }
+    const spec = form === "sphere" ? { form, divisions: size ?? 8 } : { form, width: size ?? Math.max(40, this.reach(id)) };
+    if (!surface(spec)) return;
+    loc.surface = spec;
+    // the north pole is at the top of a sphere
+    if (form === "sphere" && this.up(loc) !== "n") loc.orientation = { up: "n" };
+  }
+  /** the columns the map inside `id` takes */
+  reach(id) {
+    const cells = [...(this.get(id)?.shape ? [{ origin: { x: 0 }, rows: this.grid(this.get(id)).rows }] : []), ...this.placed(id).filter((c) => c.origin).map((c) => ({ origin: c.origin, rows: c.shape ? this.grid(c).rows : [["."]] }))];
+    return Math.max(0, ...cells.flatMap((c) => c.rows.map((r) => c.origin.x + r.length)));
+  }
+
   /** "hex" or "square": its own plan, else the level it is on, else the places around it */
   kindOf(loc, seen = new Set()) {
     if (!loc || seen.has(loc.id)) return "square";
     seen.add(loc.id);
     if (loc.shape) return S.parse(loc.shape).hex ? "hex" : "square";
+    if (this.surfaceOf(this.mapOf(loc.id))) return "hex";
     if (this.kinds.has(loc.id)) return this.kinds.get(loc.id);
     const parent = this.get(loc.parent);
     for (const sib of this.mapOf(loc.id) ? this.placed(this.mapOf(loc.id)) : []) if (sib.shape && sib.origin) return S.parse(sib.shape).hex ? "hex" : "square";
@@ -137,6 +187,7 @@ export class World {
   /** the kind of grid of the level inside `id`: its own plan, its rooms' */
   levelKind(id) {
     const P = this.get(id);
+    if (this.surfaceOf(id)) return "hex";
     if (P?.shape) return this.kindOf(P);
     const placed = this.placed(id).find((c) => c.shape && c.origin);
     return placed ? this.kindOf(placed) : this.kinds.get(`level:${id}`) || this.kindOf(P);
@@ -183,6 +234,8 @@ export class World {
       left = Math.min(left, ...placed.map((c) => c.origin.x));
     }
     if (g.hex) top -= mod(top, 2);
+    // the plan of a cylinder or a sphere starts at its cell (0, 0)
+    if (loc.surface) top = left = 0;
     if (top > 0 || left > 0) {
       rows = rows.slice(top).map((r) => r.slice(left));
       this.shiftFrame(loc, -left, -top);
@@ -217,6 +270,7 @@ export class World {
   normalizeLevel(pid) {
     const P = this.get(pid);
     if (!P) return;
+    if (this.surfaceOf(pid)?.form === "sphere") return this.trimTop(pid);
     const placed = this.placed(pid).filter((c) => c.origin);
     let dx = -Math.min(0, ...placed.map((c) => c.origin.x));
     let dy = -Math.min(0, ...placed.map((c) => c.origin.y));
@@ -235,9 +289,28 @@ export class World {
     this.lastShift = { level: pid, dx: prev.dx + dx, dy: prev.dy + dy };
   }
 
+  /** a sphere's map does not move: a plan that starts above it loses its empty row there */
+  trimTop(pid) {
+    for (const c of this.placed(pid)) {
+      if (!c.shape || !(c.origin?.y < 0)) continue;
+      const g = this.grid(c);
+      g.rows = g.rows.slice(-c.origin.y);
+      g.phase = 0;
+      c.origin = { x: c.origin.x, y: 0 };
+      this.writeGrid(c, g);
+    }
+  }
+
   /** sets cells of a location's plan; x, y in its own frame, and may be negative (the plan grows) */
   paint(locId, cells) {
     const loc = this.get(locId);
+    const sf = loc && this.surfaceOn(loc);
+    if (sf) {
+      const map = loc.origin ? this.mapOf(locId) : locId, ox = loc.origin?.x || 0, oy = loc.origin?.y || 0;
+      // an empty row cannot be taken off above a plan whose own rooms are placed on it
+      const inner = sf.form === "sphere" && oy === 1 && this.placed(locId).some((c) => c.origin);
+      cells = cells.filter((c) => c.c === " " || (this.onMap(map, ox + c.x, oy + c.y) && (loc.origin ? !(inner && c.y < 0) : c.y >= 0)));
+    }
     if (!loc || !cells.length) return;
     const g = this.grid(loc);
     let px = Math.max(0, -Math.min(...cells.map((c) => c.x)));
@@ -255,7 +328,7 @@ export class World {
       r[X] = c;
     }
     this.writeGrid(loc, g);
-    if (loc.parent && loc.origin) this.normalizeLevel(loc.parent);
+    if (loc.parent && loc.origin) this.normalizeLevel(this.mapOf(loc.id));
     this.fixDirections(locId);
   }
 
@@ -271,12 +344,15 @@ export class World {
   occupancy(pid, level) {
     const map = new Map();
     const stacked = Array.isArray(this.get(pid)?.levels);
-    for (const r of this.rooms(pid)) {
+    const sf = this.surfaceOf(pid);
+    for (const r of this.placed(pid)) {
       if (!r.shape || !r.origin) continue;
       if (stacked && level !== undefined && r.level !== level) continue;
       const g = this.grid(r);
       g.rows.forEach((row, y) => row.forEach((c, x) => {
-        if (c !== " " && c !== "#") map.set(`${r.origin.x + x},${r.origin.y + y}`, r.id);
+        if (c === " " || c === "#") return;
+        const at = [r.origin.x + x, r.origin.y + y];
+        map.set(`${sf ? sf.cell(...at) ?? at : at}`, r.id);
       }));
     }
     return map;
@@ -352,11 +428,7 @@ export class World {
         if (!L?.shape) continue;
         const g = S.glyphFor(L.legend, p.id);
         if (!g) continue;
-        const sh = S.parse(L.shape);
-        const O = this.get(p[end === "a" ? "b" : "a"]);
-        const og = O?.shape && S.glyphFor(O.legend, p.id);
-        const across = L.origin && O?.origin && O.parent === L.parent && og ? S.acrossFn(sh, L.origin, S.parse(O.shape), O.origin, og) : null;
-        const d = S.derive(sh, L.legend, p.id, this.up(L), across);
+        const d = this.derivation(L, p);
         const cur = p[key]?.direction;
         if (d.direction) {
           if (COMPASS8.includes(cur) && cur !== d.direction) p[key].direction = d.direction;
@@ -379,16 +451,21 @@ export class World {
     const from = this.get(fromId);
     cells = cells?.length ? cells : [[x, y]];
     const fg = this.grid(from);
-    const compass = side ? S.toCompass(side, this.up(from)) : vertical || "down";
+    const compass = side ? this.compass(from, ...cells[0], side) : vertical || "down";
+    const map = from.origin ? this.mapOf(from.id) : from.id, sf = this.surfaceOf(map);
     const back = OPPOSITE[compass];
     // a cell of `from` in the frame of the level it is on (floors and levels line up)
     const onLevel = ([cx, cy]) => (from.origin ? [from.origin.x + cx, from.origin.y + cy] : [cx, cy]);
-    const across = ([cx, cy]) => (side ? World.step(fg.hex, World.shifted(fg, cy), cx, cy, side) : [cx, cy]);
+    const across = ([cx, cy]) => {
+      const ox = from.origin?.x || 0, oy = from.origin?.y || 0, to_ = side && sf?.step(ox + cx, oy + cy, side);
+      return to_ ? [to_[0] - ox, to_[1] - oy] : flatAcross([cx, cy]);
+    };
+    const flatAcross = ([cx, cy]) => (side ? World.step(fg.hex, World.shifted(fg, cy), cx, cy, side) : [cx, cy]);
     // the other end's cells, in the frame of `levelId`, when it is the level `from` is on
     const acrossIn = (levelId) => {
       if (!side) return null;
       if (levelId === from.id) return cells.map(across);
-      if (from.origin && levelId === from.parent) return cells.map((c) => onLevel(across(c)));
+      if (from.origin && levelId === map) return cells.map((c) => onLevel(across(c)));
       return null;
     };
     let to;
@@ -442,8 +519,8 @@ export class World {
     };
     // and on the other end's plan
     if (target.sibling !== undefined) {
-      const list = acrossIn(to.parent) || (to.level && to.level !== from.level ? cells.map(onLevel) : null);
-      const occ = list && this.occupancy(to.parent, to.level);
+      const list = acrossIn(this.mapOf(to.id)) || (to.level && to.level !== from.level ? cells.map(onLevel) : null);
+      const occ = list && this.occupancy(this.mapOf(to.id), to.level);
       if (list && list.every(([ax, ay]) => !occ.get(`${ax},${ay}`))) placeNew(list);
       if (!to.origin) {
         delete to.level; // not placed: it gets a level when it is drawn
@@ -463,11 +540,13 @@ export class World {
       placeNew(list);
     } else if (to.shape) {
       // a room that exists: the passage on its cells across the wall, or at the same spot below or above
-      const list = side ? acrossIn(to.parent) : cells.map(onLevel);
+      const list = side ? acrossIn(this.mapOf(to.id)) : cells.map(onLevel);
       if (list) {
         const lg = this.grid(to);
         const ox = to.origin?.x || 0, oy = to.origin?.y || 0;
-        const mine = list.map(([lx, ly]) => [lx - ox, ly - oy])
+        // round a cylinder, or a sphere, a plan may go on past the last column of the map
+        const here = ([lx, ly]) => (sf && World.at(lg, lx, ly) === " " ? [lx + sf.width, ly] : [lx, ly]);
+        const mine = list.map(([lx, ly]) => here([lx - ox, ly - oy]))
           .filter(([lx, ly]) => ["floor", "road", "terrain"].includes(this.cellInfo(to, World.at(lg, lx, ly)).kind));
         if (mine.length) this.paint(to.id, mine.map(([lx, ly]) => ({ x: lx, y: ly, c: this.glyphOf(to, p.id) })));
       }
@@ -492,11 +571,7 @@ export class World {
   derives(p, end) {
     const L = this.get(p[end]);
     if (!L?.shape || !S.glyphFor(L.legend, p.id)) return false;
-    const sh = S.parse(L.shape);
-    const O = this.get(p[end === "a" ? "b" : "a"]);
-    const og = O?.shape && S.glyphFor(O.legend, p.id);
-    const across = L.origin && O?.origin && O.parent === L.parent && og ? S.acrossFn(sh, L.origin, S.parse(O.shape), O.origin, og) : null;
-    return !!S.derive(sh, L.legend, p.id, this.up(L), across).direction;
+    return !!this.derivation(L, p).direction;
   }
 
   // ---------- objects ----------
@@ -556,16 +631,19 @@ export class World {
     const loc = this.get(locId);
     if (!loc?.origin) return false;
     if (this.kindOf(loc) === "hex") dy *= 2;
-    const occ = this.occupancy(loc.parent, loc.level);
+    const map = this.mapOf(loc.id), sf = this.surfaceOf(map);
+    const occ = this.occupancy(map, loc.level);
     const g = this.grid(loc);
     for (let y = 0; y < g.rows.length; y++) for (let x = 0; x < g.rows[y].length; x++) {
       const c = g.rows[y][x];
       if (c === " " || c === "#") continue;
-      const o = occ.get(`${loc.origin.x + x + dx},${loc.origin.y + y + dy}`);
+      const at = [loc.origin.x + x + dx, loc.origin.y + y + dy];
+      if (sf && !this.onMap(map, ...at)) return false;
+      const o = occ.get(`${at}`);
       if (o && o !== locId) return false;
     }
     loc.origin = { x: loc.origin.x + dx, y: loc.origin.y + dy };
-    this.normalizeLevel(loc.parent);
+    this.normalizeLevel(map);
     this.fixDirections(locId);
     for (const p of this.passagesOf(locId)) this.fixDirections(p.a === locId ? p.b : p.a);
     return true;
@@ -693,13 +771,16 @@ export class World {
     // its level was its old parent's: on the new one it goes on the lowest level, if there are levels
     if (Array.isArray(P.levels) && o.origin) o.level = P.levels[0].key; else delete o.level;
     if (o.origin && o.shape) {
-      const occ = this.occupancy(parentId, o.level);
+      const map = this.mapOf(id), sf = this.surfaceOf(map);
+      const occ = this.occupancy(map, o.level);
       const g = this.grid(o);
+      const on = (dx) => !sf || (g.hex && g.rows.every((r, y) => r.every((c, x) => c === " " || this.onMap(map, o.origin.x + x + dx, o.origin.y + y))));
       const free = (dx) => g.rows.every((r, y) => r.every((c, x) => c === " " || c === "#" || !occ.get(`${o.origin.x + x + dx},${o.origin.y + y}`) || occ.get(`${o.origin.x + x + dx},${o.origin.y + y}`) === id));
       let dx = 0;
-      while (!free(dx) && dx < 1000) dx++;
-      o.origin = { x: o.origin.x + dx, y: o.origin.y };
-      this.normalizeLevel(parentId);
+      while (!(free(dx) && on(dx)) && dx < 1000) dx++;
+      // no room for it on a cylinder or a sphere: it keeps its plan, and is not on the map
+      if (on(dx)) o.origin = { x: o.origin.x + dx, y: o.origin.y }; else delete o.origin;
+      this.normalizeLevel(map);
     }
     if (was) this.reindex();
     this.fixDirections(id);
