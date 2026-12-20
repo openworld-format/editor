@@ -38,6 +38,7 @@ export const FIELDS = {
     { key: "conditions", label: "Conditions", type: "list", hint: "darkness, fog… separated by commas" },
     { key: "grid", label: "Cell size", type: "grid" },
     { key: "orientation", label: "Top of the plan", type: "orientation" },
+    { key: "surface", label: "Its map joins up as", type: "surface" },
   ],
   passage: [
     NAME,

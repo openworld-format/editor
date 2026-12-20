@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0 — 2026-12-20
+
+Follows OpenWorld Format 0.14.
+
+- **Maps that join up with themselves** (SPEC §8.10). In the panel of a place whose map is made of hexes, "Its map joins up as" makes it a cylinder or a sphere, of the size you choose. The map is drawn unfolded, with only the cells it has; walls, doors and their directions are right across the joins, and a pentagon has five sides.
+- **Parts of groups count on their map.** A room could be painted or moved over a part of a group, and a door between parts of two groups was drawn on one of its two plans only.
+
 ## 0.12.1 — 2026-12-18
 
 - **Security: a world could run code in the page.** An object's type was written into the drawing and the lists without being escaped, so a hostile file could carry a script. Everything from a world is now escaped, and a file whose origins are not whole numbers is refused. Update if your page opens files from other people.

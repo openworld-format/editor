@@ -139,6 +139,10 @@ const fr = {
   "a building, a floor, a district…": "un immeuble, un étage, un quartier…", "Move {0}": "Déplacer {0}", Into: "Dans",
   "What is inside it moves with it. Its passages stay.": "Ce qu’il contient le suit. Ses passages restent.",
   "No loot or document yet. A key is loot.": "Pas encore de butin ni de document. Une clé est un butin.",
+  "Its map joins up as": "Sa carte se referme en", "— a flat map": "— une carte plate", "a cylinder": "un cylindre", "a sphere": "une sphère",
+  "cells round": "cases de tour", divisions: "divisions", "Its right side joins its left one.": "Son bord droit rejoint son bord gauche.",
+  "{0} cells, 12 of them pentagons. It is drawn here unfolded.": "{0} cases, dont 12 pentagones. Elle est dessinée ici dépliée.",
+  "Not all on this map: {0}.": "Pas entièrement sur cette carte : {0}.",
   "Nothing to choose yet.": "Rien à choisir pour l’instant.", "+ New key…": "+ Nouvelle clé…", "New key": "Nouvelle clé",
   "Key: {0}": "Clé : {0}", "The story is no longer part of a world (version 0.7): its quests and scenes ({0}) and where its clues lead were taken out. Download them below to keep them; the file you opened still has them too.": "L’histoire ne fait plus partie d’un monde (version 0.7) : ses quêtes et scènes ({0}) et ce vers quoi mènent ses indices ont été retirés. Télécharge-les ci-dessous pour les garder ; le fichier ouvert les contient toujours.", "Download the story": "Télécharger l’histoire", "Stairs, ladders and trapdoors against a wall are now in the floor, not in the wall (version 0.6): {0}. If one was a doorway onto stairs, make it a door going down.": "Les escaliers, échelles et trappes contre un mur sont maintenant dans le sol, plus dans le mur (version 0.6) : {0}. Si l’un d’eux était une porte donnant sur un escalier, fais-en une porte qui descend.", "Where it is found": "Où elle se trouve",
 };

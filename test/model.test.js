@@ -267,3 +267,71 @@ test("a world whose origins are not whole numbers is refused", () => {
   doc.objects[1].origin = { x: 1, y: 0 };
   assert.equal(readWorld(JSON.stringify(doc)).doc.objects.length, 2);
 });
+
+// ---------- maps that join up with themselves (SPEC §8.10) ----------
+
+const round = (form, size) => {
+  const w = new World(blankWorld({ title: "Orb" }));
+  w.setSurface(w.root.id, form, size);
+  const room = (name) => w.addLocation({ name, parent: w.root.id });
+  return { w, room, pid: w.root.id };
+};
+
+test("a cylinder: a door across the join, with its directions", () => {
+  const { w, room } = round("cylinder", 12);
+  const a = room("West"), b = room("East");
+  assert.equal(w.levelKind(w.root.id), "hex");
+  w.placeAt(a.id, 0, 2);
+  w.placeAt(b.id, 11, 2);
+  const p = w.addPassage({ fromId: a.id, x: 0, y: 0, side: "left", nature: "door", target: { existing: b.id } });
+  assert.deepEqual([w.derivation(a, p).direction, w.derivation(b, p).direction], ["w", "e"]);
+  // a new room across the join is placed in the last column
+  const q = w.addPassage({ fromId: a.id, x: 0, y: 0, side: "down-left", nature: "door", target: { sibling: "South" } });
+  assert.deepEqual(w.get(q.b).origin, { x: 11, y: 3 });
+  assert.equal(w.derivation(w.get(q.b), q).direction, "ne");
+});
+
+test("a cylinder: nothing is painted or moved past its columns", () => {
+  const { w, room } = round("cylinder", 12);
+  const a = room("West");
+  w.placeAt(a.id, 0, 2);
+  w.paint(a.id, [{ x: -1, y: 0, c: "." }, { x: 12, y: 0, c: "." }, { x: 1, y: 0, c: "." }]);
+  assert.deepEqual(a.origin, { x: 0, y: 2 });
+  assert.equal(a.shape.split("\n")[0], "..");
+  assert.equal(w.move(a.id, -1, 0), false);
+  assert.equal(w.move(a.id, 10, 0), true);
+  w.setSurface(w.root.id, "cylinder", 11);
+  assert.deepEqual(w.offMap(w.root.id).map((o) => o.id), [a.id]);
+});
+
+test("a sphere: only its cells are painted, up to the pole, and its map does not move", () => {
+  const { w, room, pid } = round("sphere", 4);
+  const sf = w.surfaceOf(pid), pole = [...Array(sf.width).keys()].find((x) => sf.cell(x, 0));
+  const a = room("Ice"), b = room("Camp");
+  const [x1, y1] = sf.step(pole, 0, "right");
+  w.placeAt(a.id, x1, y1);
+  w.paint(a.id, [{ x: pole - x1, y: -1, c: "." }]);
+  assert.deepEqual(a.origin.y, 0);
+  assert.ok(w.occupancy(pid).get(`${pole},0`) === a.id && w.occupancy(pid).get(`${x1},${y1}`) === a.id);
+  const gap = [...Array(sf.width).keys()].find((x) => !sf.cell(x, 1));
+  const before = a.shape;
+  w.paint(a.id, [{ x: gap - a.origin.x, y: 1 - a.origin.y, c: "." }]);
+  assert.equal(a.shape, before);
+  // a door at the pole: south from it, north to it
+  w.paint(a.id, [{ x: pole - a.origin.x, y: -a.origin.y, c: " " }]);
+  w.placeAt(b.id, pole, 0);
+  const p = w.addPassage({ fromId: b.id, x: 0, y: 0, side: "right", nature: "path", target: { existing: a.id } });
+  assert.equal(w.derivation(b, p).direction, "s");
+  assert.ok(w.derivation(a, p).direction?.startsWith("n"));
+});
+
+test("a room is not painted over a part of a group", () => {
+  const w = new World(blankWorld({ title: "Land" }));
+  const g = w.addLocation({ name: "Wood", parent: w.root.id });
+  g.group = true;
+  const part = w.addLocation({ name: "Part", parent: g.id, kind: "hex" }), r = w.addLocation({ name: "Hill", parent: w.root.id, kind: "hex" });
+  w.placeAt(part.id, 0, 0);
+  w.placeAt(r.id, 1, 0);
+  assert.equal(w.occupancy(w.root.id).get("0,0"), part.id);
+  assert.equal(w.move(r.id, -1, 0), false);
+});

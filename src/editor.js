@@ -363,24 +363,31 @@ export function mount(element, options = {}) {
   const poly = (pts) => "M" + pts.map((p) => px(p).join(" ")).join("L") + "Z";
   function edgePts(x, y, d) { const [ax, ay, bx, by] = GRID.edge(x, y, d); return [[ax, ay], [bx, by]]; }
 
+  let SURF = null; // the cylinder or the sphere that the level drawn is, unfolded; null for a flat one
+  /** the cells of a plan drawn at (ox, oy): whether it has the one across a side, or null when there is no such side */
+  function sidesOf(g, ox, oy) {
+    const has = (x, y) => { const c = World.at(g, x - ox, y - oy); return c !== " " && c !== "#"; };
+    if (!SURF) return (x, y, d) => has(...World.step(GEO.hex, shifted(y), x, y, d));
+    const own = new Set();
+    g.rows.forEach((r, y) => r.forEach((c, x) => { if (c !== " " && c !== "#") own.add(`${SURF.cell(ox + x, oy + y)}`); }));
+    return (x, y, d) => { const c = SURF.step(x, y, d); return c ? own.has(`${c}`) : null; };
+  }
+
   // whether side d of a passage's cells is where the passage is (the rest of their outline is wall)
   let DOORS = new Map();
   function doorSide(loc, pid, d) {
     const key = `${loc.id} ${pid}`;
     if (!DOORS.has(key)) {
       const p = W.get(pid);
-      const O = W.get(p?.a === loc.id ? p.b : p?.a);
-      const sh = S.parse(loc.shape);
-      const og = O?.shape && S.glyphFor(O.legend, pid);
-      const across = loc.origin && O?.origin && O.parent === loc.parent && og ? S.acrossFn(sh, loc.origin, S.parse(O.shape), O.origin, og) : null;
-      const r = S.derive(sh, loc.legend, pid, "n", across);
+      const sh = W.laid(loc);
+      const r = p ? W.derivation(loc, p) : {};
       let gd = r.gridDir || null;
       if (!gd && r.reason === "ambiguous") {
         // a corner: the side its direction names, else the first one it could be
         const cells = S.cells(sh, S.glyphFor(loc.legend, pid));
         const common = sh.dirs.filter((dd) => cells.every(([x, y]) => S.outward(sh, x, y).includes(dd)));
         const w = W.passageDir(p, loc.id);
-        gd = common.find((dd) => S.toCompass(dd, W.up(loc)) === w) || common[0] || null;
+        gd = common.find((dd) => W.compass(loc, ...cells[0], dd) === w) || common[0] || null;
       }
       DOORS.set(key, gd);
     }
@@ -390,6 +397,7 @@ export function mount(element, options = {}) {
   function renderLevel() {
     DOORS = new Map();
     const O = W.get(LEVEL);
+    SURF = W.surfaceOf(LEVEL);
     GEO = { hex: W.levelKind(LEVEL) === "hex", phase: O?.shape ? W.grid(O).phase : 0 };
     GRID = S.grid(GEO.hex, shifted);
     const items = levelItems();
@@ -401,6 +409,8 @@ export function mount(element, options = {}) {
       x0 = Math.min(x0, it.ox + x); x1 = Math.max(x1, it.ox + x);
       y0 = Math.min(y0, it.oy + y); y1 = Math.max(y1, it.oy + y);
     }));
+    // a cylinder or a sphere is drawn whole, unfolded (OWF 0.14)
+    if (SURF) { if (x0 === Infinity) { y0 = 0; y1 = 7; } x0 = Math.min(x0, 0); x1 = Math.max(x1, SURF.width - 1); if (SURF.height) { y0 = Math.min(y0, 0); y1 = Math.max(y1, SURF.height - 1); } }
     if (x0 === Infinity) { x0 = 0; y0 = 0; x1 = 11; y1 = 7; }
     const M = 6;
     const old = { ...VIEW };
@@ -419,20 +429,18 @@ export function mount(element, options = {}) {
 
     // the empty grid
     let grid = "";
-    for (let y = VIEW.minY; y <= VIEW.maxY; y++) for (let x = VIEW.minX; x <= VIEW.maxX; x++) grid += poly(corners(x, y));
+    for (let y = VIEW.minY; y <= VIEW.maxY; y++) for (let x = VIEW.minX; x <= VIEW.maxX; x++) if (!SURF || W.onMap(LEVEL, x, y)) grid += poly(corners(x, y));
     const out = [`<path class="grid" d="${grid}"/>`];
     const walls = [], doors = [], marks = [], labels = [], groupAt = {};
     // the other levels: their floors and walls, faded, under this one
     if (!LV_ONLY) for (const { g, ox, oy } of others) {
-      const cells = [], edges = [];
-      const inside = (x, y) => { const c = World.at(g, x - ox, y - oy); return c !== " " && c !== "#"; };
+      const cells = [], edges = [], across = sidesOf(g, ox, oy);
       g.rows.forEach((row, ly) => row.forEach((c, lx) => {
         if (c === " " || c === "#") return;
         const x = ox + lx, y = oy + ly;
         cells.push(poly(corners(x, y)));
         for (const d of DIRS()) {
-          const [nx, ny] = World.step(GEO.hex, shifted(y), x, y, d);
-          if (inside(nx, ny)) continue;
+          if (across(x, y, d) !== false) continue;
           const [a, b] = edgePts(x, y, d);
           edges.push(`M${px(a).join(" ")}L${px(b).join(" ")}`);
         }
@@ -443,8 +451,7 @@ export function mount(element, options = {}) {
       const { loc, g, ox, oy } = it;
       const cls = it.owner ? "owner" : it.site ? "room site" : "room";
       const state = loc.id === ACTIVE ? " active" : loc.id === SEL ? " sel" : "";
-      const fills = {};
-      const inside = (x, y) => { const c = World.at(g, x - ox, y - oy); return c !== " " && c !== "#"; };
+      const fills = {}, across = sidesOf(g, ox, oy);
       let sx = 0, sy = 0, n = 0;
       g.rows.forEach((row, ly) => row.forEach((c, lx) => {
         if (c === " ") return;
@@ -456,8 +463,7 @@ export function mount(element, options = {}) {
         const [cx, cy] = centre(x, y);
         sx += cx; sy += cy; n++;
         for (const d of DIRS()) {
-          const [nx, ny] = World.step(GEO.hex, shifted(y), x, y, d);
-          if (inside(nx, ny)) continue;
+          if (across(x, y, d) !== false) continue;
           const [a, b] = edgePts(x, y, d);
           if (info.kind === "passage" && !FLOOR_NATURES.has(W.get(info.id)?.nature) && doorSide(loc, info.id, d)) {
             const p = W.get(info.id);
@@ -796,6 +802,15 @@ export function mount(element, options = {}) {
         const inh = o === W.info ? "n" : W.up(W.get(o.parent));
         return wrap(`<select data-path="${esc(path)}.up" data-type="text" id="${id}"><option value="">${esc(t("— default: {0}", t(inh)))}</option>${["n", "e", "s", "w"].map((k) => `<option value="${k}"${v?.up === k ? " selected" : ""}>${esc(t(k))}</option>`).join("")}</select>`);
       }
+      case "surface": {
+        // only a map of hexes can; a place drawn on another map with a plan of its own has none to join up (§8.10)
+        if (o.type !== "location" || W.isGroup(o) || (!v && ((o.shape && o.origin) || W.levelKind(o.id) !== "hex"))) return "";
+        const sf = W.surfaceOf(o.id), ball = v?.form === "sphere", off = W.offMap(o.id);
+        const size = v ? `<input type="number" data-surface-size min="${ball ? 1 : 3}" max="${ball ? 100 : 1000}" step="1" value="${esc((ball ? v.divisions : v.width) ?? "")}" aria-label="${esc(t(ball ? "divisions" : "cells round"))}"> <span class="quiet small">${esc(t(ball ? "divisions" : "cells round"))}</span>` : "";
+        const note = ball && sf ? t("{0} cells, 12 of them pentagons. It is drawn here unfolded.", 10 * sf.divisions ** 2 + 2) : sf ? t("Its right side joins its left one.") : "";
+        return wrap(`<span class="pair"><select id="${id}" data-surface>${["", "cylinder", "sphere"].map((k) => `<option value="${k}"${(v?.form ?? "") === k ? " selected" : ""}>${esc(t(k ? (k === "sphere" ? "a sphere" : "a cylinder") : "— a flat map"))}</option>`).join("")}</select>${size}</span>
+          ${note ? `<p class="quiet small">${esc(note)}</p>` : ""}${off.length ? `<p class="quiet small">${esc(t("Not all on this map: {0}.", off.map((c) => W.nameOf(c)).slice(0, 5).join(", ")))}</p>` : ""}`);
+      }
       case "json":
         return wrap(`<textarea ${attrs} rows="2" class="mono"${ph(tv !== undefined ? JSON.stringify(tv) : undefined)}>${esc(v !== undefined ? JSON.stringify(v, null, 1) : "")}</textarea>`, "wide");
       case "entry": {
@@ -903,6 +918,9 @@ export function mount(element, options = {}) {
     const A = W.get(ACTIVE);
     if (!A || !list.length) return false;
     const erase = BRUSH === "erase";
+    // only the cells a cylinder or a sphere has
+    if (!erase) list = list.filter(([x, y]) => W.onMap(LEVEL, x, y));
+    if (!list.length) return false;
     // never over another room of this level
     if (A.id !== LEVEL) {
       const occ = W.occupancy(LEVEL, curLevel());
@@ -995,7 +1013,11 @@ export function mount(element, options = {}) {
 
   /** what is across side `d` of a room's cell: "wall" (another space: a room, outside), "inside" (the same room), "solid" */
   function edgeKind(R, lx, ly, d) {
-    const g = W.grid(R);
+    const g = W.grid(R), ox = R.id === LEVEL ? 0 : R.origin.x, oy = R.id === LEVEL ? 0 : R.origin.y;
+    if (SURF) {
+      const inside = sidesOf(g, ox, oy)(ox + lx, oy + ly, d);
+      return inside === null ? "solid" : inside ? "inside" : "wall"; // a pentagon has no sixth side
+    }
     const c2 = World.at(g, ...World.step(g.hex, World.shifted(g, ly), lx, ly, d));
     return c2 === "#" ? "solid" : c2 === " " ? "wall" : "inside";
   }
@@ -1021,8 +1043,10 @@ export function mount(element, options = {}) {
     // across the wall: the room (or the plan of the place) on the other side
     const g = W.grid(A);
     const owners = new Set(cells.map(([cx, cy]) => {
+      const ox = A.id === LEVEL ? 0 : A.origin.x, oy = A.id === LEVEL ? 0 : A.origin.y;
       const [nx, ny] = World.step(g.hex, World.shifted(g, cy), cx, cy, side);
-      const o = at(A.id === LEVEL ? nx : nx + A.origin.x, A.id === LEVEL ? ny : ny + A.origin.y);
+      const to = SURF ? SURF.step(ox + cx, oy + cy, side) : [nx + ox, ny + oy];
+      const o = to && (at(...to) || (SURF && at(to[0] + SURF.width, to[1])));
       return o && o.c !== "#" ? o.loc.id : "";
     }));
     const [other] = owners;
@@ -1063,7 +1087,7 @@ export function mount(element, options = {}) {
     if (PSTROKE) return endPassage();
     if (STROKE?.newRoom) {
       const occ = W.occupancy(LEVEL);
-      const list = rectCells(STROKE.start, STROKE_END || STROKE.start).filter(([x, y]) => !occ.get(`${x},${y}`));
+      const list = rectCells(STROKE.start, STROKE_END || STROKE.start).filter(([x, y]) => !occ.get(`${x},${y}`) && W.onMap(LEVEL, x, y));
       STROKE = null;
       renderLevel();
       if (list.length) newRoomFrom(list);
@@ -1476,6 +1500,11 @@ export function mount(element, options = {}) {
       return;
     }
     if (el.closest("[data-kind]") && el.matches("[data-kind-key], [data-kind-prop]")) return editKind(el);
+    if (el.matches("[data-surface], [data-surface-size]")) {
+      const loc = formObj(el), size = el.matches("[data-surface-size]");
+      if (size && !el.checkValidity()) { el.classList.add("bad"); return; }
+      return edit(() => W.setSurface(loc.id, size ? loc.surface.form : el.value, size ? Number(el.value) : undefined), { panel: true });
+    }
     if (!el.matches("[data-path]")) return;
     const o = formObj(el);
     if (!o) return;
