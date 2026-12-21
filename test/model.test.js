@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { World, readWorld, blankWorld, FORMAT_VERSION, DMShape as S } from "../src/model.js";
-import { parseTravelHours, parseTravelChance, travelFrom, lightFrom, usualReaches, FIELDS } from "../src/fields.js";
+import { parseTravelHours, parseTravelChance, travelFrom, lightFrom, usualReaches, isSource, FIELDS } from "../src/fields.js";
 
 const brack = () => readWorld(fs.readFileSync(new URL("../demo/brackenford.owf", import.meta.url), "utf8"));
 
@@ -462,4 +462,19 @@ test("travel: a template's travel is copied whole by the first change, whichever
   assert.deepEqual(travelFrom(tpl, "8", "1 in 6").travel, { hours: 8, chance: "1 in 6", x: 1 });
   // chance changed
   assert.deepEqual(travelFrom(tpl, "4", "1 in 2").travel, { hours: 4, chance: "1 in 2", x: 1 });
+});
+
+test("light source: a known kind in a unit this editor does not know keeps its reaches", () => {
+  const old = { source: "torch", bright: 20, dim: 40, unit: "yd" };
+  assert.deepEqual(lightFrom(old, { source: "torch", bright: "20", dim: "40", unit: "yd", lit: false, fixed: false }).light, { source: "torch", bright: 20, dim: 40, unit: "yd", lit: false });
+});
+
+test("light source: names that are properties of every object are not kinds", () => {
+  for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    assert.equal(usualReaches(name, "ft"), undefined, name);
+    assert.equal(isSource(name), false, name);
+    const old = { source: name, bright: 3 };
+    assert.deepEqual(lightFrom(old, { source: name, bright: "3", dim: "", unit: "ft", lit: false, fixed: false }).light, { source: name, bright: 3, lit: false }, name);
+  }
+  assert.equal(isSource("torch"), true);
 });

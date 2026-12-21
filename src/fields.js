@@ -204,6 +204,8 @@ export function travelFrom(old, hoursText, chanceText) {
 export const LIGHTS = ["bright", "dim", "dark", "daylight"];
 /** what a light source is, with its usual reaches in feet [bright, dim] (SPEC §10.11) */
 export const LIGHT_SOURCES = { candle: [5, 10], torch: [20, 40], lamp: [15, 45], lantern: [30, 60], brazier: [20, 40], fireplace: [20, 40], campfire: [20, 40] };
+/** whether a value from the world names a kind of source this editor knows (an own key: not "constructor") */
+export const isSource = (s) => typeof s === "string" && Object.hasOwn(LIGHT_SOURCES, s);
 const FT = 0.3048, EPS = 1e-9;
 /** a reach: a number of 0 or more; "" when empty, null when it is not one */
 export function parseReach(s) {
@@ -217,7 +219,7 @@ const toFt = (n, unit) => (unit === "m" ? n / FT : n);
 const near = (a, b) => Math.abs(a - b) <= EPS;
 /** the usual reaches of a source, in `unit`; undefined for none or "other" */
 export function usualReaches(source, unit) {
-  const r = LIGHT_SOURCES[source];
+  const r = isSource(source) ? LIGHT_SOURCES[source] : undefined;
   return r && r.map((n) => Math.round((unit === "m" ? n * FT : n) * 100) / 100);
 }
 /** what the fields of a light source (`f`: source "" for none, a kind, or "other"; bright and dim as typed;
@@ -233,11 +235,13 @@ export function lightFrom(old, f) {
   if (b === null) out.errors.bright = ["Reaches are numbers of 0 or more: 20, 7.5…"];
   if (d === null) out.errors.dim = ["Reaches are numbers of 0 or more: 20, 7.5…"];
   if (b === null || d === null) return { ...out, ok: false };
-  const usual = LIGHT_SOURCES[f.source];
+  const usual = isSource(f.source) ? LIGHT_SOURCES[f.source] : undefined;
+  // reaches in a unit this editor does not know cannot be compared with the usual ones: they are kept as they are
+  const known = f.unit === "m" || f.unit === "ft" || !f.unit;
   const L = old && typeof old === "object" && !Array.isArray(old) ? { ...old } : {};
   // a kind this editor does not know is kept as it is, with its reaches
   if (f.source === "other") delete L.source; else L.source = f.source;
-  const set = (key, v, def) => { if (v === "" || (def !== undefined && near(toFt(v, unit), def))) delete L[key]; else L[key] = v; };
+  const set = (key, v, def) => { if (v === "" || (known && def !== undefined && near(toFt(v, unit), def))) delete L[key]; else L[key] = v; };
   set("bright", b, usual?.[0]);
   // without a source, a dim that is the bright one is not written
   set("dim", d, usual ? usual[1] : b === "" ? undefined : toFt(b, unit));
@@ -248,7 +252,7 @@ export function lightFrom(old, f) {
   // dim reaches at least as far as bright, once the usual reaches apply (SPEC §15.2, rule 21)
   const eb = b === "" ? (usual ? usual[0] : 0) : toFt(b, unit);
   const ed = d === "" ? (usual ? usual[1] : eb) : toFt(d, unit);
-  if (ed < eb - EPS) {
+  if (known && ed < eb - EPS) {
     const conv = (ft) => Math.round((unit === "m" ? ft * FT : ft) * 100) / 100;
     const e = ["Dim to {0} {2} is less than bright to {1} {2}.", conv(ed), conv(eb), unit];
     if (d !== "") out.errors.dim = e;
