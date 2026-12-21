@@ -831,16 +831,17 @@ export function mount(element, options = {}) {
         return `<fieldset class="side"><legend>${esc(label)}</legend>${SIDE.map((sf) => field(sf, o, `${path}.${sf.key}`)).join("")}</fieldset>`;
       case "travel": {
         // OWF 0.15: one roll per `hours` of travel, `chance` of an encounter (a table without it: always); the
-        // template's whole `travel` shows through until the table has one of its own
-        const own = v && typeof v === "object" ? v : undefined, from = !own && tv && typeof tv === "object" ? tv : undefined;
-        const hv = own?.hours, cv = own?.chance;
-        const hBad = own && own.hours !== undefined && parseTravelHours(hv) === null, cBad = own && own.chance !== undefined && parseTravelChance(cv) === null;
-        const hph = from?.hours !== undefined ? from.hours : "4", cph = from ? from.chance ?? t("always") : t("1 in 6; empty: always");
+        // template's whole `travel` is what the fields show until the table has one of its own, and the first
+        // change copies it all (an own `travel` replaces the template's)
+        const own = v && typeof v === "object" ? v : undefined, from = !own && tv && typeof tv === "object" ? tv : undefined, cur = own || from;
+        const hv = cur?.hours, cv = cur?.chance;
+        const hBad = cur && cur.hours !== undefined && parseTravelHours(hv) === null, cBad = cur && cur.chance !== undefined && parseTravelChance(cv) === null;
+        const hph = "4", cph = t("1 in 6; empty: always");
         const lh = t("Hours of travel between rolls"), lc = t("Chance of an encounter");
         return `<div class="f wide travel" data-travel data-path="${esc(path)}"><label for="${id}-h">${esc(lh)}</label>
           <span class="pair"><input id="${id}-h" data-travel-hours inputmode="decimal" value="${esc(hv ?? "")}" placeholder="${esc(hph)}"${hBad ? ` class="bad" title="${esc(t("Hours of travel are a number above 0: 4, 0.5…"))}"` : ""}>
           <label for="${id}-c" class="quiet small">${esc(lc)}</label><input id="${id}-c" data-travel-chance value="${esc(cv ?? "")}" placeholder="${esc(cph)}" aria-label="${esc(lc)}"${cBad ? ` class="bad" title="${esc(t("A chance is written “1 in 6”: two whole numbers, the first at least 1 and at most the second."))}"` : ""}></span>
-          <p class="quiet small" data-travel-note>${esc(from ? t("From the template: {0}", `${from.hours} h${from.chance ? `, ${from.chance}` : ""}`) : "")}</p></div>`;
+          <p class="quiet small" data-travel-note>${esc(from ? t("From the template: changing anything here copies all of its travel to this table.") : "")}</p></div>`;
       }
       case "light": {
         // OWF 0.15: how lit the place is; empty: that of the nearest place above that says one (§7.8)
@@ -852,7 +853,8 @@ export function mount(element, options = {}) {
           for (let p = W.get(o.parent), n = 0; p && n < 100 && !from; p = W.get(p.parent), n++) if (W.value(p, "light") !== undefined) from = p;
           def = from ? t("— {0}, from {1}", t(LIGHT_LABEL[W.value(from, "light")] || W.value(from, "light")), W.nameOf(from)) : t("— not said here, nor above");
         }
-        const opts = ["", ...LIGHTS].map((k) => `<option value="${k}"${(v ?? "") === k ? " selected" : ""}>${esc(k ? t(LIGHT_LABEL[k]) : def)}</option>`).join("");
+        // a value this editor does not know is shown as an option of its own, and kept
+        const opts = ["", ...LIGHTS, ...(v !== undefined && !LIGHTS.includes(v) ? [v] : [])].map((k) => `<option value="${esc(k)}"${(v ?? "") === k ? " selected" : ""}>${esc(k ? t(LIGHT_LABEL[k] || k) : def)}</option>`).join("");
         return wrap(`<select ${attrs}>${opts}</select>`);
       }
       case "lightsource": {
@@ -862,17 +864,17 @@ export function mount(element, options = {}) {
         const st = cur ? lightState(cur) : { source: "", unit: "ft", lit: true, fixed: false };
         const errs = cur ? lightFrom(cur, st).errors : {};
         const bad = (k) => (errs[k] ? ` class="bad" title="${esc(t(...errs[k]))}"` : "");
-        const kinds = ["", ...Object.keys(LIGHT_SOURCES), "other"];
+        const kinds = ["", ...Object.keys(LIGHT_SOURCES), "other", ...(st.source && st.source !== "other" && !LIGHT_SOURCES[st.source] ? [st.source] : [])];
         const usual = usualReaches(st.source, st.unit);
         const ph = (i) => ` placeholder="${esc(usual ? usual[i] : "0")}"`;
         let place = false;
         for (let p = W.get(o.parent), n = 0; p && n < 100 && !place; p = W.get(p.parent), n++) place = W.value(p, "light") !== undefined;
         return `<div class="f wide lightsrc" data-lightsrc data-path="${esc(path)}"><label for="${id}">${esc(label)}</label>
-          <select id="${id}" data-light-source>${kinds.map((k) => `<option value="${k}"${st.source === k ? " selected" : ""}>${esc(t(k ? LIGHT_SOURCE_LABEL[k] : "none"))}</option>`).join("")}</select>
+          <select id="${id}" data-light-source>${kinds.map((k) => `<option value="${esc(k)}"${st.source === k ? " selected" : ""}>${esc(t(k ? LIGHT_SOURCE_LABEL[k] || k : "none"))}</option>`).join("")}</select>
           <div class="lightbox" data-light-box${cur ? "" : " hidden"}>
             <span class="pair"><label class="quiet small">${esc(t("Bright to"))}<input data-light-bright inputmode="decimal" value="${esc(st.bright)}"${ph(0)}${bad("bright")}></label>
             <label class="quiet small">${esc(t("Dim to"))}<input data-light-dim inputmode="decimal" value="${esc(st.dim)}"${ph(1)}${bad("dim")}></label>
-            <label class="quiet small">${esc(t("unit"))}<select data-light-unit><option value="ft"${st.unit === "ft" ? " selected" : ""}>ft</option><option value="m"${st.unit === "m" ? " selected" : ""}>m</option></select></label></span>
+            <label class="quiet small">${esc(t("unit"))}<select data-light-unit>${["ft", "m", ...(st.unit !== "ft" && st.unit !== "m" ? [st.unit] : [])].map((u) => `<option value="${esc(u)}"${st.unit === u ? " selected" : ""}>${esc(u)}</option>`).join("")}</select></label></span>
             <label class="chk"><input type="checkbox" data-light-lit${st.lit ? " checked" : ""}> ${esc(t("Lit at the start"))}</label>
             <label class="chk"><input type="checkbox" data-light-fixed${st.fixed ? " checked" : ""}> ${esc(t("Cannot be lit or put out"))}</label>
             <p class="quiet small" data-light-inh>${inh ? esc(t("From the template: changing anything here copies all of its light to this one.")) : ""}</p>
@@ -891,7 +893,7 @@ export function mount(element, options = {}) {
   const LIGHT_LABEL = { bright: "bright", dim: "dim", dark: "dark", daylight: "daylight (bright by day, dark by night)" };
   const LIGHT_SOURCE_LABEL = { candle: "candle", torch: "torch", lamp: "lamp", lantern: "lantern", brazier: "brazier", fireplace: "fireplace", campfire: "campfire", other: "other" };
   /** the values the fields of a light source show, from a `light` */
-  const lightState = (L) => ({ source: L.source !== undefined ? String(L.source) : "other", bright: L.bright ?? "", dim: L.dim ?? "", unit: L.unit === "m" ? "m" : "ft", lit: L.lit !== false, fixed: L.fixed === true });
+  const lightState = (L) => ({ source: L.source !== undefined ? String(L.source) : "other", bright: L.bright ?? "", dim: L.dim ?? "", unit: typeof L.unit === "string" && L.unit ? L.unit : "ft", lit: L.lit !== false, fixed: L.fixed === true });
   function cell(c, e, path) {
     const v = e?.[c.key];
     const style = c.width ? ` style="width:${c.width}em"` : "";
@@ -947,7 +949,8 @@ export function mount(element, options = {}) {
       if (r.errors[key]) input.title = t(...r.errors[key]); else input.removeAttribute("title");
     }
     const bad = r.errors.bright || r.errors.dim;
-    q("[data-light-note]").textContent = r.pending ? t("“Other” needs at least one reach: bright or dim.") : bad ? t("Nothing is written until what is marked is corrected.") : "";
+    const why = [...new Set(["bright", "dim"].filter((k) => r.errors[k]).map((k) => t(...r.errors[k])))].join(" ");
+    q("[data-light-note]").textContent = r.pending ? t("“Other” needs at least one reach: bright or dim.") : bad ? `${why} ${t("Nothing is written until it is corrected.")}` : "";
     if (r.pending || bad) return;
     // no light of its own: nothing to remove, and with a template behind, its light shows again
     if (!st.source && o.light === undefined) { if (tpl?.light) render({ panel: true }); return; }
@@ -961,14 +964,17 @@ export function mount(element, options = {}) {
     const box = el.closest("[data-travel]"), o = formObj(el);
     if (!box || !o) return;
     const hEl = box.querySelector("[data-travel-hours]"), cEl = box.querySelector("[data-travel-chance]"), msg = box.querySelector("[data-travel-note]");
-    const r = travelFrom(o.travel, hEl.value, cEl.value);
+    const tpl = W.templateOf(o), r = travelFrom(o.travel ?? tpl?.travel, hEl.value, cEl.value);
     for (const [input, key] of [[hEl, "hours"], [cEl, "chance"]]) {
       input.classList.toggle("bad", Boolean(r[key]));
       if (r[key]) input.title = t(r[key]); else input.removeAttribute("title");
     }
-    msg.textContent = r.lost ? t("A chance needs hours of travel: it is not written until you give them.") : r.ok ? "" : t("Nothing is written until what is marked is corrected.");
+    msg.textContent = r.lost ? t("A chance needs hours of travel: it is not written until you give them.") : r.ok ? "" : `${[r.hours, r.chance].filter(Boolean).map((m) => t(m)).join(" ")} ${t("Nothing is written until it is corrected.")}`;
     // a chance with no hours changes nothing: what was typed stays in the field, with its reason
-    if (!r.ok || JSON.stringify(r.travel) === JSON.stringify(o.travel)) return;
+    if (!r.ok) return;
+    // no hours, and no travel of its own: nothing to remove, and with a template behind, its travel shows again
+    if (r.travel === undefined && o.travel === undefined) { if (tpl?.travel) render({ panel: true }); return; }
+    if (JSON.stringify(r.travel) === JSON.stringify(o.travel)) return;
     edit(() => setPath(o, box.dataset.path, r.travel));
   }
   const formObj = (el) => { const id = el.closest("[data-obj]")?.dataset.obj; return id === "world" ? W.info : W.get(id); };

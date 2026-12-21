@@ -439,3 +439,27 @@ test("the forms have the light fields", () => {
   assert.equal(f("loot"), "lightsource");
   assert.ok(!FIELDS.location.find((x) => x.key === "conditions").hint.includes("dark"));
 });
+
+test("light source: a kind or a unit this editor does not know is kept, with its reaches", () => {
+  const old = { source: "glowstone", bright: 10, dim: 20, unit: "yd" };
+  // only "lit" is changed
+  assert.deepEqual(lightFrom(old, { source: "glowstone", bright: "10", dim: "20", unit: "yd", lit: false, fixed: false }).light, { source: "glowstone", bright: 10, dim: 20, unit: "yd", lit: false });
+  // a known unit and an unknown kind
+  assert.deepEqual(lightFrom({ source: "glowstone" }, { source: "glowstone", bright: "", dim: "", unit: "ft", lit: true, fixed: false }).light, { source: "glowstone" });
+  // none still removes it, and "other" drops the kind
+  assert.equal(lightFrom(old, { ...L(""), unit: "yd" }).light, undefined);
+  assert.deepEqual(lightFrom(old, { source: "other", bright: "10", dim: "20", unit: "yd", lit: true, fixed: false }).light, { bright: 10, dim: 20, unit: "yd" });
+});
+
+test("light source: the reason is in the message", () => {
+  const r = lightFrom(undefined, L("torch", "15", "", { unit: "m" }));
+  assert.deepEqual(r.errors.dim ?? r.errors.bright, ["Dim to {0} {2} is less than bright to {1} {2}.", 12.19, 15, "m"]);
+});
+
+test("travel: a template's travel is copied whole by the first change, whichever field it is", () => {
+  const tpl = { hours: 4, chance: "1 in 6", x: 1 };
+  // the form shows the template's values; hours changed
+  assert.deepEqual(travelFrom(tpl, "8", "1 in 6").travel, { hours: 8, chance: "1 in 6", x: 1 });
+  // chance changed
+  assert.deepEqual(travelFrom(tpl, "4", "1 in 2").travel, { hours: 4, chance: "1 in 2", x: 1 });
+});

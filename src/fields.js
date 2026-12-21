@@ -106,7 +106,7 @@ export const FIELDS = {
     NAME,
     { key: "mode", label: "Mode", type: "enum", options: ["", "roll", "sequence"], def: "roll", labels: { roll: "roll a die", sequence: "in order" } },
     { key: "die", label: "Die", type: "text", hint: "d12" },
-    { key: "when", label: "When", type: "text", hint: "each hour of travel" },
+    { key: "when", label: "When", type: "text", hint: "when the party camps" },
     { key: "travel", label: "Travel", type: "travel" },
     { key: "entries", label: "Entries", type: "entries", cols: [{ key: "range", label: "Roll", width: 5 }, { key: "text", label: "What happens" }, { key: "mob", label: "Creatures", type: "id", of: ["mob"] }] },
     ...SHARED,
@@ -215,7 +215,6 @@ export function parseReach(s) {
 }
 const toFt = (n, unit) => (unit === "m" ? n / FT : n);
 const near = (a, b) => Math.abs(a - b) <= EPS;
-const rnd = (n) => Math.round(n * 10) / 10;
 /** the usual reaches of a source, in `unit`; undefined for none or "other" */
 export function usualReaches(source, unit) {
   const r = LIGHT_SOURCES[source];
@@ -236,20 +235,22 @@ export function lightFrom(old, f) {
   if (b === null || d === null) return { ...out, ok: false };
   const usual = LIGHT_SOURCES[f.source];
   const L = old && typeof old === "object" && !Array.isArray(old) ? { ...old } : {};
-  if (usual) L.source = f.source; else delete L.source;
+  // a kind this editor does not know is kept as it is, with its reaches
+  if (f.source === "other") delete L.source; else L.source = f.source;
   const set = (key, v, def) => { if (v === "" || (def !== undefined && near(toFt(v, unit), def))) delete L[key]; else L[key] = v; };
   set("bright", b, usual?.[0]);
   // without a source, a dim that is the bright one is not written
   set("dim", d, usual ? usual[1] : b === "" ? undefined : toFt(b, unit));
-  if (unit === "m") L.unit = "m"; else delete L.unit;
+  if (unit === "m" || (f.unit && f.unit !== "ft")) L.unit = f.unit; else delete L.unit;
   if (f.lit === false) L.lit = false; else delete L.lit;
   if (f.fixed === true) L.fixed = true; else delete L.fixed;
-  if (!usual && L.bright === undefined && L.dim === undefined) return { ...out, ok: false, pending: true };
+  if (f.source === "other" && L.bright === undefined && L.dim === undefined) return { ...out, ok: false, pending: true };
   // dim reaches at least as far as bright, once the usual reaches apply (SPEC §15.2, rule 21)
   const eb = b === "" ? (usual ? usual[0] : 0) : toFt(b, unit);
   const ed = d === "" ? (usual ? usual[1] : eb) : toFt(d, unit);
   if (ed < eb - EPS) {
-    const e = ["Dim light must reach at least as far as bright light, once the usual reaches apply: {0} ft against {1} ft.", rnd(ed), rnd(eb)];
+    const conv = (ft) => Math.round((unit === "m" ? ft * FT : ft) * 100) / 100;
+    const e = ["Dim to {0} {2} is less than bright to {1} {2}.", conv(ed), conv(eb), unit];
     if (d !== "") out.errors.dim = e;
     if (b !== "" || d === "") out.errors.bright = e;
     return { ...out, ok: false };
