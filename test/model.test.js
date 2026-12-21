@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { World, readWorld, blankWorld, FORMAT_VERSION, DMShape as S } from "../src/model.js";
-import { parseTravelHours, parseTravelChance, travelFrom, FIELDS } from "../src/fields.js";
+import { parseTravelHours, parseTravelChance, travelFrom, lightFrom, usualReaches, FIELDS } from "../src/fields.js";
 
 const brack = () => readWorld(fs.readFileSync(new URL("../demo/brackenford.owf", import.meta.url), "utf8"));
 
@@ -382,4 +382,60 @@ test("the encounter table's form has a travel field, after when", () => {
   const keys = FIELDS["encounter-table"].map((f) => f.key);
   assert.equal(FIELDS["encounter-table"][keys.indexOf("travel")].type, "travel");
   assert.ok(keys.indexOf("travel") > keys.indexOf("when"));
+});
+
+const L = (source, bright = "", dim = "", extra = {}) => ({ source, bright, dim, unit: "ft", lit: true, fixed: false, ...extra });
+
+test("light source: only what differs from the defaults is written", () => {
+  assert.deepEqual(lightFrom(undefined, L("")), { ok: true, light: undefined, errors: {} });
+  assert.deepEqual(lightFrom(undefined, L("brazier")).light, { source: "brazier" });
+  assert.deepEqual(lightFrom(undefined, L("torch", "20", "40")).light, { source: "torch" });
+  assert.deepEqual(lightFrom(undefined, L("torch", "10", "", { lit: false, fixed: true })).light, { source: "torch", bright: 10, lit: false, fixed: true });
+  assert.deepEqual(lightFrom(undefined, L("lamp", "", "", { unit: "m" })).light, { source: "lamp", unit: "m" });
+  assert.deepEqual(lightFrom(undefined, L("other", "10", "10")).light, { bright: 10 });
+  assert.deepEqual(lightFrom(undefined, L("other", "", "30")).light, { dim: 30 });
+  // a kind taken back to its defaults loses its own reaches and flags, and the keys it does not know stay
+  assert.deepEqual(lightFrom({ source: "torch", bright: 10, lit: false, x: 1 }, L("torch")).light, { source: "torch", x: 1 });
+});
+
+test("light source: 'other' needs a reach, and nothing is written until it has one", () => {
+  const r = lightFrom(undefined, L("other"));
+  assert.equal(r.ok, false);
+  assert.equal(r.pending, true);
+  assert.equal(lightFrom(undefined, L("other", "0")).ok, true);
+});
+
+test("light source: reaches are numbers of 0 or more", () => {
+  for (const bad of ["-1", "abc", "5ft", "1e2"]) { const r = lightFrom(undefined, L("lamp", bad)); assert.equal(r.ok, false, bad); assert.ok(r.errors.bright, bad); }
+  assert.ok(lightFrom(undefined, L("lamp", "", "x")).errors.dim);
+  assert.equal(lightFrom(undefined, L("lamp", "7,5", "")).light.bright, 7.5);
+});
+
+test("light source: dim is at least bright, in one unit, once the usual reaches apply", () => {
+  // a torch: usual 20 / 40 ft; 15 m is 49.2 ft
+  const bad = lightFrom(undefined, L("torch", "15", "", { unit: "m" }));
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.bright && !bad.errors.dim);
+  assert.equal(lightFrom(undefined, L("torch", "10", "", { unit: "m" })).ok, true);
+  assert.equal(lightFrom(undefined, L("torch", "50")).ok, false);
+  assert.equal(lightFrom(undefined, L("candle", "", "3")).ok, false);
+  assert.ok(lightFrom(undefined, L("candle", "", "3")).errors.dim);
+  assert.equal(lightFrom(undefined, L("other", "30", "20")).ok, false);
+  // exactly equal, with the tolerance: 12.192 m is 40 ft
+  assert.equal(lightFrom(undefined, L("torch", "12.192", "", { unit: "m" })).ok, true);
+  assert.deepEqual(usualReaches("torch", "m"), [6.1, 12.19]);
+});
+
+test("light source: an own light replaces the template's whole, so the first change copies it", () => {
+  const tpl = { source: "lantern", fixed: true, x: 1 };
+  // the form shows the template's values; only "lit" is changed
+  assert.deepEqual(lightFrom(tpl, L("lantern", "", "", { fixed: true, lit: false })).light, { source: "lantern", fixed: true, x: 1, lit: false });
+});
+
+test("the forms have the light fields", () => {
+  const f = (t) => FIELDS[t].find((x) => x.key === "light")?.type;
+  assert.equal(f("location"), "light");
+  assert.equal(f("fixture"), "lightsource");
+  assert.equal(f("loot"), "lightsource");
+  assert.ok(!FIELDS.location.find((x) => x.key === "conditions").hint.includes("dark"));
 });

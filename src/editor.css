@@ -241,6 +241,12 @@
   .more[open] { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
   .more[open] summary { grid-column: 1 / -1; }
   .pair { display: flex; gap: 6px; }
+  .lightbox[hidden] { display: none; }
+  .lightbox { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+  .lightbox p:empty, .travel p:empty { display: none; }
+  .lightbox .pair { flex-wrap: wrap; }
+  .lightbox .pair > label { display: flex; flex-direction: column; gap: 2px; min-width: 6em; }
+  .lightbox label.chk { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ink); }
   .pair > * { flex: 1; min-width: 0; }
   .coins { display: flex; gap: 6px; flex-wrap: wrap; }
   .coins label { display: flex; gap: 3px; align-items: center; font-size: 12px; color: var(--quiet); }

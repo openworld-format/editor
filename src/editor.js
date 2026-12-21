@@ -1,6 +1,6 @@
 // OpenWorld Editor: draws and edits an OpenWorld Format world in the element it is mounted in.
 import { World, readWorld, blankWorld, THINGS, NATURES, FLOOR_NATURES, FORMAT_VERSION, BUILTIN_KINDS, MOVES, DMShape as S } from "./model.js";
-import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck, parseTravelHours, parseTravelChance, travelFrom } from "./fields.js";
+import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck, parseTravelHours, parseTravelChance, travelFrom, lightFrom, usualReaches, LIGHTS, LIGHT_SOURCES } from "./fields.js";
 import { LOCALES } from "./locales.js";
 import { gestures, groundPaths, groundPatterns } from "openworld-map";
 
@@ -842,6 +842,44 @@ export function mount(element, options = {}) {
           <label for="${id}-c" class="quiet small">${esc(lc)}</label><input id="${id}-c" data-travel-chance value="${esc(cv ?? "")}" placeholder="${esc(cph)}" aria-label="${esc(lc)}"${cBad ? ` class="bad" title="${esc(t("A chance is written “1 in 6”: two whole numbers, the first at least 1 and at most the second."))}"` : ""}></span>
           <p class="quiet small" data-travel-note>${esc(from ? t("From the template: {0}", `${from.hours} h${from.chance ? `, ${from.chance}` : ""}`) : "")}</p></div>`;
       }
+      case "light": {
+        // OWF 0.15: how lit the place is; empty: that of the nearest place above that says one (§7.8)
+        let def = "—";
+        const via = tv ?? undefined;
+        if (via !== undefined) def = t("— {0}, from the template", t(LIGHT_LABEL[via] || via));
+        else {
+          let from = null;
+          for (let p = W.get(o.parent), n = 0; p && n < 100 && !from; p = W.get(p.parent), n++) if (W.value(p, "light") !== undefined) from = p;
+          def = from ? t("— {0}, from {1}", t(LIGHT_LABEL[W.value(from, "light")] || W.value(from, "light")), W.nameOf(from)) : t("— not said here, nor above");
+        }
+        const opts = ["", ...LIGHTS].map((k) => `<option value="${k}"${(v ?? "") === k ? " selected" : ""}>${esc(k ? t(LIGHT_LABEL[k]) : def)}</option>`).join("");
+        return wrap(`<select ${attrs}>${opts}</select>`);
+      }
+      case "lightsource": {
+        // OWF 0.15 (§10.11): kept small until the object gives light; the template's `light` shows as it is
+        // and is copied whole by the first change, since an own `light` replaces it
+        const own = v && typeof v === "object" ? v : undefined, inh = !own && tv && typeof tv === "object" ? tv : undefined, cur = own || inh;
+        const st = cur ? lightState(cur) : { source: "", unit: "ft", lit: true, fixed: false };
+        const errs = cur ? lightFrom(cur, st).errors : {};
+        const bad = (k) => (errs[k] ? ` class="bad" title="${esc(t(...errs[k]))}"` : "");
+        const kinds = ["", ...Object.keys(LIGHT_SOURCES), "other"];
+        const usual = usualReaches(st.source, st.unit);
+        const ph = (i) => ` placeholder="${esc(usual ? usual[i] : "0")}"`;
+        let place = false;
+        for (let p = W.get(o.parent), n = 0; p && n < 100 && !place; p = W.get(p.parent), n++) place = W.value(p, "light") !== undefined;
+        return `<div class="f wide lightsrc" data-lightsrc data-path="${esc(path)}"><label for="${id}">${esc(label)}</label>
+          <select id="${id}" data-light-source>${kinds.map((k) => `<option value="${k}"${st.source === k ? " selected" : ""}>${esc(t(k ? LIGHT_SOURCE_LABEL[k] : "none"))}</option>`).join("")}</select>
+          <div class="lightbox" data-light-box${cur ? "" : " hidden"}>
+            <span class="pair"><label class="quiet small">${esc(t("Bright to"))}<input data-light-bright inputmode="decimal" value="${esc(st.bright)}"${ph(0)}${bad("bright")}></label>
+            <label class="quiet small">${esc(t("Dim to"))}<input data-light-dim inputmode="decimal" value="${esc(st.dim)}"${ph(1)}${bad("dim")}></label>
+            <label class="quiet small">${esc(t("unit"))}<select data-light-unit><option value="ft"${st.unit === "ft" ? " selected" : ""}>ft</option><option value="m"${st.unit === "m" ? " selected" : ""}>m</option></select></label></span>
+            <label class="chk"><input type="checkbox" data-light-lit${st.lit ? " checked" : ""}> ${esc(t("Lit at the start"))}</label>
+            <label class="chk"><input type="checkbox" data-light-fixed${st.fixed ? " checked" : ""}> ${esc(t("Cannot be lit or put out"))}</label>
+            <p class="quiet small" data-light-inh>${inh ? esc(t("From the template: changing anything here copies all of its light to this one.")) : ""}</p>
+            <p class="quiet small" data-light-note></p>
+            ${place ? "" : `<p class="quiet small" data-light-place>${esc(t("No light is said for this place, nor above it: this source’s light will not show until the place says how lit it is."))}</p>`}
+          </div></div>`;
+      }
       case "entries": {
         const rows = (v || []).map((e, i) => `<tr>${f.cols.map((c) => `<td>${cell(c, e, `${path}.${i}.${c.key}`)}</td>`).join("")}<td><button type="button" class="x" data-row-del="${esc(path)}" data-i="${i}" aria-label="${esc(t("Remove"))}">×</button></td></tr>`).join("");
         const shown = !v && tv ? `<p class="quiet small">${esc(t("From the template: {0}", tv.map((e) => e.name || e.text || "").join(", ")))}</p>` : "";
@@ -850,6 +888,10 @@ export function mount(element, options = {}) {
     }
     return "";
   }
+  const LIGHT_LABEL = { bright: "bright", dim: "dim", dark: "dark", daylight: "daylight (bright by day, dark by night)" };
+  const LIGHT_SOURCE_LABEL = { candle: "candle", torch: "torch", lamp: "lamp", lantern: "lantern", brazier: "brazier", fireplace: "fireplace", campfire: "campfire", other: "other" };
+  /** the values the fields of a light source show, from a `light` */
+  const lightState = (L) => ({ source: L.source !== undefined ? String(L.source) : "other", bright: L.bright ?? "", dim: L.dim ?? "", unit: L.unit === "m" ? "m" : "ft", lit: L.lit !== false, fixed: L.fixed === true });
   function cell(c, e, path) {
     const v = e?.[c.key];
     const style = c.width ? ` style="width:${c.width}em"` : "";
@@ -886,6 +928,33 @@ export function mount(element, options = {}) {
       case "md": return v.trimEnd() || undefined;
       default: return v.trim() || undefined;
     }
+  }
+  /** the fields of a light source: written together (SPEC §10.11), or marked and not written */
+  function editLight(el) {
+    const box = el.closest("[data-lightsrc]"), o = formObj(el);
+    if (!box || !o) return;
+    const q = (s) => box.querySelector(s);
+    const st = { source: q("[data-light-source]").value, bright: q("[data-light-bright]").value, dim: q("[data-light-dim]").value, unit: q("[data-light-unit]").value, lit: q("[data-light-lit]").checked, fixed: q("[data-light-fixed]").checked };
+    const tpl = W.templateOf(o), base = o.light ?? tpl?.light;
+    q("[data-light-box]").hidden = !st.source;
+    // the usual reaches of the kind, as placeholders
+    const usual = usualReaches(st.source, st.unit);
+    q("[data-light-bright]").placeholder = usual ? usual[0] : "0";
+    q("[data-light-dim]").placeholder = usual ? usual[1] : "0";
+    const r = lightFrom(base, st);
+    for (const [input, key] of [[q("[data-light-bright]"), "bright"], [q("[data-light-dim]"), "dim"]]) {
+      input.classList.toggle("bad", Boolean(r.errors[key]));
+      if (r.errors[key]) input.title = t(...r.errors[key]); else input.removeAttribute("title");
+    }
+    const bad = r.errors.bright || r.errors.dim;
+    q("[data-light-note]").textContent = r.pending ? t("“Other” needs at least one reach: bright or dim.") : bad ? t("Nothing is written until what is marked is corrected.") : "";
+    if (r.pending || bad) return;
+    // no light of its own: nothing to remove, and with a template behind, its light shows again
+    if (!st.source && o.light === undefined) { if (tpl?.light) render({ panel: true }); return; }
+    if (JSON.stringify(r.light) === JSON.stringify(o.light)) return;
+    edit(() => setPath(o, "light", r.light), { panel: !st.source });
+    const inh = q("[data-light-inh]");
+    if (inh) inh.textContent = "";
   }
   /** the two fields of an encounter table's `travel`: written together (SPEC §10.8), or marked and not written */
   function editTravel(el) {
@@ -1534,6 +1603,7 @@ export function mount(element, options = {}) {
       return edit(() => W.setSurface(loc.id, size ? loc.surface.form : el.value, size ? Number(el.value) : undefined), { panel: true });
     }
     if (el.matches("[data-travel-hours], [data-travel-chance]")) return editTravel(el);
+    if (el.matches("[data-light-source], [data-light-bright], [data-light-dim], [data-light-unit], [data-light-lit], [data-light-fixed]")) return editLight(el);
     if (!el.matches("[data-path]")) return;
     const o = formObj(el);
     if (!o) return;
