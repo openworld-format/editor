@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { World, readWorld, blankWorld, FORMAT_VERSION, DMShape as S } from "../src/model.js";
+import { parseTravelHours, parseTravelChance, travelFrom, lightFrom, usualReaches, isSource, FIELDS } from "../src/fields.js";
 
 const brack = () => readWorld(fs.readFileSync(new URL("../demo/brackenford.owf", import.meta.url), "utf8"));
 
@@ -334,4 +335,146 @@ test("a room is not painted over a part of a group", () => {
   w.placeAt(r.id, 1, 0);
   assert.equal(w.occupancy(w.root.id).get("0,0"), part.id);
   assert.equal(w.move(r.id, -1, 0), false);
+});
+
+test("an older world is saved in 0.15, and its encounter tables are left as they are", () => {
+  assert.equal(FORMAT_VERSION, "0.15");
+  const w = new World({ format: "openworld", version: "0.14", world: { title: "x" }, objects: [
+    { id: "a", type: "location", name: "A" },
+    { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] }] });
+  w.upgrade();
+  assert.equal(w.doc.version, "0.15");
+  assert.deepEqual(w.get("t"), { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] });
+});
+
+test("travel hours: a number above 0, or empty", () => {
+  assert.equal(parseTravelHours(" 4 "), 4);
+  assert.equal(parseTravelHours("0,5"), 0.5);
+  assert.equal(parseTravelHours(""), "");
+  for (const bad of ["0", "0.0", "-1", "abc", "4h", "1e3", "0x10", "9".repeat(400)]) assert.equal(parseTravelHours(bad), null, bad);
+});
+
+test("travel chance: n in m with 1 <= n <= m, written one way", () => {
+  assert.equal(parseTravelChance("1 in 6"), "1 in 6");
+  assert.equal(parseTravelChance("  02  IN   06 "), "2 in 6");
+  assert.equal(parseTravelChance("6 in 6"), "6 in 6");
+  assert.equal(parseTravelChance(""), "");
+  for (const bad of ["0 in 6", "7 in 6", "1 in 0", "1/6", "1 in 6.5", "1.5 in 6", "one in six", "1 in", "-1 in 6", `1 in ${"9".repeat(30)}`]) assert.equal(parseTravelChance(bad), null, bad);
+});
+
+test("travelFrom makes the object, or says what is wrong and writes nothing", () => {
+  assert.deepEqual(travelFrom(undefined, "4", "1 in 6"), { ok: true, travel: { hours: 4, chance: "1 in 6" } });
+  assert.deepEqual(travelFrom(undefined, "2", "").travel, { hours: 2 });
+  // emptying the chance drops it, and keys this editor does not know stay
+  assert.deepEqual(travelFrom({ hours: 4, chance: "1 in 6", x: 1 }, "4", "").travel, { hours: 4, x: 1 });
+  assert.deepEqual(travelFrom({ hours: 4, x: 1 }, "8", "1 in 3").travel, { hours: 8, x: 1, chance: "1 in 3" });
+  // no hours: `travel` goes whole, and a chance alone is not written
+  assert.deepEqual(travelFrom({ hours: 4, chance: "1 in 6", x: 1 }, "", ""), { ok: true, travel: undefined, lost: false });
+  assert.deepEqual(travelFrom(undefined, "", "1 in 6"), { ok: true, travel: undefined, lost: true });
+  // bad values: nothing to write
+  const bad = travelFrom({ hours: 4 }, "0", "7 in 6");
+  assert.equal(bad.ok, false);
+  assert.ok(bad.hours && bad.chance && !("travel" in bad && bad.travel));
+  assert.equal(travelFrom(undefined, "4", "2 in 1").ok, false);
+});
+
+test("the encounter table's form has a travel field, after when", () => {
+  const keys = FIELDS["encounter-table"].map((f) => f.key);
+  assert.equal(FIELDS["encounter-table"][keys.indexOf("travel")].type, "travel");
+  assert.ok(keys.indexOf("travel") > keys.indexOf("when"));
+});
+
+const L = (source, bright = "", dim = "", extra = {}) => ({ source, bright, dim, unit: "ft", lit: true, fixed: false, ...extra });
+
+test("light source: only what differs from the defaults is written", () => {
+  assert.deepEqual(lightFrom(undefined, L("")), { ok: true, light: undefined, errors: {} });
+  assert.deepEqual(lightFrom(undefined, L("brazier")).light, { source: "brazier" });
+  assert.deepEqual(lightFrom(undefined, L("torch", "20", "40")).light, { source: "torch" });
+  assert.deepEqual(lightFrom(undefined, L("torch", "10", "", { lit: false, fixed: true })).light, { source: "torch", bright: 10, lit: false, fixed: true });
+  assert.deepEqual(lightFrom(undefined, L("lamp", "", "", { unit: "m" })).light, { source: "lamp", unit: "m" });
+  assert.deepEqual(lightFrom(undefined, L("other", "10", "10")).light, { bright: 10 });
+  assert.deepEqual(lightFrom(undefined, L("other", "", "30")).light, { dim: 30 });
+  // a kind taken back to its defaults loses its own reaches and flags, and the keys it does not know stay
+  assert.deepEqual(lightFrom({ source: "torch", bright: 10, lit: false, x: 1 }, L("torch")).light, { source: "torch", x: 1 });
+});
+
+test("light source: 'other' needs a reach, and nothing is written until it has one", () => {
+  const r = lightFrom(undefined, L("other"));
+  assert.equal(r.ok, false);
+  assert.equal(r.pending, true);
+  assert.equal(lightFrom(undefined, L("other", "0")).ok, true);
+});
+
+test("light source: reaches are numbers of 0 or more", () => {
+  for (const bad of ["-1", "abc", "5ft", "1e2"]) { const r = lightFrom(undefined, L("lamp", bad)); assert.equal(r.ok, false, bad); assert.ok(r.errors.bright, bad); }
+  assert.ok(lightFrom(undefined, L("lamp", "", "x")).errors.dim);
+  assert.equal(lightFrom(undefined, L("lamp", "7,5", "")).light.bright, 7.5);
+});
+
+test("light source: dim is at least bright, in one unit, once the usual reaches apply", () => {
+  // a torch: usual 20 / 40 ft; 15 m is 49.2 ft
+  const bad = lightFrom(undefined, L("torch", "15", "", { unit: "m" }));
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.bright && !bad.errors.dim);
+  assert.equal(lightFrom(undefined, L("torch", "10", "", { unit: "m" })).ok, true);
+  assert.equal(lightFrom(undefined, L("torch", "50")).ok, false);
+  assert.equal(lightFrom(undefined, L("candle", "", "3")).ok, false);
+  assert.ok(lightFrom(undefined, L("candle", "", "3")).errors.dim);
+  assert.equal(lightFrom(undefined, L("other", "30", "20")).ok, false);
+  // exactly equal, with the tolerance: 12.192 m is 40 ft
+  assert.equal(lightFrom(undefined, L("torch", "12.192", "", { unit: "m" })).ok, true);
+  assert.deepEqual(usualReaches("torch", "m"), [6.1, 12.19]);
+});
+
+test("light source: an own light replaces the template's whole, so the first change copies it", () => {
+  const tpl = { source: "lantern", fixed: true, x: 1 };
+  // the form shows the template's values; only "lit" is changed
+  assert.deepEqual(lightFrom(tpl, L("lantern", "", "", { fixed: true, lit: false })).light, { source: "lantern", fixed: true, x: 1, lit: false });
+});
+
+test("the forms have the light fields", () => {
+  const f = (t) => FIELDS[t].find((x) => x.key === "light")?.type;
+  assert.equal(f("location"), "light");
+  assert.equal(f("fixture"), "lightsource");
+  assert.equal(f("loot"), "lightsource");
+  assert.ok(!FIELDS.location.find((x) => x.key === "conditions").hint.includes("dark"));
+});
+
+test("light source: a kind or a unit this editor does not know is kept, with its reaches", () => {
+  const old = { source: "glowstone", bright: 10, dim: 20, unit: "yd" };
+  // only "lit" is changed
+  assert.deepEqual(lightFrom(old, { source: "glowstone", bright: "10", dim: "20", unit: "yd", lit: false, fixed: false }).light, { source: "glowstone", bright: 10, dim: 20, unit: "yd", lit: false });
+  // a known unit and an unknown kind
+  assert.deepEqual(lightFrom({ source: "glowstone" }, { source: "glowstone", bright: "", dim: "", unit: "ft", lit: true, fixed: false }).light, { source: "glowstone" });
+  // none still removes it, and "other" drops the kind
+  assert.equal(lightFrom(old, { ...L(""), unit: "yd" }).light, undefined);
+  assert.deepEqual(lightFrom(old, { source: "other", bright: "10", dim: "20", unit: "yd", lit: true, fixed: false }).light, { bright: 10, dim: 20, unit: "yd" });
+});
+
+test("light source: the reason is in the message", () => {
+  const r = lightFrom(undefined, L("torch", "15", "", { unit: "m" }));
+  assert.deepEqual(r.errors.dim ?? r.errors.bright, ["Dim to {0} {2} is less than bright to {1} {2}.", 12.19, 15, "m"]);
+});
+
+test("travel: a template's travel is copied whole by the first change, whichever field it is", () => {
+  const tpl = { hours: 4, chance: "1 in 6", x: 1 };
+  // the form shows the template's values; hours changed
+  assert.deepEqual(travelFrom(tpl, "8", "1 in 6").travel, { hours: 8, chance: "1 in 6", x: 1 });
+  // chance changed
+  assert.deepEqual(travelFrom(tpl, "4", "1 in 2").travel, { hours: 4, chance: "1 in 2", x: 1 });
+});
+
+test("light source: a known kind in a unit this editor does not know keeps its reaches", () => {
+  const old = { source: "torch", bright: 20, dim: 40, unit: "yd" };
+  assert.deepEqual(lightFrom(old, { source: "torch", bright: "20", dim: "40", unit: "yd", lit: false, fixed: false }).light, { source: "torch", bright: 20, dim: 40, unit: "yd", lit: false });
+});
+
+test("light source: names that are properties of every object are not kinds", () => {
+  for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    assert.equal(usualReaches(name, "ft"), undefined, name);
+    assert.equal(isSource(name), false, name);
+    const old = { source: name, bright: 3 };
+    assert.deepEqual(lightFrom(old, { source: name, bright: "3", dim: "", unit: "ft", lit: false, fixed: false }).light, { source: name, bright: 3, lit: false }, name);
+  }
+  assert.equal(isSource("torch"), true);
 });

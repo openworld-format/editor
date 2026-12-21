@@ -1,6 +1,7 @@
 // The attributes the editor shows for each type of object (SPEC.md §6.2, §7, §9, §10).
 // Field types: text, md (Markdown), enum, bool, int, check, list (strings), entries (a table),
-// coins, ids, grid, orientation, side, json, nature.
+// coins, ids, grid, orientation, side, json, nature, travel (hours and chance of an encounter table),
+// light (how lit a place is), lightsource (a fixture or loot that gives light).
 import { NATURES } from "./model.js";
 
 const DIRS = ["", "n", "ne", "e", "se", "s", "sw", "w", "nw", "up", "down", "in", "out"];
@@ -35,7 +36,8 @@ export const FIELDS = {
     { key: "bounded", label: "Bounded: leaving it takes a passage", type: "bool", def: true, inherit: true, hint: "Untick for open ground (fields, a street, a yard): the party then walks into any open place beside it (SPEC §7.5). Its places inherit it." },
     { key: "ground", label: "Ground", type: "enum", options: "kinds", hint: "What its ground is: how maps colour it, and how the party moves there (SPEC §7.6). Add kinds of your own in the world's panel." },
     ...SHARED,
-    { key: "conditions", label: "Conditions", type: "list", hint: "darkness, fog… separated by commas" },
+    { key: "light", label: "Light", type: "light" },
+    { key: "conditions", label: "Conditions", type: "list", hint: "fog, silence… separated by commas" },
     { key: "grid", label: "Cell size", type: "grid" },
     { key: "orientation", label: "Top of the plan", type: "orientation" },
     { key: "surface", label: "Its map joins up as", type: "surface" },
@@ -63,6 +65,7 @@ export const FIELDS = {
     { key: "items", label: "Items", type: "entries", cols: [{ key: "name", label: "Name", required: true }, { key: "quantity", label: "Qty", type: "int", width: 4 }, { key: "rarity", label: "Rarity", type: "enum", options: ["", "common", "uncommon", "rare", "very-rare", "legendary", "artifact"] }, { key: "value", label: "Value", width: 6 }, { key: "catalog", label: "Catalog" }, { key: "notes", label: "Notes" }] },
     { key: "coins", label: "Coins", type: "coins" },
     { key: "container", label: "Container", type: "text", hint: "chest, corpse, under the floorboards" },
+    { key: "light", label: "Gives light", type: "lightsource" },
     ...SHARED,
   ],
   trap: [
@@ -85,7 +88,7 @@ export const FIELDS = {
     { key: "personality", label: "Personality", type: "md" },
     ...SHARED,
   ],
-  fixture: [NAME, { key: "interactions", label: "When used", type: "md" }, ...SHARED],
+  fixture: [NAME, { key: "interactions", label: "When used", type: "md" }, { key: "light", label: "Gives light", type: "lightsource" }, ...SHARED],
   document: [
     NAME,
     { key: "form", label: "Form", type: "text", hint: "letter, map, journal…" },
@@ -103,7 +106,8 @@ export const FIELDS = {
     NAME,
     { key: "mode", label: "Mode", type: "enum", options: ["", "roll", "sequence"], def: "roll", labels: { roll: "roll a die", sequence: "in order" } },
     { key: "die", label: "Die", type: "text", hint: "d12" },
-    { key: "when", label: "When", type: "text", hint: "each hour of travel" },
+    { key: "when", label: "When", type: "text", hint: "when the party camps" },
+    { key: "travel", label: "Travel", type: "travel" },
     { key: "entries", label: "Entries", type: "entries", cols: [{ key: "range", label: "Roll", width: 5 }, { key: "text", label: "What happens" }, { key: "mob", label: "Creatures", type: "id", of: ["mob"] }] },
     ...SHARED,
   ],
@@ -155,4 +159,106 @@ export function parseCheck(s) {
     return c;
   }
   return s;
+}
+
+/** the hours of travel between two rolls (SPEC §10.8): a number above 0; "" when empty, null when it is not one */
+export function parseTravelHours(s) {
+  s = String(s ?? "").trim();
+  if (!s) return "";
+  if (!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(s)) return null;
+  const n = Number(s.replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+/** the chance of an encounter, "<n> in <m>" with 1 <= n <= m (SPEC §10.8, §15.2 rule 20): written
+ *  the one way; "" when empty, null when it is not one */
+export function parseTravelChance(s) {
+  s = String(s ?? "").trim();
+  if (!s) return "";
+  const m = /^(\d+)\s+in\s+(\d+)$/i.exec(s);
+  if (!m) return null;
+  const n = Number(m[1]), d = Number(m[2]);
+  return Number.isSafeInteger(n) && Number.isSafeInteger(d) && n >= 1 && n <= d ? `${n} in ${d}` : null;
+}
+/** what the two fields of `travel` make of an encounter table's own `travel` (`old`, kept for the keys
+ *  this editor does not know). `ok`: whether it can be written; `travel`: the new value, undefined for
+ *  none; `hours` and `chance`: what is wrong with each, if anything; `lost`: a chance left with no
+ *  hours, which is not written. Hours emptied: `travel` goes whole. */
+export function travelFrom(old, hoursText, chanceText) {
+  const h = parseTravelHours(hoursText), c = parseTravelChance(chanceText);
+  const out = { ok: true, travel: undefined };
+  if (h === null) { out.ok = false; out.hours = "Hours of travel are a number above 0: 4, 0.5…"; }
+  if (c === null) { out.ok = false; out.chance = "A chance is written “1 in 6”: two whole numbers, the first at least 1 and at most the second."; }
+  if (!out.ok) return out;
+  if (h === "") {
+    out.lost = c !== "";
+    return out;
+  }
+  const travel = old && typeof old === "object" && !Array.isArray(old) ? { ...old } : {};
+  travel.hours = h;
+  if (c) travel.chance = c; else delete travel.chance;
+  out.travel = travel;
+  return out;
+}
+
+/** how lit a place is (SPEC §7.8) */
+export const LIGHTS = ["bright", "dim", "dark", "daylight"];
+/** what a light source is, with its usual reaches in feet [bright, dim] (SPEC §10.11) */
+export const LIGHT_SOURCES = { candle: [5, 10], torch: [20, 40], lamp: [15, 45], lantern: [30, 60], brazier: [20, 40], fireplace: [20, 40], campfire: [20, 40] };
+/** whether a value from the world names a kind of source this editor knows (an own key: not "constructor") */
+export const isSource = (s) => typeof s === "string" && Object.hasOwn(LIGHT_SOURCES, s);
+const FT = 0.3048, EPS = 1e-9;
+/** a reach: a number of 0 or more; "" when empty, null when it is not one */
+export function parseReach(s) {
+  s = String(s ?? "").trim();
+  if (!s) return "";
+  if (!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(s)) return null;
+  const n = Number(s.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+const toFt = (n, unit) => (unit === "m" ? n / FT : n);
+const near = (a, b) => Math.abs(a - b) <= EPS;
+/** the usual reaches of a source, in `unit`; undefined for none or "other" */
+export function usualReaches(source, unit) {
+  const r = isSource(source) ? LIGHT_SOURCES[source] : undefined;
+  return r && r.map((n) => Math.round((unit === "m" ? n * FT : n) * 100) / 100);
+}
+/** what the fields of a light source (`f`: source "" for none, a kind, or "other"; bright and dim as typed;
+ *  unit; lit and fixed as booleans) make of `old`, its own `light` or the template's, kept for the keys
+ *  this editor does not know. Only what differs from the defaults is written. Result: `ok` (can be
+ *  written), `light` (undefined: none), `errors` ({ bright, dim, source }: [text, ...values] each),
+ *  `pending`: "other" with no reach yet, which is not written. Reaches are compared in feet. */
+export function lightFrom(old, f) {
+  const out = { ok: true, light: undefined, errors: {} };
+  if (!f.source) return out;
+  const unit = f.unit === "m" ? "m" : "ft";
+  const b = parseReach(f.bright), d = parseReach(f.dim);
+  if (b === null) out.errors.bright = ["Reaches are numbers of 0 or more: 20, 7.5…"];
+  if (d === null) out.errors.dim = ["Reaches are numbers of 0 or more: 20, 7.5…"];
+  if (b === null || d === null) return { ...out, ok: false };
+  const usual = isSource(f.source) ? LIGHT_SOURCES[f.source] : undefined;
+  // reaches in a unit this editor does not know cannot be compared with the usual ones: they are kept as they are
+  const known = f.unit === "m" || f.unit === "ft" || !f.unit;
+  const L = old && typeof old === "object" && !Array.isArray(old) ? { ...old } : {};
+  // a kind this editor does not know is kept as it is, with its reaches
+  if (f.source === "other") delete L.source; else L.source = f.source;
+  const set = (key, v, def) => { if (v === "" || (known && def !== undefined && near(toFt(v, unit), def))) delete L[key]; else L[key] = v; };
+  set("bright", b, usual?.[0]);
+  // without a source, a dim that is the bright one is not written
+  set("dim", d, usual ? usual[1] : b === "" ? undefined : toFt(b, unit));
+  if (unit === "m" || (f.unit && f.unit !== "ft")) L.unit = f.unit; else delete L.unit;
+  if (f.lit === false) L.lit = false; else delete L.lit;
+  if (f.fixed === true) L.fixed = true; else delete L.fixed;
+  if (f.source === "other" && L.bright === undefined && L.dim === undefined) return { ...out, ok: false, pending: true };
+  // dim reaches at least as far as bright, once the usual reaches apply (SPEC §15.2, rule 21)
+  const eb = b === "" ? (usual ? usual[0] : 0) : toFt(b, unit);
+  const ed = d === "" ? (usual ? usual[1] : eb) : toFt(d, unit);
+  if (known && ed < eb - EPS) {
+    const conv = (ft) => Math.round((unit === "m" ? ft * FT : ft) * 100) / 100;
+    const e = ["Dim to {0} {2} is less than bright to {1} {2}.", conv(ed), conv(eb), unit];
+    if (d !== "") out.errors.dim = e;
+    if (b !== "" || d === "") out.errors.bright = e;
+    return { ...out, ok: false };
+  }
+  out.light = L;
+  return out;
 }

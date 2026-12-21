@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0 — 2026-12-21
+
+Follows OpenWorld Format 0.15. Worlds are saved in version 0.15; older ones open as before, with nothing changed in them but their version.
+
+- **Encounters on a journey** (SPEC §10.8). An encounter table has "Hours of travel between rolls" and "Chance of an encounter" (`1 in 6`; empty: always), written as its `travel`. Emptying the hours removes `travel`; a chance without hours is not written, and the form says so. Hours that are not a number above 0, and a chance that is not "n in m" with 1 ≤ n ≤ m, are marked and not written. A template's `travel` shows through in a table made from it, as a whole; keys of `travel` the editor does not know are kept.
+- **Light** (SPEC §7.8, §10.11). A place has "Light" (bright, dim, dark, daylight); when it says nothing, the form shows what it inherits and from which place, or that nothing above says. A feature or a loot has "Gives light": a kind (candle, torch, lamp, lantern, brazier, fireplace, campfire) or "other", then "Bright to", "Dim to", the unit, "Lit at the start" and "Cannot be lit or put out", shown only once it gives light. The kind's usual reaches show as placeholders and only what differs from them is written; "none" removes `light`. Reaches that are not numbers, a dim reach shorter than the bright one (compared in feet once the usual reaches apply) and "other" with no reach are marked and not written. A template's `light` shows as inherited; changing anything copies all of it, since an own `light` replaces it. Keys the editor does not know are kept. A source in a place with no light stated above it says that its light will not show. The Conditions hint no longer names darkness.
+
 ## 0.13.0 — 2026-12-20
 
 Follows OpenWorld Format 0.14.

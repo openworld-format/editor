@@ -6,7 +6,7 @@ import { readWorld as coreReadWorld, surface, layOn, BUILTIN_KINDS, MOVES } from
 export { BUILTIN_KINDS, MOVES };
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.14";
+export const FORMAT_VERSION = "0.15";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
 // the contained objects the editor creates (clues are not edited yet)
