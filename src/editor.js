@@ -1,6 +1,6 @@
 // OpenWorld Editor: draws and edits an OpenWorld Format world in the element it is mounted in.
 import { World, readWorld, blankWorld, THINGS, NATURES, FLOOR_NATURES, FORMAT_VERSION, BUILTIN_KINDS, MOVES, DMShape as S } from "./model.js";
-import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck } from "./fields.js";
+import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck, parseTravelHours, parseTravelChance, travelFrom } from "./fields.js";
 import { LOCALES } from "./locales.js";
 import { gestures, groundPaths, groundPatterns } from "openworld-map";
 
@@ -829,6 +829,19 @@ export function mount(element, options = {}) {
       }
       case "side":
         return `<fieldset class="side"><legend>${esc(label)}</legend>${SIDE.map((sf) => field(sf, o, `${path}.${sf.key}`)).join("")}</fieldset>`;
+      case "travel": {
+        // OWF 0.15: one roll per `hours` of travel, `chance` of an encounter (a table without it: always); the
+        // template's whole `travel` shows through until the table has one of its own
+        const own = v && typeof v === "object" ? v : undefined, from = !own && tv && typeof tv === "object" ? tv : undefined;
+        const hv = own?.hours, cv = own?.chance;
+        const hBad = own && own.hours !== undefined && parseTravelHours(hv) === null, cBad = own && own.chance !== undefined && parseTravelChance(cv) === null;
+        const hph = from?.hours !== undefined ? from.hours : "4", cph = from ? from.chance ?? t("always") : t("1 in 6; empty: always");
+        const lh = t("Hours of travel between rolls"), lc = t("Chance of an encounter");
+        return `<div class="f wide travel" data-travel data-path="${esc(path)}"><label for="${id}-h">${esc(lh)}</label>
+          <span class="pair"><input id="${id}-h" data-travel-hours inputmode="decimal" value="${esc(hv ?? "")}" placeholder="${esc(hph)}"${hBad ? ` class="bad" title="${esc(t("Hours of travel are a number above 0: 4, 0.5…"))}"` : ""}>
+          <label for="${id}-c" class="quiet small">${esc(lc)}</label><input id="${id}-c" data-travel-chance value="${esc(cv ?? "")}" placeholder="${esc(cph)}" aria-label="${esc(lc)}"${cBad ? ` class="bad" title="${esc(t("A chance is written “1 in 6”: two whole numbers, the first at least 1 and at most the second."))}"` : ""}></span>
+          <p class="quiet small" data-travel-note>${esc(from ? t("From the template: {0}", `${from.hours} h${from.chance ? `, ${from.chance}` : ""}`) : "")}</p></div>`;
+      }
       case "entries": {
         const rows = (v || []).map((e, i) => `<tr>${f.cols.map((c) => `<td>${cell(c, e, `${path}.${i}.${c.key}`)}</td>`).join("")}<td><button type="button" class="x" data-row-del="${esc(path)}" data-i="${i}" aria-label="${esc(t("Remove"))}">×</button></td></tr>`).join("");
         const shown = !v && tv ? `<p class="quiet small">${esc(t("From the template: {0}", tv.map((e) => e.name || e.text || "").join(", ")))}</p>` : "";
@@ -873,6 +886,21 @@ export function mount(element, options = {}) {
       case "md": return v.trimEnd() || undefined;
       default: return v.trim() || undefined;
     }
+  }
+  /** the two fields of an encounter table's `travel`: written together (SPEC §10.8), or marked and not written */
+  function editTravel(el) {
+    const box = el.closest("[data-travel]"), o = formObj(el);
+    if (!box || !o) return;
+    const hEl = box.querySelector("[data-travel-hours]"), cEl = box.querySelector("[data-travel-chance]"), msg = box.querySelector("[data-travel-note]");
+    const r = travelFrom(o.travel, hEl.value, cEl.value);
+    for (const [input, key] of [[hEl, "hours"], [cEl, "chance"]]) {
+      input.classList.toggle("bad", Boolean(r[key]));
+      if (r[key]) input.title = t(r[key]); else input.removeAttribute("title");
+    }
+    msg.textContent = r.lost ? t("A chance needs hours of travel: it is not written until you give them.") : r.ok ? "" : t("Nothing is written until what is marked is corrected.");
+    // a chance with no hours changes nothing: what was typed stays in the field, with its reason
+    if (!r.ok || JSON.stringify(r.travel) === JSON.stringify(o.travel)) return;
+    edit(() => setPath(o, box.dataset.path, r.travel));
   }
   const formObj = (el) => { const id = el.closest("[data-obj]")?.dataset.obj; return id === "world" ? W.info : W.get(id); };
   function grow(ta) { ta.style.height = "auto"; ta.style.height = `${Math.min(400, ta.scrollHeight + 2)}px`; }
@@ -1505,6 +1533,7 @@ export function mount(element, options = {}) {
       if (size && !el.checkValidity()) { el.classList.add("bad"); return; }
       return edit(() => W.setSurface(loc.id, size ? loc.surface.form : el.value, size ? Number(el.value) : undefined), { panel: true });
     }
+    if (el.matches("[data-travel-hours], [data-travel-chance]")) return editTravel(el);
     if (!el.matches("[data-path]")) return;
     const o = formObj(el);
     if (!o) return;

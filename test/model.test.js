@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { World, readWorld, blankWorld, FORMAT_VERSION, DMShape as S } from "../src/model.js";
+import { parseTravelHours, parseTravelChance, travelFrom, FIELDS } from "../src/fields.js";
 
 const brack = () => readWorld(fs.readFileSync(new URL("../demo/brackenford.owf", import.meta.url), "utf8"));
 
@@ -334,4 +335,51 @@ test("a room is not painted over a part of a group", () => {
   w.placeAt(r.id, 1, 0);
   assert.equal(w.occupancy(w.root.id).get("0,0"), part.id);
   assert.equal(w.move(r.id, -1, 0), false);
+});
+
+test("an older world is saved in 0.15, and its encounter tables are left as they are", () => {
+  assert.equal(FORMAT_VERSION, "0.15");
+  const w = new World({ format: "openworld", version: "0.14", world: { title: "x" }, objects: [
+    { id: "a", type: "location", name: "A" },
+    { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] }] });
+  w.upgrade();
+  assert.equal(w.doc.version, "0.15");
+  assert.deepEqual(w.get("t"), { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] });
+});
+
+test("travel hours: a number above 0, or empty", () => {
+  assert.equal(parseTravelHours(" 4 "), 4);
+  assert.equal(parseTravelHours("0,5"), 0.5);
+  assert.equal(parseTravelHours(""), "");
+  for (const bad of ["0", "0.0", "-1", "abc", "4h", "1e3", "0x10", "9".repeat(400)]) assert.equal(parseTravelHours(bad), null, bad);
+});
+
+test("travel chance: n in m with 1 <= n <= m, written one way", () => {
+  assert.equal(parseTravelChance("1 in 6"), "1 in 6");
+  assert.equal(parseTravelChance("  02  IN   06 "), "2 in 6");
+  assert.equal(parseTravelChance("6 in 6"), "6 in 6");
+  assert.equal(parseTravelChance(""), "");
+  for (const bad of ["0 in 6", "7 in 6", "1 in 0", "1/6", "1 in 6.5", "1.5 in 6", "one in six", "1 in", "-1 in 6", `1 in ${"9".repeat(30)}`]) assert.equal(parseTravelChance(bad), null, bad);
+});
+
+test("travelFrom makes the object, or says what is wrong and writes nothing", () => {
+  assert.deepEqual(travelFrom(undefined, "4", "1 in 6"), { ok: true, travel: { hours: 4, chance: "1 in 6" } });
+  assert.deepEqual(travelFrom(undefined, "2", "").travel, { hours: 2 });
+  // emptying the chance drops it, and keys this editor does not know stay
+  assert.deepEqual(travelFrom({ hours: 4, chance: "1 in 6", x: 1 }, "4", "").travel, { hours: 4, x: 1 });
+  assert.deepEqual(travelFrom({ hours: 4, x: 1 }, "8", "1 in 3").travel, { hours: 8, x: 1, chance: "1 in 3" });
+  // no hours: `travel` goes whole, and a chance alone is not written
+  assert.deepEqual(travelFrom({ hours: 4, chance: "1 in 6", x: 1 }, "", ""), { ok: true, travel: undefined, lost: false });
+  assert.deepEqual(travelFrom(undefined, "", "1 in 6"), { ok: true, travel: undefined, lost: true });
+  // bad values: nothing to write
+  const bad = travelFrom({ hours: 4 }, "0", "7 in 6");
+  assert.equal(bad.ok, false);
+  assert.ok(bad.hours && bad.chance && !("travel" in bad && bad.travel));
+  assert.equal(travelFrom(undefined, "4", "2 in 1").ok, false);
+});
+
+test("the encounter table's form has a travel field, after when", () => {
+  const keys = FIELDS["encounter-table"].map((f) => f.key);
+  assert.equal(FIELDS["encounter-table"][keys.indexOf("travel")].type, "travel");
+  assert.ok(keys.indexOf("travel") > keys.indexOf("when"));
 });

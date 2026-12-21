@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0
+
+Follows OpenWorld Format 0.15. Worlds are saved in version 0.15; older ones open as before, with nothing changed in them but their version.
+
+- **Encounters on a journey** (SPEC §10.8). An encounter table has "Hours of travel between rolls" and "Chance of an encounter" (`1 in 6`; empty: always), written as its `travel`. Emptying the hours removes `travel`; a chance without hours is not written, and the form says so. Hours that are not a number above 0, and a chance that is not "n in m" with 1 ≤ n ≤ m, are marked and not written. A template's `travel` shows through in a table made from it, as a whole; keys of `travel` the editor does not know are kept.
+
 ## 0.13.0 — 2026-12-20
 
 Follows OpenWorld Format 0.14.

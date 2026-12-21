@@ -1,6 +1,6 @@
 // The attributes the editor shows for each type of object (SPEC.md §6.2, §7, §9, §10).
 // Field types: text, md (Markdown), enum, bool, int, check, list (strings), entries (a table),
-// coins, ids, grid, orientation, side, json, nature.
+// coins, ids, grid, orientation, side, json, nature, travel (hours and chance of an encounter table).
 import { NATURES } from "./model.js";
 
 const DIRS = ["", "n", "ne", "e", "se", "s", "sw", "w", "nw", "up", "down", "in", "out"];
@@ -104,6 +104,7 @@ export const FIELDS = {
     { key: "mode", label: "Mode", type: "enum", options: ["", "roll", "sequence"], def: "roll", labels: { roll: "roll a die", sequence: "in order" } },
     { key: "die", label: "Die", type: "text", hint: "d12" },
     { key: "when", label: "When", type: "text", hint: "each hour of travel" },
+    { key: "travel", label: "Travel", type: "travel" },
     { key: "entries", label: "Entries", type: "entries", cols: [{ key: "range", label: "Roll", width: 5 }, { key: "text", label: "What happens" }, { key: "mob", label: "Creatures", type: "id", of: ["mob"] }] },
     ...SHARED,
   ],
@@ -155,4 +156,43 @@ export function parseCheck(s) {
     return c;
   }
   return s;
+}
+
+/** the hours of travel between two rolls (SPEC §10.8): a number above 0; "" when empty, null when it is not one */
+export function parseTravelHours(s) {
+  s = String(s ?? "").trim();
+  if (!s) return "";
+  if (!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(s)) return null;
+  const n = Number(s.replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+/** the chance of an encounter, "<n> in <m>" with 1 <= n <= m (SPEC §10.8, §15.2 rule 20): written
+ *  the one way; "" when empty, null when it is not one */
+export function parseTravelChance(s) {
+  s = String(s ?? "").trim();
+  if (!s) return "";
+  const m = /^(\d+)\s+in\s+(\d+)$/i.exec(s);
+  if (!m) return null;
+  const n = Number(m[1]), d = Number(m[2]);
+  return Number.isSafeInteger(n) && Number.isSafeInteger(d) && n >= 1 && n <= d ? `${n} in ${d}` : null;
+}
+/** what the two fields of `travel` make of an encounter table's own `travel` (`old`, kept for the keys
+ *  this editor does not know). `ok`: whether it can be written; `travel`: the new value, undefined for
+ *  none; `hours` and `chance`: what is wrong with each, if anything; `lost`: a chance left with no
+ *  hours, which is not written. Hours emptied: `travel` goes whole. */
+export function travelFrom(old, hoursText, chanceText) {
+  const h = parseTravelHours(hoursText), c = parseTravelChance(chanceText);
+  const out = { ok: true, travel: undefined };
+  if (h === null) { out.ok = false; out.hours = "Hours of travel are a number above 0: 4, 0.5…"; }
+  if (c === null) { out.ok = false; out.chance = "A chance is written “1 in 6”: two whole numbers, the first at least 1 and at most the second."; }
+  if (!out.ok) return out;
+  if (h === "") {
+    out.lost = c !== "";
+    return out;
+  }
+  const travel = old && typeof old === "object" && !Array.isArray(old) ? { ...old } : {};
+  travel.hours = h;
+  if (c) travel.chance = c; else delete travel.chance;
+  out.travel = travel;
+  return out;
 }
