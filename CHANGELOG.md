@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.14.0
+## 0.14.0 — 2026-12-21
 
 Follows OpenWorld Format 0.15. Worlds are saved in version 0.15; older ones open as before, with nothing changed in them but their version.
 
