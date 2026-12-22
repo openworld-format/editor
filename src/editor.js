@@ -468,8 +468,12 @@ export function mount(element, options = {}) {
           const [a, b] = edgePts(x, y, d);
           // every door of the cell on this side is drawn; a side none of them is on is wall
           const doorsHere = held.filter((p) => p.type === "passage" && !FLOOR_NATURES.has(p.nature) && doorSide(loc, p.id, d));
-          if (doorsHere.length) doors.push(`<path class="door${doorsHere[0].nature === "opening" ? " opening" : ""}" d="M${px(a).join(" ")}L${px(b).join(" ")}"/>`);
-          else walls.push(`M${px(a).join(" ")}L${px(b).join(" ")}`);
+          // two doors on one side share the edge, side by side
+          doorsHere.forEach((p, i) => {
+            const at = (u) => px([a[0] + (b[0] - a[0]) * (i + u) / doorsHere.length, a[1] + (b[1] - a[1]) * (i + u) / doorsHere.length]).join(" ");
+            doors.push(`<path class="door${p.nature === "opening" ? " opening" : ""}" d="M${at(0)}L${at(1)}"/>`);
+          });
+          if (!doorsHere.length) walls.push(`M${px(a).join(" ")}L${px(b).join(" ")}`);
         }
         // what stands in the cell: each thing and each stair or trapdoor has its mark, side by side when they share it
         const marked = held.filter((o) => o.type !== "passage" || FLOOR_NATURES.has(o.nature));

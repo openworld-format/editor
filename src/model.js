@@ -145,8 +145,8 @@ export class World {
   }
   /** where the plan of `L` shows its end of a passage (SPEC §9.3): { gridDir, direction, reason } */
   derivation(L, p) {
-    const sh = this.laid(L), O = this.get(p.a === L.id ? p.b : p.a), og = O?.shape && S.glyphFor(O.legend, p.id);
-    const across = L.origin && O?.origin && this.mapOf(O.id) === this.mapOf(L.id) && og ? S.acrossFn(sh, L.origin, this.laid(O), O.origin, og) : null;
+    const sh = this.laid(L), O = this.get(p.a === L.id ? p.b : p.a), og = O?.shape ? S.glyphsFor(O.legend, p.id) : [];
+    const across = L.origin && O?.origin && this.mapOf(O.id) === this.mapOf(L.id) && og.length ? S.acrossFn(sh, L.origin, this.laid(O), O.origin, og) : null;
     const d = S.derive(sh, L.legend, p.id, this.up(L), across);
     return d.gridDir && sh.surface ? { ...d, direction: this.compass(L, ...S.cellsOfId(sh, L.legend, p.id)[0], d.gridDir) } : d;
   }

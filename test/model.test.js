@@ -305,6 +305,17 @@ test("a cylinder: nothing is painted or moved past its columns", () => {
   assert.deepEqual(w.offMap(w.root.id).map((o) => o.id), [a.id]);
 });
 
+test("the other end of a passage is found under every character of its id", () => {
+  const w = new World({ format: "openworld", version: "0.16", world: { title: "x" }, objects: [
+    { id: "top", type: "location" },
+    { id: "a", type: "location", parent: "top", shape: ".P", legend: { P: "d" }, origin: { x: 0, y: 0 } },
+    // "d" stands under R (far from a) and under Q, a list (next to a)
+    { id: "b", type: "location", parent: "top", shape: "QR", legend: { R: "d", Q: ["d", "t"] }, origin: { x: 2, y: 0 } },
+    { id: "t", type: "feature", parent: "b" },
+    { id: "d", type: "passage", nature: "door", a: "a", b: "b" }] });
+  assert.equal(w.derivation(w.get("a"), w.get("d")).direction, "e");
+});
+
 test("a sphere: only its cells are painted, up to the pole, and its map does not move", () => {
   const { w, room, pid } = round("sphere", 4);
   const sf = w.surfaceOf(pid), pole = [...Array(sf.width).keys()].find((x) => sf.cell(x, 0));
