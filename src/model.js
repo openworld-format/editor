@@ -6,7 +6,7 @@ import { readWorld as coreReadWorld, surface, layOn, BUILTIN_KINDS, MOVES } from
 export { BUILTIN_KINDS, MOVES };
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.15";
+export const FORMAT_VERSION = "0.16";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
 // the contained objects the editor creates (clues are not edited yet)
@@ -145,10 +145,10 @@ export class World {
   }
   /** where the plan of `L` shows its end of a passage (SPEC §9.3): { gridDir, direction, reason } */
   derivation(L, p) {
-    const sh = this.laid(L), O = this.get(p.a === L.id ? p.b : p.a), og = O?.shape && S.glyphFor(O.legend, p.id);
-    const across = L.origin && O?.origin && this.mapOf(O.id) === this.mapOf(L.id) && og ? S.acrossFn(sh, L.origin, this.laid(O), O.origin, og) : null;
+    const sh = this.laid(L), O = this.get(p.a === L.id ? p.b : p.a), og = O?.shape ? S.glyphsFor(O.legend, p.id) : [];
+    const across = L.origin && O?.origin && this.mapOf(O.id) === this.mapOf(L.id) && og.length ? S.acrossFn(sh, L.origin, this.laid(O), O.origin, og) : null;
     const d = S.derive(sh, L.legend, p.id, this.up(L), across);
-    return d.gridDir && sh.surface ? { ...d, direction: this.compass(L, ...S.cells(sh, S.glyphFor(L.legend, p.id))[0], d.gridDir) } : d;
+    return d.gridDir && sh.surface ? { ...d, direction: this.compass(L, ...S.cellsOfId(sh, L.legend, p.id)[0], d.gridDir) } : d;
   }
   /** the places drawn on the map inside `id` that have a cell it does not have */
   offMap(id) {
@@ -369,11 +369,64 @@ export class World {
   }
   /** the character that stands for `id` in this location's plan, given one if it has none */
   glyphOf(loc, id, create = true) {
-    const g = S.glyphFor(loc.legend, id);
+    // the id's own character: a plain key (a list key also holds other things)
+    const g = S.glyphsFor(loc.legend, id).find((k) => loc.legend[k] === id) ?? (create ? null : S.glyphFor(loc.legend, id));
     if (g || !create) return g;
     const c = this.freeGlyph(loc, this.nameOf(this.get(id)));
     (loc.legend ||= {})[c] = id;
     return c;
+  }
+  /**
+   * puts `id` on cells of a location's plan ({ x, y } in its frame). A cell that holds other things
+   * keeps them: it then holds a list (§8.2, from 0.16) and the world is written in 0.16. A character
+   * that fills only that cell takes the list itself; otherwise the cell gets a character of its own
+   * and the other cells keep theirs. An id may be named by several keys when one of them is a list.
+   */
+  stamp(locId, cells, id) {
+    const loc = this.get(locId);
+    const g = this.grid(loc);
+    const count = (k) => (loc.shape ? S.cells(S.parse(loc.shape), k).length : 0);
+    const out = [], made = new Map();
+    for (const { x, y } of cells) {
+      const cur = World.at(g, x, y), held = S.idsAt(loc.legend, cur);
+      if (!held.length) { out.push({ x, y, c: this.glyphOf(loc, id) }); continue; }
+      if (held.includes(id)) continue;
+      if (older(this.doc.version || "0.1", "0.16")) this.doc.version = "0.16";
+      const list = [...held, id];
+      if (count(cur) === 1) { loc.legend[cur] = list; continue; }
+      if (!made.has(cur)) {
+        const same = Object.keys(loc.legend).find((k) => Array.isArray(loc.legend[k]) && loc.legend[k].length === list.length && list.every((i) => loc.legend[k].includes(i)));
+        const c = same ?? this.freeGlyph(loc, this.nameOf(this.get(id)));
+        loc.legend[c] = list;
+        made.set(cur, c);
+      }
+      out.push({ x, y, c: made.get(cur) });
+    }
+    if (out.length) this.paint(locId, out);
+    else if (loc.shape) this.writeGrid(loc, this.grid(loc));
+  }
+  /**
+   * takes the things `ids` off a location's plan: a cell that held only them becomes floor, one that held
+   * others keeps them. A list left with one id is that id; when that id has a plain key elsewhere the
+   * cell goes back to that key's character (an id is under one plain key only).
+   */
+  dropIds(loc, ids) {
+    const bare = [];
+    for (const k of Object.keys(loc.legend || {})) {
+      const held = S.legendIds(loc.legend[k]), keep = held.filter((i) => !ids.has(i));
+      if (keep.length === held.length) continue;
+      if (!keep.length) bare.push(k);
+      else loc.legend[k] = keep.length === 1 ? keep[0] : keep;
+    }
+    const plain = new Map(), merge = new Map();
+    for (const k of Object.keys(loc.legend || {})) {
+      const v = loc.legend[k];
+      if (typeof v !== "string" || bare.includes(k)) continue;
+      if (plain.has(v)) merge.set(k, plain.get(v)); else plain.set(v, k);
+    }
+    const grid = this.grid(loc);
+    grid.rows.forEach((r) => r.forEach((c, x) => { if (bare.includes(c)) r[x] = "."; else if (merge.has(c)) r[x] = merge.get(c); }));
+    this.writeGrid(loc, grid);
   }
   /** the world's own kinds of ground (§7.6, from 0.11), by key */
   get ownKinds() { return this.info.kinds || {}; }
@@ -411,8 +464,8 @@ export class World {
     if (c === ".") return { kind: "floor" };
     if (c === "#") return { kind: "solid" };
     if (loc.terrain?.[c]) return { kind: "terrain", terrain: loc.terrain[c] };
-    const id = loc.legend?.[c];
-    if (id) return { kind: this.get(id)?.type === "passage" ? "passage" : "thing", id };
+    const ids = S.idsAt(loc.legend, c);
+    if (ids.length) return { kind: ids.every((i) => this.get(i)?.type === "passage") ? "passage" : "thing", id: ids[0], ids };
     if (c === "_") return { kind: "road" };
     return { kind: "floor" };
   }
@@ -504,8 +557,7 @@ export class World {
     this.doc.objects.push(p);
     this.reindex();
     // the passage on the first plan
-    const c = this.glyphOf(from, p.id);
-    this.paint(from.id, cells.map(([cx, cy]) => ({ x: cx, y: cy, c })));
+    this.stamp(from.id, cells.map(([cx, cy]) => ({ x: cx, y: cy })), p.id);
     const hint = { [p.id]: { a: compass, b: back } };
     // a new room on the plan at `list` (cells of its parent's frame): the first places it
     const placeNew = (list) => {
@@ -547,8 +599,8 @@ export class World {
         // round a cylinder, or a sphere, a plan may go on past the last column of the map
         const here = ([lx, ly]) => (sf && World.at(lg, lx, ly) === " " ? [lx + sf.width, ly] : [lx, ly]);
         const mine = list.map(([lx, ly]) => here([lx - ox, ly - oy]))
-          .filter(([lx, ly]) => ["floor", "road", "terrain"].includes(this.cellInfo(to, World.at(lg, lx, ly)).kind));
-        if (mine.length) this.paint(to.id, mine.map(([lx, ly]) => ({ x: lx, y: ly, c: this.glyphOf(to, p.id) })));
+          .filter(([lx, ly]) => ["floor", "road", "terrain", "thing", "passage"].includes(this.cellInfo(to, World.at(lg, lx, ly)).kind));
+        if (mine.length) this.stamp(to.id, mine.map(([lx, ly]) => ({ x: lx, y: ly })), p.id);
       }
     }
     // a side whose direction the plans cannot show gets it written
@@ -602,17 +654,13 @@ export class World {
   }
   /** puts an object on a cell of a location's plan */
   place(locId, id, x, y) {
-    const loc = this.get(locId);
-    this.paint(locId, [{ x, y, c: this.glyphOf(loc, id) }]);
+    this.stamp(locId, [{ x, y }], id);
   }
   /** takes an object off its location's plan (the cells become floor) */
   unplace(locId, id) {
     const loc = this.get(locId);
-    const g = S.glyphFor(loc?.legend, id);
-    if (!g) return;
-    const grid = this.grid(loc);
-    grid.rows.forEach((r) => r.forEach((c, x) => { if (c === g) r[x] = "."; }));
-    this.writeGrid(loc, grid);
+    if (!S.glyphFor(loc?.legend, id)) return;
+    this.dropIds(loc, new Set([id]));
     this.fixDirections(locId);
   }
   /** where an object is drawn: [{ loc, cells: [[x, y]] }] */
@@ -620,8 +668,8 @@ export class World {
     const out = [];
     for (const loc of this.doc.objects) {
       if (loc.type !== "location" || !loc.shape) continue;
-      const g = S.glyphFor(loc.legend, id);
-      if (g) out.push({ loc, cells: S.cells(S.parse(loc.shape), g) });
+      const cells = S.cellsOfId(S.parse(loc.shape), loc.legend, id);
+      if (cells.length) out.push({ loc, cells });
     }
     return out;
   }
@@ -718,11 +766,8 @@ export class World {
     const touched = new Set();
     for (const loc of this.doc.objects) {
       if (loc.type !== "location" || !loc.legend || ids.has(loc.id)) continue;
-      const glyphs = Object.keys(loc.legend).filter((g) => ids.has(loc.legend[g]));
-      if (!glyphs.length) continue;
-      const grid = this.grid(loc);
-      grid.rows.forEach((r) => r.forEach((c, x) => { if (glyphs.includes(c)) r[x] = "."; }));
-      this.writeGrid(loc, grid);
+      if (!Object.values(loc.legend).some((v) => S.legendIds(v).some((i) => ids.has(i)))) continue;
+      this.dropIds(loc, ids);
       touched.add(loc.id);
     }
     this.doc.objects = this.doc.objects.filter((o) => !ids.has(o.id));

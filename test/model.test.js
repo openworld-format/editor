@@ -305,6 +305,17 @@ test("a cylinder: nothing is painted or moved past its columns", () => {
   assert.deepEqual(w.offMap(w.root.id).map((o) => o.id), [a.id]);
 });
 
+test("the other end of a passage is found under every character of its id", () => {
+  const w = new World({ format: "openworld", version: "0.16", world: { title: "x" }, objects: [
+    { id: "top", type: "location" },
+    { id: "a", type: "location", parent: "top", shape: ".P", legend: { P: "d" }, origin: { x: 0, y: 0 } },
+    // "d" stands under R (far from a) and under Q, a list (next to a)
+    { id: "b", type: "location", parent: "top", shape: "QR", legend: { R: "d", Q: ["d", "t"] }, origin: { x: 2, y: 0 } },
+    { id: "t", type: "feature", parent: "b" },
+    { id: "d", type: "passage", nature: "door", a: "a", b: "b" }] });
+  assert.equal(w.derivation(w.get("a"), w.get("d")).direction, "e");
+});
+
 test("a sphere: only its cells are painted, up to the pole, and its map does not move", () => {
   const { w, room, pid } = round("sphere", 4);
   const sf = w.surfaceOf(pid), pole = [...Array(sf.width).keys()].find((x) => sf.cell(x, 0));
@@ -337,13 +348,13 @@ test("a room is not painted over a part of a group", () => {
   assert.equal(w.move(r.id, -1, 0), false);
 });
 
-test("an older world is saved in 0.15, and its encounter tables are left as they are", () => {
-  assert.equal(FORMAT_VERSION, "0.15");
+test("an older world is saved in 0.16, and its encounter tables are left as they are", () => {
+  assert.equal(FORMAT_VERSION, "0.16");
   const w = new World({ format: "openworld", version: "0.14", world: { title: "x" }, objects: [
     { id: "a", type: "location", name: "A" },
     { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] }] });
   w.upgrade();
-  assert.equal(w.doc.version, "0.15");
+  assert.equal(w.doc.version, "0.16");
   assert.deepEqual(w.get("t"), { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] });
 });
 
@@ -477,4 +488,149 @@ test("light source: names that are properties of every object are not kinds", ()
     assert.deepEqual(lightFrom(old, { source: name, bright: "3", dim: "", unit: "ft", lit: false, fixed: false }).light, { source: name, bright: 3, lit: false }, name);
   }
   assert.equal(isSource("torch"), true);
+});
+
+// ---------- several things in one cell (format 0.16) ----------
+
+const roomWith = (version = "0.16") => {
+  const w = new World({ format: "openworld", version, world: { title: "x" }, objects: [
+    { id: "r", type: "location", name: "Room", shape: "...\n...\n...", },
+    { id: "pit", type: "trap", name: "Pit", parent: "r" }, { id: "dart", type: "trap", name: "Darts", parent: "r" },
+    { id: "chest", type: "feature", name: "Chest", parent: "r" }] });
+  return w;
+};
+
+test("a second thing on a cell is added to it, as a list", () => {
+  const w = roomWith();
+  w.place("r", "pit", 1, 1);
+  w.place("r", "dart", 1, 1);
+  const r = w.get("r"), g = S.glyphFor(r.legend, "pit");
+  assert.deepEqual(r.legend[g], ["pit", "dart"]);
+  assert.equal(S.glyphFor(r.legend, "dart"), g);
+  assert.equal(Object.keys(r.legend).length, 1);
+  assert.deepEqual(w.cellInfo(r, g).ids, ["pit", "dart"]);
+  assert.deepEqual(w.placements("dart")[0].cells, [[1, 1]]);
+});
+
+test("a thing put on one cell of a character that fills several gets a character of its own for that cell", () => {
+  const w = roomWith();
+  for (const x of [0, 1, 2]) w.place("r", "pit", x, 0);
+  w.place("r", "dart", 1, 0);
+  const r = w.get("r"), gp = r.shape.split("\n")[0][0];
+  assert.equal(r.legend[gp], "pit");
+  const mid = r.shape.split("\n")[0][1];
+  assert.notEqual(mid, gp);
+  assert.deepEqual(r.legend[mid], ["pit", "dart"]);
+  assert.deepEqual(S.glyphsFor(r.legend, "pit").sort(), [gp, mid].sort());
+  assert.deepEqual(w.placements("pit")[0].cells.length, 3);
+  assert.deepEqual(w.placements("dart")[0].cells, [[1, 0]]);
+  assert.equal(w.get("r").shape.split("\n")[0][2], gp);
+});
+
+test("a thing already on the plan can join another cell's things", () => {
+  const w = roomWith();
+  w.place("r", "pit", 0, 0);
+  w.place("r", "chest", 1, 1);
+  w.place("r", "pit", 1, 1);
+  const r = w.get("r");
+  assert.equal(r.legend[r.shape.split("\n")[1][1]].join(), "chest,pit");
+  assert.equal(w.placements("pit")[0].cells.length, 2);
+});
+
+test("removing the door from a shared cell gives back the pit's own character; taking the pit off removes it from every key", () => {
+  const w = roomWith();
+  for (const x of [0, 1, 2]) w.place("r", "pit", x, 0);
+  w.place("r", "dart", 1, 0);
+  const r = w.get("r"), gp = r.shape.split("\n")[0][0];
+  w.unplace("r", "dart");
+  assert.equal(r.shape.split("\n")[0], gp.repeat(3));
+  assert.deepEqual(r.legend, { [gp]: "pit" });
+  w.place("r", "dart", 1, 0);
+  w.unplace("r", "pit");
+  assert.equal(w.placements("pit").length, 0);
+  assert.deepEqual(Object.values(r.legend), ["dart"]);
+  assert.equal(r.shape.split("\n")[0], "." + S.glyphFor(r.legend, "dart") + ".");
+});
+
+test("a legend with an id under a plain key and a list is read and written back unchanged", () => {
+  const doc = { format: "openworld", version: "0.16", world: { title: "x" }, objects: [
+    { id: "r", type: "location", shape: "PXP", legend: { P: "a", X: ["a", "b"] } },
+    { id: "a", type: "trap", parent: "r" }, { id: "b", type: "feature", parent: "r" }] };
+  const before = JSON.stringify(doc);
+  const w = new World(JSON.parse(before));
+  w.writeGrid(w.get("r"), w.grid(w.get("r")));
+  assert.equal(JSON.stringify(w.doc), before);
+  assert.equal(w.placements("a")[0].cells.length, 3);
+});
+
+test("taking one thing off a shared cell keeps the other; a list of one is a plain id", () => {
+  const w = roomWith();
+  w.place("r", "pit", 1, 1);
+  w.place("r", "dart", 1, 1);
+  w.place("r", "chest", 1, 1);
+  const r = w.get("r");
+  w.unplace("r", "pit");
+  assert.deepEqual(r.legend[S.glyphFor(r.legend, "dart")], ["dart", "chest"]);
+  w.unplace("r", "dart");
+  assert.equal(r.legend[S.glyphFor(r.legend, "chest")], "chest");
+  w.unplace("r", "chest");
+  assert.equal(r.legend, undefined);
+  assert.equal(r.shape, "...\n...\n...");
+});
+
+test("deleting a thing of a shared cell leaves the others", () => {
+  const w = roomWith();
+  w.place("r", "pit", 1, 1);
+  w.place("r", "dart", 1, 1);
+  w.remove("pit");
+  const r = w.get("r");
+  assert.equal(r.legend[S.glyphFor(r.legend, "dart")], "dart");
+});
+
+test("a door added to the cell of a trap shares it; the world is written in 0.16", () => {
+  const w = roomWith("0.15");
+  w.place("r", "pit", 0, 0);
+  const p = w.addPassage({ fromId: "r", x: 0, y: 0, side: "up", nature: "door", target: { sibling: "Hall" } });
+  const r = w.get("r"), g = S.glyphFor(r.legend, p.id);
+  assert.deepEqual(r.legend[g], ["pit", p.id]);
+  assert.equal(w.doc.version, "0.16");
+  assert.equal(w.cellInfo(r, g).kind, "thing");
+});
+
+test("a list in a legend is read and written back unchanged, and opening does not alter it", () => {
+  const doc = { format: "openworld", version: "0.16", world: { title: "x" }, objects: [
+    { id: "r", type: "location", shape: "..X", legend: { X: ["a", "b"] } },
+    { id: "a", type: "trap", parent: "r" }, { id: "b", type: "feature", parent: "r" }] };
+  const before = JSON.stringify(doc);
+  const w = new World(JSON.parse(before));
+  w.upgrade();
+  w.writeGrid(w.get("r"), w.grid(w.get("r")));
+  assert.equal(JSON.stringify(w.doc), before);
+  assert.deepEqual(w.placements("b")[0].cells, [[2, 0]]);
+});
+
+test("without lists, things are placed and removed as before", () => {
+  const w = roomWith("0.15");
+  w.place("r", "pit", 1, 1);
+  w.place("r", "dart", 2, 2);
+  const r = w.get("r");
+  assert.equal(r.legend[S.glyphFor(r.legend, "pit")], "pit");
+  assert.equal(r.legend[S.glyphFor(r.legend, "dart")], "dart");
+  w.unplace("r", "pit");
+  assert.deepEqual(Object.values(r.legend), ["dart"]);
+  assert.equal(w.doc.version, "0.15");
+});
+
+test("two doors in the corner of a room share its cell, each on its own side", () => {
+  const w = new World(blankWorld({ title: "Flat" }));
+  const a = w.addLocation({ name: "Lobby", parent: w.root.id, kind: "square" });
+  w.placeAt(a.id, 1, 1);
+  w.paint(a.id, [{ x: 1, y: 0, c: "." }, { x: 0, y: 1, c: "." }, { x: 1, y: 1, c: "." }]);
+  const n = w.addPassage({ fromId: a.id, x: 0, y: 0, side: "up", nature: "door", target: { sibling: "North" } });
+  const e = w.addPassage({ fromId: a.id, x: 0, y: 0, side: "left", nature: "door", target: { sibling: "West" } });
+  const lobby = w.get(a.id), g = S.glyphFor(lobby.legend, n.id);
+  assert.deepEqual(lobby.legend[g], [n.id, e.id]);
+  assert.equal(w.derivation(lobby, n).direction, "n");
+  assert.equal(w.derivation(lobby, e).direction, "w");
+  assert.equal(w.doc.version, FORMAT_VERSION);
 });

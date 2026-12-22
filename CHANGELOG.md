@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 — 2026-12-22
+
+Follows OpenWorld Format 0.16 (needs openworld-core ^0.12.0). Worlds are saved in version 0.16; older ones open as before, with nothing changed in them but their version.
+
+- **Several things in one cell** (SPEC §8.2, §8.7). A thing, a trap or a door put on a cell that already holds something is added to it: the plan's `legend` then names a list of ids for that character (`X: [door-north, trap]`) instead of replacing the first. A second door drawn on the wall of a corner cell is added to the corner, each door on its own side. The plan draws every thing of the cell side by side; clicking the cell selects its things in turn. Taking a thing off the plan, or deleting it, keeps the others of its cell (a list of one becomes a plain id). On a cell of a character that fills several cells, the cell gets a character of its own naming the list, and the other cells keep theirs (an id may be under several keys when one is a list). Taking the thing off the other id gives the cell back its own character. Two doors on the same side of a cell share that side, each on its own part of it. The other end of a passage is found under every character its id stands under. Worlds with no list are read and written as before.
+
 ## 0.14.0 — 2026-12-21
 
 Follows OpenWorld Format 0.15. Worlds are saved in version 0.15; older ones open as before, with nothing changed in them but their version.

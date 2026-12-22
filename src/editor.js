@@ -384,7 +384,7 @@ export function mount(element, options = {}) {
       let gd = r.gridDir || null;
       if (!gd && r.reason === "ambiguous") {
         // a corner: the side its direction names, else the first one it could be
-        const cells = S.cells(sh, S.glyphFor(loc.legend, pid));
+        const cells = S.cellsOfId(sh, loc.legend, pid);
         const common = sh.dirs.filter((dd) => cells.every(([x, y]) => S.outward(sh, x, y).includes(dd)));
         const w = W.passageDir(p, loc.id);
         gd = common.find((dd) => W.compass(loc, ...cells[0], dd) === w) || common[0] || null;
@@ -462,21 +462,28 @@ export function mount(element, options = {}) {
         if (c === "#") return;
         const [cx, cy] = centre(x, y);
         sx += cx; sy += cy; n++;
+        const held = (info.ids || []).map((i) => W.get(i)).filter(Boolean);
         for (const d of DIRS()) {
           if (across(x, y, d) !== false) continue;
           const [a, b] = edgePts(x, y, d);
-          if (info.kind === "passage" && !FLOOR_NATURES.has(W.get(info.id)?.nature) && doorSide(loc, info.id, d)) {
-            const p = W.get(info.id);
-            doors.push(`<path class="door${p?.nature === "opening" ? " opening" : ""}" d="M${px(a).join(" ")}L${px(b).join(" ")}"/>`);
-          } else walls.push(`M${px(a).join(" ")}L${px(b).join(" ")}`);
+          // every door of the cell on this side is drawn; a side none of them is on is wall
+          const doorsHere = held.filter((p) => p.type === "passage" && !FLOOR_NATURES.has(p.nature) && doorSide(loc, p.id, d));
+          // two doors on one side share the edge, side by side
+          doorsHere.forEach((p, i) => {
+            const at = (u) => px([a[0] + (b[0] - a[0]) * (i + u) / doorsHere.length, a[1] + (b[1] - a[1]) * (i + u) / doorsHere.length]).join(" ");
+            doors.push(`<path class="door${p.nature === "opening" ? " opening" : ""}" d="M${at(0)}L${at(1)}"/>`);
+          });
+          if (!doorsHere.length) walls.push(`M${px(a).join(" ")}L${px(b).join(" ")}`);
         }
-        if (info.kind === "thing" || (info.kind === "passage" && FLOOR_NATURES.has(W.get(info.id)?.nature))) {
-          const o = W.get(info.id);
+        // what stands in the cell: each thing and each stair or trapdoor has its mark, side by side when they share it
+        const marked = held.filter((o) => o.type !== "passage" || FLOOR_NATURES.has(o.nature));
+        marked.forEach((o, i) => {
           const [X, Y] = px([cx, cy]);
-          const floorP = info.kind === "passage" && FLOOR_NATURES.has(o?.nature);
-          const label = floorP ? (W.passageDir(o, loc.id) === "up" ? "↑" : "↓") : c;
-          marks.push(`<g class="mk t-${esc(o?.type || "x")}${o?.id === SEL ? " sel" : ""}" data-id="${esc(info.id)}"><circle cx="${X}" cy="${Y}" r="${(U * 0.32).toFixed(1)}"/><text x="${X}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
-        }
+          const shared = held.length > 1, dx = (i - (marked.length - 1) / 2) * U * 0.42;
+          const floorP = o.type === "passage";
+          const label = floorP ? (W.passageDir(o, loc.id) === "up" ? "↑" : "↓") : shared ? [...(W.nameOf(o) || c)][0].toUpperCase() : c;
+          marks.push(`<g class="mk t-${esc(o.type || "x")}${o.id === SEL ? " sel" : ""}" data-id="${esc(o.id)}"><circle cx="${(X + dx).toFixed(1)}" cy="${Y}" r="${(U * (marked.length > 1 ? 0.22 : 0.32)).toFixed(1)}"/><text x="${(X + dx).toFixed(1)}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
+        });
       }));
       out.push(`<g class="${cls}${state}" data-loc="${esc(loc.id)}">${Object.entries(fills).map(([k, d]) => fillPaths(k, d.join(""), loc)).join("")}</g>`);
       out.push(`<path class="wall ${cls}${state}" d="${walls.splice(0).join("")}"/>`);
@@ -1012,6 +1019,11 @@ export function mount(element, options = {}) {
     }
     return null;
   }
+  /** the thing a click on a cell selects: the next one of the cell after the one selected, so each is reached in turn */
+  function pickIn(info) {
+    const ids = info.ids || [];
+    return ids[(ids.indexOf(SEL) + 1) % ids.length];
+  }
   /** a level cell in the frame of the location painted */
   function local(A, x, y) {
     if (A.id === LEVEL) return { x, y };
@@ -1070,7 +1082,7 @@ export function mount(element, options = {}) {
     const here = at(h.x, h.y);
     if (TOOL === "select") {
       if (!here) return;
-      if (here.info.id) return select(here.info.id);
+      if (here.info.id) return select(pickIn(here.info));
       return select(here.loc.id);
     }
     if (TOOL === "paint" && !paintsOwn(W.get(ACTIVE))) {
@@ -1091,8 +1103,9 @@ export function mount(element, options = {}) {
     }
     if (TOOL === "passage") {
       if (!here || here.c === "#") return;
-      // an existing passage or thing: selected, not drawn over
-      if (here.info.id) return select(here.info.id);
+      // an existing passage or thing: selected, not drawn over, unless the pointer is on a wall of its cell
+      // that none of its passages is on: a second door in a corner is added to the cell (§8.2)
+      if (here.info.id && !freeWall(here, h)) return select(pickIn(here.info));
       const kind = h.middle ? "inside" : edgeKind(here.loc, here.lx, here.ly, h.side);
       if (kind === "solid") return;
       ev.preventDefault();
@@ -1127,6 +1140,11 @@ export function mount(element, options = {}) {
     const c2 = World.at(g, ...World.step(g.hex, World.shifted(g, ly), lx, ly, d));
     return c2 === "#" ? "solid" : c2 === " " ? "wall" : "inside";
   }
+  /** whether the pointer is on a wall of a cell holding things, on a side none of its passages is on */
+  function freeWall(here, h) {
+    if (h.middle || !h.side || here.loc.id !== ACTIVE || edgeKind(here.loc, here.lx, here.ly, h.side) !== "wall") return false;
+    return !here.info.ids.some((i) => W.get(i)?.type === "passage" && !FLOOR_NATURES.has(W.get(i).nature) && doorSide(here.loc, i, h.side));
+  }
   /** the cells a passage being drawn takes, from its first cell to (x, y) of the level */
   function passageCells(x, y) {
     const { loc: R, side, start } = PSTROKE;
@@ -1136,7 +1154,7 @@ export function mount(element, options = {}) {
     const g = W.grid(R);
     const ok = ([cx, cy]) => {
       const k = W.cellInfo(R, World.at(g, cx, cy)).kind;
-      if (!["floor", "road", "terrain"].includes(k)) return false;
+      if (!["floor", "road", "terrain"].includes(k) && !(side && ["thing", "passage"].includes(k))) return false;
       return side ? edgeKind(R, cx, cy, side) === "wall" : true;
     };
     const list = rectCells(start, end).filter(ok);
@@ -1223,7 +1241,7 @@ export function mount(element, options = {}) {
         const [a, b] = edgePts(cx + ox, cy + oy, side);
         return `M${px(a).join(" ")}L${px(b).join(" ")}`;
       }).join("");
-    } else if (TOOL === "passage" && here && here.c !== "#" && !here.info.id) {
+    } else if (TOOL === "passage" && here && here.c !== "#" && (!here.info.id || freeWall(here, h))) {
       const kind = h.middle ? "inside" : edgeKind(here.loc, here.lx, here.ly, h.side);
       if (kind === "wall") { const [a, b] = edgePts(h.x, h.y, h.side); d = `M${px(a).join(" ")}L${px(b).join(" ")}`; edge = true; }
       else if (kind === "inside") d = poly(corners(h.x, h.y));
@@ -1232,8 +1250,8 @@ export function mount(element, options = {}) {
     hv.setAttribute("d", d);
     hv.classList.toggle("edge", edge);
     if (!here) { tip.hidden = true; return; }
-    const o = here.info.id ? W.get(here.info.id) : null;
-    tip.textContent = o ? `${W.nameOf(o)} · ${W.nameOf(here.loc)}` : W.nameOf(here.loc);
+    const o = here.info.id ? W.get(here.info.id) : null, more = (here.info.ids || []).slice(1).map((i) => W.nameOf(W.get(i)));
+    tip.textContent = o ? `${[W.nameOf(o), ...more].join(" + ")} · ${W.nameOf(here.loc)}` : W.nameOf(here.loc);
     const r = canvas.getBoundingClientRect();
     tip.style.left = `${ev.clientX - r.left + canvas.scrollLeft + 14}px`;
     tip.style.top = `${ev.clientY - r.top + canvas.scrollTop + 14}px`;
