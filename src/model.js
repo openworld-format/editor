@@ -6,7 +6,7 @@ import { readWorld as coreReadWorld, surface, layOn, BUILTIN_KINDS, MOVES } from
 export { BUILTIN_KINDS, MOVES };
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.15";
+export const FORMAT_VERSION = "0.16";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
 // the contained objects the editor creates (clues are not edited yet)
@@ -375,6 +375,49 @@ export class World {
     (loc.legend ||= {})[c] = id;
     return c;
   }
+  /**
+   * puts `id` on cells of a location's plan ({ x, y } in its frame). A cell that holds other things
+   * keeps them: the character of the cell then names a list (§8.2, from 0.16), and the world is written
+   * in 0.16. That needs a character that fills this cell only: a thing is under one character (§8.2).
+   */
+  stamp(locId, cells, id) {
+    const loc = this.get(locId);
+    const g = this.grid(loc);
+    const own = () => S.glyphFor(loc.legend, id);
+    const ownShared = () => own() && S.idsAt(loc.legend, own()).length > 1;
+    const count = (k) => (loc.shape ? S.cells(S.parse(loc.shape), k).length : 0);
+    const out = [];
+    for (const { x, y } of cells) {
+      const cur = World.at(g, x, y), held = S.idsAt(loc.legend, cur);
+      if (!held.length) {
+        if (ownShared()) throw new Error(`${this.nameOf(this.get(id))} is drawn in a cell with other things: take it off the plan before putting it on another cell.`);
+        out.push({ x, y, c: this.glyphOf(loc, id) });
+        continue;
+      }
+      if (held.includes(id)) continue;
+      if (own()) throw new Error(`${this.nameOf(this.get(id))} is already drawn on the plan: take it off before sharing a cell with ${this.nameOf(this.get(held[0]))}.`);
+      if (older(this.doc.version || "0.1", "0.16")) this.doc.version = "0.16";
+      // a character that fills several cells cannot share one of them: its things would then be under two keys
+      if (count(cur) > 1) throw new Error(`${this.nameOf(this.get(held[0]))} is drawn on several cells, so one of them cannot also hold ${this.nameOf(this.get(id))}: a thing is under one character only.`);
+      if (older(this.doc.version || "0.1", "0.16")) this.doc.version = "0.16";
+      loc.legend[cur] = [...held, id];
+    }
+    if (out.length) this.paint(locId, out);
+    else if (loc.shape) this.writeGrid(loc, this.grid(loc));
+  }
+  /** takes the things `ids` off a location's plan: a cell that held only them becomes floor, one that held others keeps them */
+  dropIds(loc, ids) {
+    const bare = [];
+    for (const k of Object.keys(loc.legend || {})) {
+      const held = S.legendIds(loc.legend[k]), keep = held.filter((i) => !ids.has(i));
+      if (keep.length === held.length) continue;
+      if (!keep.length) bare.push(k);
+      else loc.legend[k] = keep.length === 1 ? keep[0] : keep;
+    }
+    const grid = this.grid(loc);
+    grid.rows.forEach((r) => r.forEach((c, x) => { if (bare.includes(c)) r[x] = "."; }));
+    this.writeGrid(loc, grid);
+  }
   /** the world's own kinds of ground (§7.6, from 0.11), by key */
   get ownKinds() { return this.info.kinds || {}; }
   /** a kind of ground: { key, name, moves, color, declared, builtin }, or null */
@@ -411,8 +454,8 @@ export class World {
     if (c === ".") return { kind: "floor" };
     if (c === "#") return { kind: "solid" };
     if (loc.terrain?.[c]) return { kind: "terrain", terrain: loc.terrain[c] };
-    const id = loc.legend?.[c];
-    if (id) return { kind: this.get(id)?.type === "passage" ? "passage" : "thing", id };
+    const ids = S.idsAt(loc.legend, c);
+    if (ids.length) return { kind: ids.every((i) => this.get(i)?.type === "passage") ? "passage" : "thing", id: ids[0], ids };
     if (c === "_") return { kind: "road" };
     return { kind: "floor" };
   }
@@ -504,8 +547,7 @@ export class World {
     this.doc.objects.push(p);
     this.reindex();
     // the passage on the first plan
-    const c = this.glyphOf(from, p.id);
-    this.paint(from.id, cells.map(([cx, cy]) => ({ x: cx, y: cy, c })));
+    this.stamp(from.id, cells.map(([cx, cy]) => ({ x: cx, y: cy })), p.id);
     const hint = { [p.id]: { a: compass, b: back } };
     // a new room on the plan at `list` (cells of its parent's frame): the first places it
     const placeNew = (list) => {
@@ -547,8 +589,8 @@ export class World {
         // round a cylinder, or a sphere, a plan may go on past the last column of the map
         const here = ([lx, ly]) => (sf && World.at(lg, lx, ly) === " " ? [lx + sf.width, ly] : [lx, ly]);
         const mine = list.map(([lx, ly]) => here([lx - ox, ly - oy]))
-          .filter(([lx, ly]) => ["floor", "road", "terrain"].includes(this.cellInfo(to, World.at(lg, lx, ly)).kind));
-        if (mine.length) this.paint(to.id, mine.map(([lx, ly]) => ({ x: lx, y: ly, c: this.glyphOf(to, p.id) })));
+          .filter(([lx, ly]) => ["floor", "road", "terrain", "thing", "passage"].includes(this.cellInfo(to, World.at(lg, lx, ly)).kind));
+        if (mine.length) this.stamp(to.id, mine.map(([lx, ly]) => ({ x: lx, y: ly })), p.id);
       }
     }
     // a side whose direction the plans cannot show gets it written
@@ -602,17 +644,13 @@ export class World {
   }
   /** puts an object on a cell of a location's plan */
   place(locId, id, x, y) {
-    const loc = this.get(locId);
-    this.paint(locId, [{ x, y, c: this.glyphOf(loc, id) }]);
+    this.stamp(locId, [{ x, y }], id);
   }
   /** takes an object off its location's plan (the cells become floor) */
   unplace(locId, id) {
     const loc = this.get(locId);
-    const g = S.glyphFor(loc?.legend, id);
-    if (!g) return;
-    const grid = this.grid(loc);
-    grid.rows.forEach((r) => r.forEach((c, x) => { if (c === g) r[x] = "."; }));
-    this.writeGrid(loc, grid);
+    if (!S.glyphFor(loc?.legend, id)) return;
+    this.dropIds(loc, new Set([id]));
     this.fixDirections(locId);
   }
   /** where an object is drawn: [{ loc, cells: [[x, y]] }] */
@@ -718,11 +756,8 @@ export class World {
     const touched = new Set();
     for (const loc of this.doc.objects) {
       if (loc.type !== "location" || !loc.legend || ids.has(loc.id)) continue;
-      const glyphs = Object.keys(loc.legend).filter((g) => ids.has(loc.legend[g]));
-      if (!glyphs.length) continue;
-      const grid = this.grid(loc);
-      grid.rows.forEach((r) => r.forEach((c, x) => { if (glyphs.includes(c)) r[x] = "."; }));
-      this.writeGrid(loc, grid);
+      if (!Object.values(loc.legend).some((v) => S.legendIds(v).some((i) => ids.has(i)))) continue;
+      this.dropIds(loc, ids);
       touched.add(loc.id);
     }
     this.doc.objects = this.doc.objects.filter((o) => !ids.has(o.id));
