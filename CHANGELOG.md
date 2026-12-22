@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.15.0 — unreleased
+## 0.15.0 — 2026-12-22
 
 Follows OpenWorld Format 0.16 (needs openworld-core ^0.12.0). Worlds are saved in version 0.16; older ones open as before, with nothing changed in them but their version.
 
