@@ -501,19 +501,55 @@ test("a second thing on a cell is added to it, as a list", () => {
   assert.deepEqual(w.placements("dart")[0].cells, [[1, 1]]);
 });
 
-test("a character that fills several cells cannot share one of them, nor go on a cell that holds another thing", () => {
+test("a thing put on one cell of a character that fills several gets a character of its own for that cell", () => {
+  const w = roomWith();
+  for (const x of [0, 1, 2]) w.place("r", "pit", x, 0);
+  w.place("r", "dart", 1, 0);
+  const r = w.get("r"), gp = r.shape.split("\n")[0][0];
+  assert.equal(r.legend[gp], "pit");
+  const mid = r.shape.split("\n")[0][1];
+  assert.notEqual(mid, gp);
+  assert.deepEqual(r.legend[mid], ["pit", "dart"]);
+  assert.deepEqual(S.glyphsFor(r.legend, "pit").sort(), [gp, mid].sort());
+  assert.deepEqual(w.placements("pit")[0].cells.length, 3);
+  assert.deepEqual(w.placements("dart")[0].cells, [[1, 0]]);
+  assert.equal(w.get("r").shape.split("\n")[0][2], gp);
+});
+
+test("a thing already on the plan can join another cell's things", () => {
   const w = roomWith();
   w.place("r", "pit", 0, 0);
-  w.place("r", "pit", 2, 2);
-  const before = JSON.stringify(w.doc);
-  assert.throws(() => w.place("r", "dart", 2, 2), /several cells/);
   w.place("r", "chest", 1, 1);
-  assert.throws(() => w.place("r", "pit", 1, 1), /already drawn/);
-  w.place("r", "dart", 1, 1);
-  assert.throws(() => w.place("r", "dart", 0, 1), /other things/);
-  assert.notEqual(JSON.stringify(w.doc), before);
+  w.place("r", "pit", 1, 1);
   const r = w.get("r");
-  assert.deepEqual(S.cells(S.parse(r.shape), S.glyphFor(r.legend, "pit")), [[0, 0], [2, 2]]);
+  assert.equal(r.legend[r.shape.split("\n")[1][1]].join(), "chest,pit");
+  assert.equal(w.placements("pit")[0].cells.length, 2);
+});
+
+test("removing the door from a shared cell gives back the pit's own character; taking the pit off removes it from every key", () => {
+  const w = roomWith();
+  for (const x of [0, 1, 2]) w.place("r", "pit", x, 0);
+  w.place("r", "dart", 1, 0);
+  const r = w.get("r"), gp = r.shape.split("\n")[0][0];
+  w.unplace("r", "dart");
+  assert.equal(r.shape.split("\n")[0], gp.repeat(3));
+  assert.deepEqual(r.legend, { [gp]: "pit" });
+  w.place("r", "dart", 1, 0);
+  w.unplace("r", "pit");
+  assert.equal(w.placements("pit").length, 0);
+  assert.deepEqual(Object.values(r.legend), ["dart"]);
+  assert.equal(r.shape.split("\n")[0], "." + S.glyphFor(r.legend, "dart") + ".");
+});
+
+test("a legend with an id under a plain key and a list is read and written back unchanged", () => {
+  const doc = { format: "openworld", version: "0.16", world: { title: "x" }, objects: [
+    { id: "r", type: "location", shape: "PXP", legend: { P: "a", X: ["a", "b"] } },
+    { id: "a", type: "trap", parent: "r" }, { id: "b", type: "feature", parent: "r" }] };
+  const before = JSON.stringify(doc);
+  const w = new World(JSON.parse(before));
+  w.writeGrid(w.get("r"), w.grid(w.get("r")));
+  assert.equal(JSON.stringify(w.doc), before);
+  assert.equal(w.placements("a")[0].cells.length, 3);
 });
 
 test("taking one thing off a shared cell keeps the other; a list of one is a plain id", () => {

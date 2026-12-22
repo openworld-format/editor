@@ -148,7 +148,7 @@ export class World {
     const sh = this.laid(L), O = this.get(p.a === L.id ? p.b : p.a), og = O?.shape && S.glyphFor(O.legend, p.id);
     const across = L.origin && O?.origin && this.mapOf(O.id) === this.mapOf(L.id) && og ? S.acrossFn(sh, L.origin, this.laid(O), O.origin, og) : null;
     const d = S.derive(sh, L.legend, p.id, this.up(L), across);
-    return d.gridDir && sh.surface ? { ...d, direction: this.compass(L, ...S.cells(sh, S.glyphFor(L.legend, p.id))[0], d.gridDir) } : d;
+    return d.gridDir && sh.surface ? { ...d, direction: this.compass(L, ...S.cellsOfId(sh, L.legend, p.id)[0], d.gridDir) } : d;
   }
   /** the places drawn on the map inside `id` that have a cell it does not have */
   offMap(id) {
@@ -369,7 +369,8 @@ export class World {
   }
   /** the character that stands for `id` in this location's plan, given one if it has none */
   glyphOf(loc, id, create = true) {
-    const g = S.glyphFor(loc.legend, id);
+    // the id's own character: a plain key (a list key also holds other things)
+    const g = S.glyphsFor(loc.legend, id).find((k) => loc.legend[k] === id) ?? (create ? null : S.glyphFor(loc.legend, id));
     if (g || !create) return g;
     const c = this.freeGlyph(loc, this.nameOf(this.get(id)));
     (loc.legend ||= {})[c] = id;
@@ -377,35 +378,38 @@ export class World {
   }
   /**
    * puts `id` on cells of a location's plan ({ x, y } in its frame). A cell that holds other things
-   * keeps them: the character of the cell then names a list (§8.2, from 0.16), and the world is written
-   * in 0.16. That needs a character that fills this cell only: a thing is under one character (§8.2).
+   * keeps them: it then holds a list (§8.2, from 0.16) and the world is written in 0.16. A character
+   * that fills only that cell takes the list itself; otherwise the cell gets a character of its own
+   * and the other cells keep theirs. An id may be named by several keys when one of them is a list.
    */
   stamp(locId, cells, id) {
     const loc = this.get(locId);
     const g = this.grid(loc);
-    const own = () => S.glyphFor(loc.legend, id);
-    const ownShared = () => own() && S.idsAt(loc.legend, own()).length > 1;
     const count = (k) => (loc.shape ? S.cells(S.parse(loc.shape), k).length : 0);
-    const out = [];
+    const out = [], made = new Map();
     for (const { x, y } of cells) {
       const cur = World.at(g, x, y), held = S.idsAt(loc.legend, cur);
-      if (!held.length) {
-        if (ownShared()) throw new Error(`${this.nameOf(this.get(id))} is drawn in a cell with other things: take it off the plan before putting it on another cell.`);
-        out.push({ x, y, c: this.glyphOf(loc, id) });
-        continue;
-      }
+      if (!held.length) { out.push({ x, y, c: this.glyphOf(loc, id) }); continue; }
       if (held.includes(id)) continue;
-      if (own()) throw new Error(`${this.nameOf(this.get(id))} is already drawn on the plan: take it off before sharing a cell with ${this.nameOf(this.get(held[0]))}.`);
       if (older(this.doc.version || "0.1", "0.16")) this.doc.version = "0.16";
-      // a character that fills several cells cannot share one of them: its things would then be under two keys
-      if (count(cur) > 1) throw new Error(`${this.nameOf(this.get(held[0]))} is drawn on several cells, so one of them cannot also hold ${this.nameOf(this.get(id))}: a thing is under one character only.`);
-      if (older(this.doc.version || "0.1", "0.16")) this.doc.version = "0.16";
-      loc.legend[cur] = [...held, id];
+      const list = [...held, id];
+      if (count(cur) === 1) { loc.legend[cur] = list; continue; }
+      if (!made.has(cur)) {
+        const same = Object.keys(loc.legend).find((k) => Array.isArray(loc.legend[k]) && loc.legend[k].length === list.length && list.every((i) => loc.legend[k].includes(i)));
+        const c = same ?? this.freeGlyph(loc, this.nameOf(this.get(id)));
+        loc.legend[c] = list;
+        made.set(cur, c);
+      }
+      out.push({ x, y, c: made.get(cur) });
     }
     if (out.length) this.paint(locId, out);
     else if (loc.shape) this.writeGrid(loc, this.grid(loc));
   }
-  /** takes the things `ids` off a location's plan: a cell that held only them becomes floor, one that held others keeps them */
+  /**
+   * takes the things `ids` off a location's plan: a cell that held only them becomes floor, one that held
+   * others keeps them. A list left with one id is that id; when that id has a plain key elsewhere the
+   * cell goes back to that key's character (an id is under one plain key only).
+   */
   dropIds(loc, ids) {
     const bare = [];
     for (const k of Object.keys(loc.legend || {})) {
@@ -414,8 +418,14 @@ export class World {
       if (!keep.length) bare.push(k);
       else loc.legend[k] = keep.length === 1 ? keep[0] : keep;
     }
+    const plain = new Map(), merge = new Map();
+    for (const k of Object.keys(loc.legend || {})) {
+      const v = loc.legend[k];
+      if (typeof v !== "string" || bare.includes(k)) continue;
+      if (plain.has(v)) merge.set(k, plain.get(v)); else plain.set(v, k);
+    }
     const grid = this.grid(loc);
-    grid.rows.forEach((r) => r.forEach((c, x) => { if (bare.includes(c)) r[x] = "."; }));
+    grid.rows.forEach((r) => r.forEach((c, x) => { if (bare.includes(c)) r[x] = "."; else if (merge.has(c)) r[x] = merge.get(c); }));
     this.writeGrid(loc, grid);
   }
   /** the world's own kinds of ground (§7.6, from 0.11), by key */
@@ -658,8 +668,8 @@ export class World {
     const out = [];
     for (const loc of this.doc.objects) {
       if (loc.type !== "location" || !loc.shape) continue;
-      const g = S.glyphFor(loc.legend, id);
-      if (g) out.push({ loc, cells: S.cells(S.parse(loc.shape), g) });
+      const cells = S.cellsOfId(S.parse(loc.shape), loc.legend, id);
+      if (cells.length) out.push({ loc, cells });
     }
     return out;
   }

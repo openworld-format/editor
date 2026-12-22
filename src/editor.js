@@ -384,7 +384,7 @@ export function mount(element, options = {}) {
       let gd = r.gridDir || null;
       if (!gd && r.reason === "ambiguous") {
         // a corner: the side its direction names, else the first one it could be
-        const cells = S.cells(sh, S.glyphFor(loc.legend, pid));
+        const cells = S.cellsOfId(sh, loc.legend, pid);
         const common = sh.dirs.filter((dd) => cells.every(([x, y]) => S.outward(sh, x, y).includes(dd)));
         const w = W.passageDir(p, loc.id);
         gd = common.find((dd) => W.compass(loc, ...cells[0], dd) === w) || common[0] || null;
