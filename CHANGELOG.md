@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0 — 2026-12-25
+
+Follows OpenWorld Format 0.17 (needs openworld-core ^0.13.0). Worlds are saved in version 0.17; older ones open as before. Raising the version keeps their meaning: a door of a world before 0.4 with no `closure` is written `open`, and a place with `bounded: false` in a world before 0.10 (which ignored it) is written `bounded: true`; the editor says how many it wrote.
+
+- **How things are now** (SPEC §5.3, §10). A creature (mob) or an NPC has "Alive", "Held prisoner" and an "Attitude" (hostile, wary, neutral, friendly, allied; an NPC's list grows by two values); a loot has "Taken by the players"; an event that happens once has "Has happened"; an encounter table in "in order" mode has the entries that have happened, ticked one by one (`used`). Each is written only when it differs from its default. On the plan, a defeated group and a loot that is taken are drawn dashed and faded.
+- **The day** (SPEC §5.2). The world's panel has the dawn and dusk (`day`), the defaults 06:00 and 18:00 shown as placeholders. A time that is not "HH:MM" on 24 hours, or a dawn that is not before the dusk (the defaults count for what is empty), is marked and not written; keys of `day` the editor does not know are kept.
+- **A game's copy** (SPEC §4, §5.3: a world with `game`). It is written only by applying a game's log, so the editor shows it and does not change it: every field and button of its panels is off, and any other change (painting, adding, moving, deleting) is refused with a message that a game is changed in the viewer. The notice above the places says so; "At the start" reads "Now", "Armed now", "Lit now". Creatures and NPCs with no parent are listed under "Whereabouts unknown", to look at. "Whereabouts unknown" and "Give it a place" are gone for a copy; in a world as prepared a creature with no place can still be given one. "Make a world as prepared from this copy" takes `game` off and lets you edit as usual; the file is then to be saved as a new one. It does not put things back as they were prepared (what is defeated, taken, open or lit stays as the copy has it, and creatures of unknown whereabouts have no place until given one): that needs the original file.
+- Newer-than-editor files are told as version 0.17; keys the editor does not know (`game`, new attributes of later versions) are kept as they were.
+
 ## 0.15.1 — 2026-12-25
 
 - **Fix: choosing a room with something marked on its plan.** A room holding a creature, loot, trap, fixture or a stair or trapdoor in its floor threw `(X + dx).toFixed is not a function` and its plan was not drawn. The marks are placed again, a single one centred on its cell and several side by side.

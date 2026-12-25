@@ -6,7 +6,7 @@ import { readWorld as coreReadWorld, surface, layOn, BUILTIN_KINDS, MOVES } from
 export { BUILTIN_KINDS, MOVES };
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.16";
+export const FORMAT_VERSION = "0.17";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
 // the contained objects the editor creates (clues are not edited yet)
@@ -80,6 +80,10 @@ export class World {
   get root() { return this.doc.objects.find((o) => o.type === "location" && !o.parent && !o.template); }
   children(id) { return this.kids.get(id) || []; }
   rooms(id) { return this.children(id).filter((o) => o.type === "location" && !o.template); }
+  /** whether this is a game's copy (SPEC §5.3, from 0.17): it says how things are now, and a creature may have no parent */
+  get isGame() { const g = this.doc.world?.game; return !!g && typeof g === "object" && !Array.isArray(g); }
+  /** the mobs and npcs with no `parent`, whose whereabouts are unknown (SPEC §5.3); not templates */
+  atLarge() { return this.doc.objects.filter((o) => (o.type === "mob" || o.type === "npc") && !o.parent && !o.template); }
   /** a group (§7.7, from 0.12): a place drawn on its parent's map through its parts */
   isGroup(o) { o = typeof o === "string" ? this.get(o) : o; return !!o && o.type === "location" && o.group === true; }
   /** the place whose map `id` is drawn on: its parent, through groups */
@@ -652,6 +656,22 @@ export class World {
     if (type === "encounter-table") Object.assign(o, { die: "d6", entries: [{ range: "1-6", text: "" }] });
     return this.add(o);
   }
+  /** gives a creature that has no place one (SPEC §10.1: a creature needs a place in a world as prepared): a place, not a template; false when it cannot,
+   * and always in a game's copy, which is written only by applying its log (SPEC §4) */
+  givePlace(id, parentId) {
+    const o = this.get(id), P = this.get(parentId);
+    if (this.isGame || !o || o.parent || (o.type !== "mob" && o.type !== "npc") || P?.type !== "location" || P.template) return false;
+    this.doc.objects.splice(this.doc.objects.indexOf(o), 1);
+    o.parent = parentId;
+    this.add(o);
+    return true;
+  }
+  /** makes a world as prepared out of a game's copy (SPEC §5.3): takes `game` off. How things stand stays as the copy has it; false when it is not a copy */
+  asPrepared() {
+    if (!this.isGame) return false;
+    delete this.doc.world.game;
+    return true;
+  }
   /** puts an object on a cell of a location's plan */
   place(locId, id, x, y) {
     this.stamp(locId, [{ x, y }], id);
@@ -904,6 +924,12 @@ export class World {
         split.push(this.nameOf(P));
       }
       if (split.length) notes.push(["Rooms joined by stairs in one place are now on levels of it (version 0.8): {0}. Their levels are named “{1}”, “{2}”…: rename them in the place’s panel.", split.join(", "), levelName(0), levelName(1)]);
+    }
+    if (older(v, "0.10")) {
+      // `bounded: false` was ignored before 0.10 (every place was bounded): written true, or raising the version would make the place open ground
+      let n = 0;
+      for (const p of this.doc.objects) if (p.type === "location" && p.bounded === false) { p.bounded = true; n++; }
+      if (n) notes.push(["{0} places said “not bounded”, which version {1} ignored: written as bounded, as it meant.", n, v]);
     }
     if (older(v, "0.11")) {
       // from 0.11 a place's ground also says how the party moves there (§7.6)

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { World, readWorld, blankWorld, FORMAT_VERSION, DMShape as S } from "../src/model.js";
-import { parseTravelHours, parseTravelChance, travelFrom, lightFrom, usualReaches, isSource, FIELDS } from "../src/fields.js";
+import { parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, ATTITUDES, lightFrom, usualReaches, isSource, FIELDS } from "../src/fields.js";
 
 const brack = () => readWorld(fs.readFileSync(new URL("../demo/brackenford.owf", import.meta.url), "utf8"));
 
@@ -348,13 +348,13 @@ test("a room is not painted over a part of a group", () => {
   assert.equal(w.move(r.id, -1, 0), false);
 });
 
-test("an older world is saved in 0.16, and its encounter tables are left as they are", () => {
-  assert.equal(FORMAT_VERSION, "0.16");
+test("an older world is saved in 0.17, and its encounter tables are left as they are", () => {
+  assert.equal(FORMAT_VERSION, "0.17");
   const w = new World({ format: "openworld", version: "0.14", world: { title: "x" }, objects: [
     { id: "a", type: "location", name: "A" },
     { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] }] });
   w.upgrade();
-  assert.equal(w.doc.version, "0.16");
+  assert.equal(w.doc.version, "0.17");
   assert.deepEqual(w.get("t"), { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] });
 });
 
@@ -605,7 +605,8 @@ test("a list in a legend is read and written back unchanged, and opening does no
   const w = new World(JSON.parse(before));
   w.upgrade();
   w.writeGrid(w.get("r"), w.grid(w.get("r")));
-  assert.equal(JSON.stringify(w.doc), before);
+  // nothing changes but the version
+  assert.equal(JSON.stringify(w.doc), before.replace('"version":"0.16"', '"version":"0.17"'));
   assert.deepEqual(w.placements("b")[0].cells, [[2, 0]]);
 });
 
@@ -633,4 +634,123 @@ test("two doors in the corner of a room share its cell, each on its own side", (
   assert.equal(w.derivation(lobby, n).direction, "n");
   assert.equal(w.derivation(lobby, e).direction, "w");
   assert.equal(w.doc.version, FORMAT_VERSION);
+});
+
+// ---------- the play layer (format 0.17) ----------
+
+const gameDoc = (extra = {}) => ({ format: "openworld", version: "0.17", world: { title: "Copy", game: { of: { title: "Orig", version: "0.17", sha256: "ab" }, applied: 3 }, ...extra }, objects: [
+  { id: "root", type: "location", name: "Root" },
+  { id: "hall", type: "location", name: "Hall", parent: "root" },
+  { id: "gob", type: "mob", name: "Goblins", parent: "hall", creatures: [{ name: "Goblin", count: 2 }], alive: false, attitude: "wary", captured: true, ext: { x: 1 } },
+  { id: "gold", type: "loot", parent: "gob", taken: true, coins: { gp: 5 } },
+  { id: "fled", type: "mob", name: "Fled", creatures: [{ name: "Goblin" }] },
+  { id: "tpl", type: "npc", template: true, name: "Template" },
+  { id: "seq", type: "encounter-table", parent: "hall", mode: "sequence", entries: [{ text: "a" }, { text: "b" }], used: [1] },
+  { id: "ev", type: "event", parent: "hall", trigger: "x", repeat: "once", happened: true }] });
+
+test("the editor writes 0.17 and an older world is upgraded without any other change", () => {
+  assert.equal(FORMAT_VERSION, "0.17");
+  const doc = { format: "openworld", version: "0.16", world: { title: "x" }, objects: [{ id: "a", type: "location" }, { id: "m", type: "mob", parent: "a", creatures: [{ name: "Rat" }] }] };
+  const before = structuredClone(doc.objects);
+  const w = new World(doc);
+  const notes = w.upgrade();
+  assert.equal(doc.version, "0.17");
+  assert.deepEqual(doc.objects, before);
+  assert.equal(notes.length, 1);
+  assert.deepEqual(new World(gameDoc()).upgrade(), []);
+});
+
+test("the new state attributes are read and written back as they are", () => {
+  const text = JSON.stringify(gameDoc(), null, 2) + "\n";
+  const { doc, indent, newline } = readWorld(text);
+  const w = new World(doc);
+  assert.equal(JSON.stringify(w.doc, null, indent) + (newline ? "\n" : ""), text);
+  assert.equal(w.get("gob").alive, false);
+  assert.equal(w.get("gob").attitude, "wary");
+  assert.equal(w.get("gold").taken, true);
+  assert.deepEqual(w.get("seq").used, [1]);
+  assert.equal(w.get("ev").happened, true);
+});
+
+test("a game's copy: told by `game`, creatures without a parent are listed, templates are not", () => {
+  const w = new World(gameDoc());
+  assert.equal(w.isGame, true);
+  assert.deepEqual(w.atLarge().map((o) => o.id), ["fled"]);
+  assert.equal(w.root.id, "root");
+  assert.equal(new World(blankWorld({ title: "x" })).isGame, false);
+});
+
+test("a creature without a place is given one in a world as prepared, never in a game's copy", () => {
+  const copy = new World(gameDoc());
+  assert.equal(copy.givePlace("fled", "hall"), false, "a game's copy is written only by its log");
+  assert.equal(copy.get("fled").parent, undefined);
+  assert.equal(copy.loseTrack, undefined, "no way to take a creature off its place");
+  assert.equal(copy.asPrepared(), true);
+  assert.equal(copy.isGame, false);
+  assert.equal(copy.givePlace("fled", "tpl"), false, "not a template");
+  assert.equal(copy.givePlace("gob", "hall"), false, "it has a place already");
+  assert.equal(copy.givePlace("fled", "hall"), true);
+  assert.equal(copy.get("fled").parent, "hall");
+  assert.deepEqual(copy.atLarge(), []);
+  assert.ok(copy.children("hall").some((o) => o.id === "fled"));
+});
+
+test("a world as prepared made from a game's copy: `game` goes, the rest stays", () => {
+  const doc = gameDoc({ day: { dawn: "07:00" } });
+  const w = new World(doc);
+  assert.equal(w.asPrepared(), true);
+  assert.equal(w.doc.world.game, undefined);
+  assert.equal(w.doc.world.title, "Copy");
+  assert.deepEqual(w.doc.world.day, { dawn: "07:00" });
+  assert.equal(w.get("gob").alive, false, "how things stand stays");
+  assert.equal(w.asPrepared(), false, "it is not a copy any more");
+});
+
+test("raising the version of an old world pins what its version meant", () => {
+  const old = (version, objects) => ({ format: "openworld", version, world: { title: "x" }, objects: [{ id: "r", type: "location" }, ...objects] });
+  const w = new World(old("0.3", [{ id: "yard", type: "location", parent: "r", bounded: false }, { id: "d", type: "passage", a: "r", b: "yard", nature: "door" }]));
+  const notes = w.upgrade();
+  assert.equal(w.get("yard").bounded, true, "before 0.10 bounded: false was ignored");
+  assert.equal(w.get("d").closure, "open", "doors were open before 0.4");
+  assert.equal(notes.length, 3);
+  const recent = new World(old("0.12", [{ id: "yard", type: "location", parent: "r", bounded: false }]));
+  recent.upgrade();
+  assert.equal(recent.get("yard").bounded, false, "from 0.10 it means what it says");
+});
+
+test("the fields of the new attributes", () => {
+  const keys = (type) => FIELDS[type].map((f) => f.key);
+  for (const k of ["alive", "captured", "attitude"]) { assert.ok(keys("mob").includes(k), `mob ${k}`); assert.ok(keys("npc").includes(k), `npc ${k}`); }
+  assert.ok(keys("loot").includes("taken"));
+  assert.ok(keys("event").includes("happened"));
+  assert.ok(keys("encounter-table").includes("used"));
+  assert.deepEqual(ATTITUDES.slice(1), ["hostile", "wary", "neutral", "friendly", "allied"]);
+  const when = (type, key) => FIELDS[type].find((f) => f.key === key).when;
+  assert.equal(when("event", "happened")((k) => ({ repeat: "once" })[k]), true);
+  assert.equal(when("event", "happened")(() => undefined), true);
+  assert.equal(when("event", "happened")((k) => ({ repeat: "each" })[k]), false);
+  assert.equal(when("encounter-table", "used")((k) => ({ mode: "sequence" })[k]), true);
+  assert.equal(when("encounter-table", "used")(() => undefined), false);
+});
+
+test("used: entries switched on and off, sorted, without repeats", () => {
+  assert.deepEqual(usedWith(undefined, 2, true), [2]);
+  assert.deepEqual(usedWith([2], 0, true), [0, 2]);
+  assert.deepEqual(usedWith([0, 2], 2, true), [0, 2]);
+  assert.deepEqual(usedWith([0, 2], 0, false), [2]);
+  assert.equal(usedWith([2], 2, false), undefined);
+});
+
+test("the day of the world: times, dawn before dusk, defaults when empty", () => {
+  assert.deepEqual(dayFrom(undefined, "", ""), { ok: true, day: undefined });
+  assert.deepEqual(dayFrom(undefined, "05:30", "").day, { dawn: "05:30" });
+  assert.deepEqual(dayFrom(undefined, "", "21:30").day, { dusk: "21:30" });
+  assert.deepEqual(dayFrom({ dawn: "05:30", dusk: "20:00", x: 1 }, "", "").day, { x: 1 }, "keys it does not know are kept");
+  assert.equal(dayFrom({ dawn: "05:30" }, "", "").day, undefined, "emptied: day goes whole");
+  assert.equal(dayFrom(undefined, "6:00", "").ok, false);
+  assert.ok(dayFrom(undefined, "", "24:00").dusk, "the field is named");
+  assert.equal(dayFrom(undefined, "19:00", "").ok, false, "a dawn after the default dusk");
+  assert.equal(dayFrom(undefined, "", "05:00").ok, false, "a dusk before the default dawn");
+  assert.equal(dayFrom(undefined, "08:00", "08:00").ok, false);
+  assert.equal(dayFrom(undefined, "00:00", "23:59").ok, true);
 });

@@ -1,6 +1,6 @@
 // OpenWorld Editor: draws and edits an OpenWorld Format world in the element it is mounted in.
 import { World, readWorld, blankWorld, THINGS, NATURES, FLOOR_NATURES, FORMAT_VERSION, BUILTIN_KINDS, MOVES, DMShape as S } from "./model.js";
-import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck, parseTravelHours, parseTravelChance, travelFrom, lightFrom, usualReaches, isSource, LIGHTS, LIGHT_SOURCES } from "./fields.js";
+import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck, parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, DAWN, DUSK, lightFrom, usualReaches, isSource, LIGHTS, LIGHT_SOURCES } from "./fields.js";
 import { LOCALES } from "./locales.js";
 import { markX } from "./marks.js";
 import { gestures, groundPaths, groundPatterns } from "openworld-map";
@@ -212,6 +212,8 @@ export function mount(element, options = {}) {
     save();
   }
   function edit(fn, opts) {
+    // a game's copy is written only by applying its log (SPEC §4): the editor shows it and does not change it
+    if (W.isGame && !opts?.unlock) { note(t("This is a game’s copy: a game is changed in the viewer, not here. To work on the world, make a world as prepared from it.")); return render(); }
     begin();
     try { fn(); } catch (err) { console.error(err); restore(UNDO.pop()); note(err.message); }
     done(opts);
@@ -295,7 +297,7 @@ export function mount(element, options = {}) {
     renderToolOpts();
     renderTree();
     renderLevel();
-    if (panel) renderPanel();
+    if (panel) { renderPanel(); lockPanel(); }
     else updatePanelHead();
   }
 
@@ -312,6 +314,17 @@ export function mount(element, options = {}) {
     } else box.innerHTML = "";
   }
 
+  /** what a game's copy is, and the one way out of it (SPEC §4, §5.3) */
+  function gameNote(cls = "") {
+    if (!W.isGame) return "";
+    return `<div class="note ${cls}"><p>${esc(t("A game’s copy of {0}: it says how things are now.", W.info.game?.of?.title || W.info.title || ""))} ${esc(t("It is shown here, not changed: a game is changed in the viewer."))}</p>
+      <button class="btn small" data-make-prepared title="${esc(t("Takes the game off: how things stand now stays as it is, and you save the world as a new file."))}">${esc(t("Make a world as prepared from this copy"))}</button></div>`;
+  }
+  /** a game's copy is read-only: its fields and buttons are off, links and selection stay */
+  function lockPanel() {
+    if (!W.isGame) return;
+    $(".panel").querySelectorAll("input, select, textarea, button:not([data-sel], .link, [data-make-prepared])").forEach((e) => { e.disabled = true; });
+  }
   function renderTree() {
     const node = (loc, depth) => {
       if (depth > 40) return "";
@@ -320,7 +333,10 @@ export function mount(element, options = {}) {
       return `<li><button class="node ${cls}" data-sel="${esc(loc.id)}"${loc === W.root ? "" : ` draggable="true" data-drag="${esc(loc.id)}"`}>${esc(W.nameOf(loc))}${loc.shape || W.placed(loc.id).some((r) => r.origin) ? "" : `<small>${esc(t("no plan"))}</small>`}</button>${kids.length ? `<ul>${kids.map((k) => node(k, depth + 1)).join("")}</ul>` : ""}</li>`;
     };
     const orphans = W.doc.objects.filter((o) => o.type === "location" && !o.template && o.parent && !W.get(o.parent));
-    $(".tree").innerHTML = `<ul>${node(W.root, 0)}</ul>` + (orphans.length ? `<div class="pane-head">${esc(t("Outside the world"))}</div><ul>${orphans.map((o) => node(o, 0)).join("")}</ul>` : "");
+    const game = gameNote("game-note");
+    const loose = W.atLarge();
+    const lost = loose.length ? `<div class="pane-head">${esc(t("Whereabouts unknown"))}</div><ul class="list lost">${loose.map((o) => `<li><span class="dot t-${esc(o.type)}"></span><button class="node${o.id === SEL ? " sel" : ""}" data-sel="${esc(o.id)}">${esc(W.nameOf(o))}</button></li>`).join("")}</ul>` : "";
+    $(".tree").innerHTML = game + `<ul>${node(W.root, 0)}</ul>` + lost + (orphans.length ? `<div class="pane-head">${esc(t("Outside the world"))}</div><ul>${orphans.map((o) => node(o, 0)).join("")}</ul>` : "");
   }
 
   // the level drawn: the owner's own plan at (0, 0) and its placed rooms, in the owner's frame
@@ -483,7 +499,7 @@ export function mount(element, options = {}) {
           const shared = held.length > 1, mx = markX(Number(X), i, marked.length, U).toFixed(1);
           const floorP = o.type === "passage";
           const label = floorP ? (W.passageDir(o, loc.id) === "up" ? "↑" : "↓") : shared ? [...(W.nameOf(o) || c)][0].toUpperCase() : c;
-          marks.push(`<g class="mk t-${esc(o.type || "x")}${o.id === SEL ? " sel" : ""}" data-id="${esc(o.id)}"><circle cx="${mx}" cy="${Y}" r="${(U * (marked.length > 1 ? 0.22 : 0.32)).toFixed(1)}"/><text x="${mx}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
+          marks.push(`<g class="mk t-${esc(o.type || "x")}${W.value(o, "alive") === false || W.value(o, "taken") === true ? " off" : ""}${o.id === SEL ? " sel" : ""}" data-id="${esc(o.id)}"><circle cx="${mx}" cy="${Y}" r="${(U * (marked.length > 1 ? 0.22 : 0.32)).toFixed(1)}"/><text x="${mx}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
         });
       }));
       out.push(`<g class="${cls}${state}" data-loc="${esc(loc.id)}">${Object.entries(fills).map(([k, d]) => fillPaths(k, d.join(""), loc)).join("")}</g>`);
@@ -652,6 +668,7 @@ export function mount(element, options = {}) {
     const counts = {};
     for (const o of W.doc.objects) counts[o.type] = (counts[o.type] || 0) + 1;
     return `<div class="ph"><span class="type">${esc(t("World"))}</span><h2>${esc(W.info.title || "")}</h2></div>
+      ${gameNote()}
       <form class="fields" data-obj="world">${fields}</form>
       ${kindsPanel()}
       <p class="quiet small">${esc(t("Format version {0}.", W.doc.version))} ${Object.entries(counts).map(([k, n]) => `${n} ${esc(t(TYPE_LABEL[k] || k))}`).join(" · ")}</p>`;
@@ -706,12 +723,22 @@ export function mount(element, options = {}) {
     const pl = W.placements(o.id);
     const place = W.placeOf(o.id);
     let h = `<div class="row-actions">`;
+    const creature = o.type === "mob" || o.type === "npc";
+    if (creature && !o.parent) {
+      if (W.isGame) return `<p class="note">${esc(t("Whereabouts unknown: it is not drawn, nor in any place."))}</p>${thingKids(o)}`;
+      const list = W.doc.objects.filter((l) => l.type === "location" && !l.template);
+      const path = (l) => W.ancestors(l.id).map((a) => W.nameOf(a)).join(" › ");
+      return `<p class="note">${esc(t("It has no place: a creature needs one in a world as prepared."))}</p>
+        <div class="row-actions"><label class="f">${esc(t("Put it in"))}<select data-give-place-in>${list.map((l) => `<option value="${esc(l.id)}">${esc(path(l))}</option>`).join("")}</select></label>
+        <button class="btn small" data-give-place="${esc(o.id)}">${esc(t("Give it a place"))}</button></div>${thingKids(o)}`;
+    }
     if (pl.length) h += `<span class="quiet small">${esc(t("On the plan of {0}.", pl.map((p) => W.nameOf(p.loc)).join(", ")))}</span><button class="btn small" data-unplace="${esc(o.id)}">${esc(t("Take it off the plan"))}</button>`;
     else if (place) h += `<span class="quiet small">${esc(t("Not on the plan."))}</span><button class="btn small" data-place="${esc(o.id)}">${esc(t("Put it on the plan"))}</button>`;
-    h += `</div>`;
+    return h + `</div>` + thingKids(o);
+  }
+  function thingKids(o) {
     const kids = W.children(o.id);
-    if (INSIDE[o.type] || kids.length) h += `<h3>${esc(o.type === "mob" ? t("What they carry") : t("Inside"))}</h3>${thingList(kids)}${addInside(o)}`;
-    return h;
+    return INSIDE[o.type] || kids.length ? `<h3>${esc(o.type === "mob" ? t("What they carry") : t("Inside"))}</h3>${thingList(kids)}${addInside(o)}` : "";
   }
   function passageTop(p) {
     let h = `<p class="ends">${["a", "b"].map((e) => {
@@ -760,10 +787,11 @@ export function mount(element, options = {}) {
   }
 
   function field(f, o, path) {
+    if (f.when && !f.when((k) => W.value(o, k))) return "";
     const v = getPath(o, path);
     const tpl = W.templateOf(o);
     const tv = tpl ? getPath(tpl, path) : undefined;
-    const label = t(f.label).replace("{a}", W.nameOf(W.get(o.a))).replace("{b}", W.nameOf(W.get(o.b)));
+    const label = t(W.isGame && f.now ? f.now : f.label).replace("{a}", W.nameOf(W.get(o.a))).replace("{b}", W.nameOf(W.get(o.b)));
     const id = `owe-f-${path.replace(/\W/g, "-")}`;
     const ph = (x) => (x !== undefined ? ` placeholder="${esc(typeof x === "object" ? checkText(x) : x)}"` : f.hint ? ` placeholder="${esc(t(f.hint))}"` : "");
     const attrs = `id="${id}" data-path="${esc(path)}" data-type="${f.type}"`;
@@ -818,6 +846,22 @@ export function mount(element, options = {}) {
         const note = ball && sf ? t("{0} cells, 12 of them pentagons. It is drawn here unfolded.", 10 * sf.divisions ** 2 + 2) : sf ? t("Its right side joins its left one.") : "";
         return wrap(`<span class="pair"><select id="${id}" data-surface>${["", "cylinder", "sphere"].map((k) => `<option value="${k}"${(v?.form ?? "") === k ? " selected" : ""}>${esc(t(k ? (k === "sphere" ? "a sphere" : "a cylinder") : "— a flat map"))}</option>`).join("")}</select>${size}</span>
           ${note ? `<p class="quiet small">${esc(note)}</p>` : ""}${off.length ? `<p class="quiet small">${esc(t("Not all on this map: {0}.", off.map((c) => W.nameOf(c)).slice(0, 5).join(", ")))}</p>` : ""}`);
+      }
+      case "day": {
+        // OWF 0.17: when the day begins and ends; what is left empty is the default, shown as the placeholder
+        const bad = dayFrom(v, v?.dawn, v?.dusk);
+        return `<div class="f wide day" data-day><label for="${id}-d">${esc(label)}</label>
+          <span class="pair"><input id="${id}-d" data-day-dawn value="${esc(v?.dawn ?? "")}" placeholder="${DAWN}" inputmode="numeric" aria-label="${esc(t("Dawn"))}"${bad.dawn ? ` class="bad" title="${esc(t(bad.dawn))}"` : ""}>
+          <span class="quiet small">${esc(t("dawn"))}</span>
+          <input data-day-dusk value="${esc(v?.dusk ?? "")}" placeholder="${DUSK}" inputmode="numeric" aria-label="${esc(t("Dusk"))}"${bad.dusk ? ` class="bad" title="${esc(t(bad.dusk))}"` : ""}>
+          <span class="quiet small">${esc(t("dusk"))}</span></span>
+          <p class="quiet small" data-day-note>${esc(t("Times of day, 24 hours: “06:00”. Night is from dusk to the next dawn."))}</p></div>`;
+      }
+      case "used": {
+        const entries = W.value(o, "entries") || [];
+        const used = new Set(Array.isArray(v) ? v : []);
+        const boxes = entries.map((e, i) => `<label class="chk"><input type="checkbox" data-used="${i}" data-path="${esc(path)}"${used.has(i) ? " checked" : ""}> ${esc(String(e?.range ?? i + 1))}${e?.text ? ` · ${esc(String(e.text).slice(0, 40))}` : ""}</label>`).join("");
+        return wrap(`<span class="used" id="${id}">${boxes || `<span class="quiet small">${esc(t("No entries yet."))}</span>`}</span>`, "wide");
       }
       case "json":
         return wrap(`<textarea ${attrs} rows="2" class="mono"${ph(tv !== undefined ? JSON.stringify(tv) : undefined)}>${esc(v !== undefined ? JSON.stringify(v, null, 1) : "")}</textarea>`, "wide");
@@ -883,7 +927,7 @@ export function mount(element, options = {}) {
             <span class="pair"><label class="quiet small">${esc(t("Bright to"))}<input data-light-bright inputmode="decimal" value="${esc(st.bright)}"${ph(0)}${bad("bright")}></label>
             <label class="quiet small">${esc(t("Dim to"))}<input data-light-dim inputmode="decimal" value="${esc(st.dim)}"${ph(1)}${bad("dim")}></label>
             <label class="quiet small">${esc(t("unit"))}<select data-light-unit>${["ft", "m", ...(st.unit !== "ft" && st.unit !== "m" ? [st.unit] : [])].map((u) => `<option value="${esc(u)}"${st.unit === u ? " selected" : ""}>${esc(u)}</option>`).join("")}</select></label></span>
-            <label class="chk"><input type="checkbox" data-light-lit${st.lit ? " checked" : ""}> ${esc(t("Lit at the start"))}</label>
+            <label class="chk"><input type="checkbox" data-light-lit${st.lit ? " checked" : ""}> ${esc(t(W.isGame ? "Lit now" : "Lit at the start"))}</label>
             <label class="chk"><input type="checkbox" data-light-fixed${st.fixed ? " checked" : ""}> ${esc(t("Cannot be lit or put out"))}</label>
             <p class="quiet small" data-light-inh>${inh ? esc(t("From the template: changing anything here copies all of its light to this one.")) : ""}</p>
             <p class="quiet small" data-light-note></p>
@@ -968,6 +1012,20 @@ export function mount(element, options = {}) {
     edit(() => setPath(o, "light", r.light), { panel: !st.source });
     const inh = q("[data-light-inh]");
     if (inh) inh.textContent = "";
+  }
+  /** the two fields of the world's `day`: written together (SPEC §5.2), or marked and not written */
+  function editDay(el) {
+    const box = el.closest("[data-day]");
+    if (!box) return;
+    const dEl = box.querySelector("[data-day-dawn]"), uEl = box.querySelector("[data-day-dusk]"), msg = box.querySelector("[data-day-note]");
+    const r = dayFrom(W.info.day, dEl.value, uEl.value);
+    for (const [input, key] of [[dEl, "dawn"], [uEl, "dusk"]]) {
+      input.classList.toggle("bad", Boolean(r[key]));
+      if (r[key]) input.title = t(r[key]); else input.removeAttribute("title");
+    }
+    msg.textContent = r.ok ? "" : `${[...new Set([r.dawn, r.dusk].filter(Boolean).map((m) => t(m)))].join(" ")} ${t("Nothing is written until it is corrected.")}`;
+    if (!r.ok || JSON.stringify(r.day) === JSON.stringify(W.info.day)) return;
+    edit(() => setPath(W.info, "day", r.day), { panel: false });
   }
   /** the two fields of an encounter table's `travel`: written together (SPEC §10.8), or marked and not written */
   function editTravel(el) {
@@ -1096,6 +1154,7 @@ export function mount(element, options = {}) {
     }
     if (TOOL === "paint") {
       ev.preventDefault();
+      if (W.isGame) return note(t("This is a game’s copy: a game is changed in the viewer, not here. To work on the world, make a world as prepared from it."));
       svg.setPointerCapture(ev.pointerId);
       begin();
       STROKE = { done: new Set([`${h.x},${h.y}`]), changed: false, start: [h.x, h.y], rect: SHAPE === "rect" || ev.shiftKey };
@@ -1512,6 +1571,23 @@ export function mount(element, options = {}) {
     if ((b = T("[data-tool]"))) return setTool(b.dataset.tool);
     if ((b = T("[data-shape]"))) { SHAPE = b.dataset.shape; return renderToolOpts(); }
     if ((b = T("[data-brush]"))) { BRUSH = b.dataset.brush; return renderToolOpts(); }
+    if ((b = T("[data-give-place]"))) {
+      const to = $("[data-give-place-in]")?.value, id = b.dataset.givePlace;
+      let ok = false;
+      edit(() => { ok = W.givePlace(id, to); }, { panel: true });
+      if (!ok) UNDO.pop();
+      return;
+    }
+    if (T("[data-make-prepared]")) {
+      return confirmIn(t("Make a world as prepared"), [
+        t("The game is taken off this copy; the copy itself is not changed in your files. Save the result as a new file."),
+        t("How things stand now stays as it is: what is defeated, taken, open or lit. Nothing puts them back as they were prepared: that needs the original file."),
+        t("A creature or NPC of unknown whereabouts has no place: give each one before you use the world."),
+      ], () => {
+        FILE = null;
+        edit(() => { W.asPrepared(); }, { unlock: true });
+      }, t("Make a world as prepared"));
+    }
     if (T("[data-kind-add]")) {
       let key = "new-kind";
       for (let i = 2; Object.hasOwn(W.ownKinds, key) || Object.hasOwn(BUILTIN_KINDS, key); i++) key = `new-kind-${i}`;
@@ -1631,6 +1707,12 @@ export function mount(element, options = {}) {
       return edit(() => W.setSurface(loc.id, size ? loc.surface.form : el.value, size ? Number(el.value) : undefined), { panel: true });
     }
     if (el.matches("[data-travel-hours], [data-travel-chance]")) return editTravel(el);
+    if (el.matches("[data-day-dawn], [data-day-dusk]")) return editDay(el);
+    if (el.matches("[data-used]")) {
+      const o = formObj(el);
+      if (o) edit(() => setPath(o, "used", usedWith(o.used, Number(el.dataset.used), el.checked)), { panel: false });
+      return;
+    }
     if (el.matches("[data-light-source], [data-light-bright], [data-light-dim], [data-light-unit], [data-light-lit], [data-light-fixed]")) return editLight(el);
     if (!el.matches("[data-path]")) return;
     const o = formObj(el);
