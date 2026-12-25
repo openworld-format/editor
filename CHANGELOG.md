@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0 — unreleased
+
+Follows OpenWorld Format 0.17 (needs openworld-core ^0.13.0). Worlds are saved in version 0.17; older ones open as before, with nothing changed in them but their version.
+
+- **How things are now** (SPEC §5.3, §10). A creature (mob) or an NPC has "Alive", "Held prisoner" and an "Attitude" (hostile, wary, neutral, friendly, allied; an NPC's list grows by two values); a loot has "Taken by the players"; an event that happens once has "Has happened"; an encounter table in "in order" mode has the entries that have happened, ticked one by one (`used`). Each is written only when it differs from its default. On the plan, a defeated group and a loot that is taken are drawn dashed and faded.
+- **The day** (SPEC §5.2). The world's panel has the dawn and dusk (`day`), the defaults 06:00 and 18:00 shown as placeholders. A time that is not "HH:MM" on 24 hours, or a dawn that is not before the dusk (the defaults count for what is empty), is marked and not written; keys of `day` the editor does not know are kept.
+- **A game's copy** (SPEC §5.3: a world with `game`). The editor says so above the places, and "At the start" reads "Now", "Armed now", "Lit now". Creatures and NPCs with no parent are listed under "Whereabouts unknown"; choosing one offers a place to put it in. In a game's copy, a creature or NPC can be given "Whereabouts unknown" too: it comes off its plan and out of its place, what it carries stays in it. In a world as prepared a creature still needs a place. Putting a game's copy back as prepared needs the original file: not here yet.
+- Newer-than-editor files are told as version 0.17; keys the editor does not know (`game`, new attributes of later versions) are kept as they were.
+
 ## 0.15.1 — 2026-12-25
 
 - **Fix: choosing a room with something marked on its plan.** A room holding a creature, loot, trap, fixture or a stair or trapdoor in its floor threw `(X + dx).toFixed is not a function` and its plan was not drawn. The marks are placed again, a single one centred on its cell and several side by side.

@@ -9,6 +9,7 @@ It writes worlds that the [OpenWorld Viewer](https://github.com/openworld-format
 - **The hierarchy**: move a place into another (Move to…, or drag it in the tree), or put it inside a new place (the building around a flat).
 - **Things**: creatures, loot, traps, NPCs, features, documents, events, encounter tables and services, with all their attributes.
 - **The tree of places**: Barovia contains Vallaki, Vallaki contains the Blue Water Inn…
+- **How things are now** (format 0.17): creatures and NPCs are alive or not, held prisoner or not, with an attitude; loot is taken; once-events have happened; sequence tables have used entries; the world has its dawn and dusk. In a game's copy of a world (made by a host that plays it) the editor says so, lists the creatures whose whereabouts are unknown and gives them a place again.
 - **Nothing is lost**: what the editor does not show (clues, game-system data) is kept as it was, and a saved file differs from the one opened only where it was edited.
 
 Clues are not edited here yet. The story (quests, scenes) is not part of a world since OWF 0.7: opening an older world offers to download it as a separate file.

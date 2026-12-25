@@ -163,6 +163,24 @@ const fr = {
   "Not all on this map: {0}.": "Pas entièrement sur cette carte : {0}.",
   "Nothing to choose yet.": "Rien à choisir pour l’instant.", "+ New key…": "+ Nouvelle clé…", "New key": "Nouvelle clé",
   "Key: {0}": "Clé : {0}", "The story is no longer part of a world (version 0.7): its quests and scenes ({0}) and where its clues lead were taken out. Download them below to keep them; the file you opened still has them too.": "L’histoire ne fait plus partie d’un monde (version 0.7) : ses quêtes et scènes ({0}) et ce vers quoi mènent ses indices ont été retirés. Télécharge-les ci-dessous pour les garder ; le fichier ouvert les contient toujours.", "Download the story": "Télécharger l’histoire", "Stairs, ladders and trapdoors against a wall are now in the floor, not in the wall (version 0.6): {0}. If one was a doorway onto stairs, make it a door going down.": "Les escaliers, échelles et trappes contre un mur sont maintenant dans le sol, plus dans le mur (version 0.6) : {0}. Si l’un d’eux était une porte donnant sur un escalier, fais-en une porte qui descend.", "Where it is found": "Où elle se trouve",
+  // format 0.17: the world now, a game's copy
+  "A game’s copy of {0}: it says how things are now.": "Une copie de jeu de {0} : elle dit comment sont les choses maintenant.",
+  "Whereabouts unknown": "Position inconnue", "Whereabouts unknown: it is not drawn, nor in any place. Give it a place to bring it back.": "Position inconnue : il n’est ni dessiné ni dans un lieu. Donne-lui un lieu pour le ramener.",
+  "Put it in": "Le mettre dans", "Give it a place": "Lui donner un lieu",
+  "It fled, and nobody knows where: it comes off the plan and out of its place. What it carries goes with it.": "Il s’est enfui, et personne ne sait où : il quitte le plan et son lieu. Ce qu’il porte part avec lui.",
+  Now: "Maintenant", "Armed now": "Armé maintenant", "Attitude now": "Attitude maintenant", "Lit now": "Allumé maintenant",
+  Alive: "Vivant", "Held prisoner": "Prisonnier", wary: "méfiant", allied: "allié",
+  "Untick for a defeated group: it stays where it fell, what it carries reachable (SPEC §10.1).": "Décoche pour un groupe vaincu : il reste où il est tombé, ce qu’il porte est accessible (SPEC §10.1).",
+  "One value for the whole group; to part ways, split it into two.": "Une seule valeur pour tout le groupe ; pour qu’ils se séparent, scinde-le en deux.",
+  "Apart from its attitude: a captured goblin may still be hostile (SPEC §10.1).": "Indépendant de l’attitude : un gobelin capturé peut rester hostile (SPEC §10.1).",
+  "Apart from its attitude: a captured goblin may still be hostile (SPEC §10.4).": "Indépendant de l’attitude : un gobelin capturé peut rester hostile (SPEC §10.4).",
+  "Taken by the players": "Pris par les joueurs", "It stays where it lay, so that a host can match it with its inventory (SPEC §10.2).": "Il reste où il était, pour que l’hôte le retrouve dans son inventaire (SPEC §10.2).",
+  "Has happened": "S’est produit", "Only an event that happens once says it (SPEC §10.7).": "Seul un événement qui n’a lieu qu’une fois le dit (SPEC §10.7).",
+  "Entries that have happened": "Entrées déjà arrivées", "No entries yet.": "Pas encore d’entrées.",
+  "The day": "Le jour", Dawn: "Aube", Dusk: "Crépuscule", dawn: "aube", dusk: "crépuscule",
+  "Times of day, 24 hours: “06:00”. Night is from dusk to the next dawn.": "Heures du jour, sur 24 heures : « 06:00 ». La nuit va du crépuscule à l’aube suivante.",
+  "A time of day is written “06:30”: hours and minutes on 24 hours.": "Une heure s’écrit « 06:30 » : heures et minutes sur 24 heures.",
+  "The dawn comes before the dusk.": "L’aube vient avant le crépuscule.",
 };
 
 export const LOCALES = { en: {}, fr };

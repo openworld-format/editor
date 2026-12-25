@@ -6,7 +6,7 @@ import { readWorld as coreReadWorld, surface, layOn, BUILTIN_KINDS, MOVES } from
 export { BUILTIN_KINDS, MOVES };
 
 const S = globalThis.DMShape;
-export const FORMAT_VERSION = "0.16";
+export const FORMAT_VERSION = "0.17";
 export const COMPASS8 = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 export const OPPOSITE = { n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e", nw: "se", up: "down", down: "up", in: "out", out: "in" };
 // the contained objects the editor creates (clues are not edited yet)
@@ -80,6 +80,10 @@ export class World {
   get root() { return this.doc.objects.find((o) => o.type === "location" && !o.parent && !o.template); }
   children(id) { return this.kids.get(id) || []; }
   rooms(id) { return this.children(id).filter((o) => o.type === "location" && !o.template); }
+  /** whether this is a game's copy (SPEC §5.3, from 0.17): it says how things are now, and a creature may have no parent */
+  get isGame() { const g = this.doc.world?.game; return !!g && typeof g === "object" && !Array.isArray(g); }
+  /** the mobs and npcs with no `parent`, whose whereabouts are unknown (SPEC §5.3); not templates */
+  atLarge() { return this.doc.objects.filter((o) => (o.type === "mob" || o.type === "npc") && !o.parent && !o.template); }
   /** a group (§7.7, from 0.12): a place drawn on its parent's map through its parts */
   isGroup(o) { o = typeof o === "string" ? this.get(o) : o; return !!o && o.type === "location" && o.group === true; }
   /** the place whose map `id` is drawn on: its parent, through groups */
@@ -651,6 +655,24 @@ export class World {
     if (type === "event") o.trigger = "";
     if (type === "encounter-table") Object.assign(o, { die: "d6", entries: [{ range: "1-6", text: "" }] });
     return this.add(o);
+  }
+  /** gives a creature of unknown whereabouts a place (SPEC §5.3): a place, not a template; false when it cannot */
+  givePlace(id, parentId) {
+    const o = this.get(id), P = this.get(parentId);
+    if (!o || o.parent || (o.type !== "mob" && o.type !== "npc") || P?.type !== "location" || P.template) return false;
+    this.doc.objects.splice(this.doc.objects.indexOf(o), 1);
+    o.parent = parentId;
+    this.add(o);
+    return true;
+  }
+  /** a creature's whereabouts become unknown (SPEC §5.3): only in a game's copy; it comes off every plan, what it holds stays in it */
+  loseTrack(id) {
+    const o = this.get(id);
+    if (!this.isGame || !o?.parent || (o.type !== "mob" && o.type !== "npc")) return false;
+    for (const loc of this.doc.objects) if (loc.type === "location" && loc.shape && S.glyphFor(loc.legend, id)) this.unplace(loc.id, id);
+    delete o.parent;
+    this.reindex();
+    return true;
   }
   /** puts an object on a cell of a location's plan */
   place(locId, id, x, y) {

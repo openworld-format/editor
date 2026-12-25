@@ -11,6 +11,15 @@ export const TYPE_LABEL = {
   service: "Service", clue: "Clue",
 };
 
+// how a creature stands toward the players (SPEC §10.1, §10.4, from 0.17)
+export const ATTITUDES = ["", "hostile", "wary", "neutral", "friendly", "allied"];
+// what a game's copy says of a group of creatures (SPEC §5.3): one condition for all of them
+const CREATURE_STATE = [
+  { key: "alive", label: "Alive", type: "bool", def: true, hint: "Untick for a defeated group: it stays where it fell, what it carries reachable (SPEC §10.1)." },
+  { key: "attitude", label: "Attitude", now: "Attitude now", type: "enum", options: ATTITUDES, hint: "One value for the whole group; to part ways, split it into two." },
+  { key: "captured", label: "Held prisoner", type: "bool", def: false, hint: "Apart from its attitude: a captured goblin may still be hostile (SPEC §10.1)." },
+];
+
 // shown on every object, after its own attributes; the rarer ones under "More"
 const SHARED = [
   { key: "description", label: "Description", type: "md", hint: "What the players perceive. A quote starting with [!read] is read aloud." },
@@ -45,7 +54,7 @@ export const FIELDS = {
   passage: [
     NAME,
     { key: "nature", label: "What it is", type: "nature", options: NATURES },
-    { key: "closure", label: "At the start", type: "enum", options: ["", "open", "closed", "locked", "barred"] },
+    { key: "closure", label: "At the start", now: "Now", type: "enum", options: ["", "open", "closed", "locked", "barred"] },
     { key: "lock", label: "Lock", type: "check" },
     { key: "key", label: "Opened by", type: "ids", of: ["loot", "document"] },
     { key: "length", label: "Length", type: "text", hint: "1½ miles, an hour bent double… Shown between its ends when they are apart on one plan (SPEC §8.9)." },
@@ -58,10 +67,12 @@ export const FIELDS = {
     NAME,
     { key: "creatures", label: "Creatures", type: "entries", cols: [{ key: "name", label: "Name", required: true }, { key: "count", label: "Count", type: "int", width: 4 }, { key: "catalog", label: "Catalog", hint: "srd-5.1:goblin" }] },
     { key: "behavior", label: "Behaviour", type: "md" },
+    ...CREATURE_STATE,
     ...SHARED,
   ],
   loot: [
     NAME,
+    { key: "taken", label: "Taken by the players", type: "bool", def: false, hint: "It stays where it lay, so that a host can match it with its inventory (SPEC §10.2)." },
     { key: "items", label: "Items", type: "entries", cols: [{ key: "name", label: "Name", required: true }, { key: "quantity", label: "Qty", type: "int", width: 4 }, { key: "rarity", label: "Rarity", type: "enum", options: ["", "common", "uncommon", "rare", "very-rare", "legendary", "artifact"] }, { key: "value", label: "Value", width: 6 }, { key: "catalog", label: "Catalog" }, { key: "notes", label: "Notes" }] },
     { key: "coins", label: "Coins", type: "coins" },
     { key: "container", label: "Container", type: "text", hint: "chest, corpse, under the floorboards" },
@@ -75,14 +86,16 @@ export const FIELDS = {
     { key: "disarm", label: "Disarmed with", type: "check" },
     { key: "save", label: "Resisted with", type: "check" },
     { key: "effect", label: "Effect", type: "md" },
-    { key: "armed", label: "Armed at the start", type: "bool", def: true },
+    { key: "armed", label: "Armed at the start", now: "Armed now", type: "bool", def: true },
     { key: "resets", label: "Re-arms after triggering", type: "bool", def: false },
     ...SHARED,
   ],
   npc: [
     NAME,
     { key: "role", label: "Role", type: "text", hint: "innkeeper, spy…" },
-    { key: "attitude", label: "Attitude", type: "enum", options: ["", "friendly", "neutral", "hostile"], def: "neutral" },
+    { key: "attitude", label: "Attitude", now: "Attitude now", type: "enum", options: ATTITUDES, def: "neutral" },
+    { key: "alive", label: "Alive", type: "bool", def: true },
+    { key: "captured", label: "Held prisoner", type: "bool", def: false, hint: "Apart from its attitude: a captured goblin may still be hostile (SPEC §10.4)." },
     { key: "catalog", label: "Stat block", type: "text", hint: "srd-5.1:veteran" },
     { key: "goals", label: "Goals", type: "md" },
     { key: "personality", label: "Personality", type: "md" },
@@ -100,6 +113,7 @@ export const FIELDS = {
     { key: "trigger", label: "When", type: "text", required: true },
     { key: "effect", label: "What happens", type: "md" },
     { key: "repeat", label: "Happens", type: "enum", options: ["", "once", "each"], def: "once", labels: { once: "once", each: "each time" } },
+    { key: "happened", label: "Has happened", type: "bool", def: false, when: (v) => v("repeat") !== "each", hint: "Only an event that happens once says it (SPEC §10.7)." },
     ...SHARED,
   ],
   "encounter-table": [
@@ -108,6 +122,7 @@ export const FIELDS = {
     { key: "die", label: "Die", type: "text", hint: "d12" },
     { key: "when", label: "When", type: "text", hint: "when the party camps" },
     { key: "travel", label: "Travel", type: "travel" },
+    { key: "used", label: "Entries that have happened", type: "used", when: (v) => v("mode") === "sequence" },
     { key: "entries", label: "Entries", type: "entries", cols: [{ key: "range", label: "Roll", width: 5 }, { key: "text", label: "What happens" }, { key: "mob", label: "Creatures", type: "id", of: ["mob"] }] },
     ...SHARED,
   ],
@@ -135,7 +150,42 @@ export const WORLD_FIELDS = [
   { key: "description", label: "Description", type: "md" },
   { key: "grid", label: "Cell size", type: "grid" },
   { key: "orientation", label: "Top of the plans", type: "orientation" },
+  { key: "day", label: "The day", type: "day" },
 ];
+
+export const DAWN = "06:00", DUSK = "18:00";
+const TIME = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
+const minutes = (s) => { const m = TIME.exec(s); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+/** what the two fields of the world's `day` make of its own `day` (`old`, kept for the keys this editor does not know;
+ *  SPEC §5.2): times "HH:MM" on 24 hours, a `dawn` before the `dusk`, the defaults for what is left empty. `ok`: whether
+ *  it can be written; `day`: the new value, undefined for none; `dawn`, `dusk`: what is wrong with each. Unlike a
+ *  default, a time typed that equals it is written as typed. */
+export function dayFrom(old, dawnText, duskText) {
+  const dawn = String(dawnText ?? "").trim(), dusk = String(duskText ?? "").trim();
+  const out = { ok: true, day: undefined };
+  const bad = "A time of day is written “06:30”: hours and minutes on 24 hours.";
+  if (dawn && minutes(dawn) === null) { out.ok = false; out.dawn = bad; }
+  if (dusk && minutes(dusk) === null) { out.ok = false; out.dusk = bad; }
+  if (!out.ok) return out;
+  if (minutes(dawn || DAWN) >= minutes(dusk || DUSK)) {
+    out.ok = false;
+    out.dawn = out.dusk = "The dawn comes before the dusk.";
+    return out;
+  }
+  const day = old && typeof old === "object" && !Array.isArray(old) ? { ...old } : {};
+  if (dawn) day.dawn = dawn; else delete day.dawn;
+  if (dusk) day.dusk = dusk; else delete day.dusk;
+  if (Object.keys(day).length) out.day = day;
+  return out;
+}
+
+/** the entries of a `sequence` table that have happened (SPEC §10.8), `index` switched on or off: sorted, without repeats;
+ *  undefined when none is left */
+export function usedWith(used, index, on) {
+  const set = new Set(Array.isArray(used) ? used : []);
+  if (on) set.add(index); else set.delete(index);
+  return set.size ? [...set].sort((a, b) => a - b) : undefined;
+}
 
 /** a check as one line: "Perception 15", "Perception 15 — with a light", or free text */
 export function checkText(v) {
