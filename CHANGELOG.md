@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.17.0 — unreleased
+## 0.17.0 — 2026-12-25
 
 Follows OpenWorld Format 0.18. Needs openworld-core 0.14. Worlds are saved in version 0.18; older ones open as before. Nothing in 0.18 changes the meaning of an older world, so nothing is pinned or written when the version is raised (the pins for doors before 0.4 and `bounded` before 0.10 stay as they were).
 
