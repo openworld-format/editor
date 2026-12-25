@@ -2,6 +2,7 @@
 import { World, readWorld, blankWorld, THINGS, NATURES, FLOOR_NATURES, FORMAT_VERSION, BUILTIN_KINDS, MOVES, DMShape as S } from "./model.js";
 import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck, parseTravelHours, parseTravelChance, travelFrom, lightFrom, usualReaches, isSource, LIGHTS, LIGHT_SOURCES } from "./fields.js";
 import { LOCALES } from "./locales.js";
+import { markX } from "./marks.js";
 import { gestures, groundPaths, groundPatterns } from "openworld-map";
 
 const ROW_H = Math.sqrt(3) / 2;
@@ -479,10 +480,10 @@ export function mount(element, options = {}) {
         const marked = held.filter((o) => o.type !== "passage" || FLOOR_NATURES.has(o.nature));
         marked.forEach((o, i) => {
           const [X, Y] = px([cx, cy]);
-          const shared = held.length > 1, dx = (i - (marked.length - 1) / 2) * U * 0.42;
+          const shared = held.length > 1, mx = markX(Number(X), i, marked.length, U).toFixed(1);
           const floorP = o.type === "passage";
           const label = floorP ? (W.passageDir(o, loc.id) === "up" ? "↑" : "↓") : shared ? [...(W.nameOf(o) || c)][0].toUpperCase() : c;
-          marks.push(`<g class="mk t-${esc(o.type || "x")}${o.id === SEL ? " sel" : ""}" data-id="${esc(o.id)}"><circle cx="${(X + dx).toFixed(1)}" cy="${Y}" r="${(U * (marked.length > 1 ? 0.22 : 0.32)).toFixed(1)}"/><text x="${(X + dx).toFixed(1)}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
+          marks.push(`<g class="mk t-${esc(o.type || "x")}${o.id === SEL ? " sel" : ""}" data-id="${esc(o.id)}"><circle cx="${mx}" cy="${Y}" r="${(U * (marked.length > 1 ? 0.22 : 0.32)).toFixed(1)}"/><text x="${mx}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
         });
       }));
       out.push(`<g class="${cls}${state}" data-loc="${esc(loc.id)}">${Object.entries(fills).map(([k, d]) => fillPaths(k, d.join(""), loc)).join("")}</g>`);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1 — unreleased
+
+- **Fix: choosing a room with something marked on its plan.** A room holding a creature, loot, trap, fixture or a stair or trapdoor in its floor threw `(X + dx).toFixed is not a function` and its plan was not drawn. The marks are placed again, a single one centred on its cell and several side by side.
+
 ## 0.15.0 — 2026-12-22
 
 Follows OpenWorld Format 0.16 (needs openworld-core ^0.12.0). Worlds are saved in version 0.16; older ones open as before, with nothing changed in them but their version.
