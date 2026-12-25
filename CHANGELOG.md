@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.15.1 — unreleased
+## 0.15.1 — 2026-12-25
 
 - **Fix: choosing a room with something marked on its plan.** A room holding a creature, loot, trap, fixture or a stair or trapdoor in its floor threw `(X + dx).toFixed is not a function` and its plan was not drawn. The marks are placed again, a single one centred on its cell and several side by side.
 
