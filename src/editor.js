@@ -212,6 +212,8 @@ export function mount(element, options = {}) {
     save();
   }
   function edit(fn, opts) {
+    // a game's copy is written only by applying its log (SPEC §4): the editor shows it and does not change it
+    if (W.isGame && !opts?.unlock) { note(t("This is a game’s copy: a game is changed in the viewer, not here. To work on the world, make a world as prepared from it.")); return render(); }
     begin();
     try { fn(); } catch (err) { console.error(err); restore(UNDO.pop()); note(err.message); }
     done(opts);
@@ -295,7 +297,7 @@ export function mount(element, options = {}) {
     renderToolOpts();
     renderTree();
     renderLevel();
-    if (panel) renderPanel();
+    if (panel) { renderPanel(); lockPanel(); }
     else updatePanelHead();
   }
 
@@ -312,6 +314,17 @@ export function mount(element, options = {}) {
     } else box.innerHTML = "";
   }
 
+  /** what a game's copy is, and the one way out of it (SPEC §4, §5.3) */
+  function gameNote(cls = "") {
+    if (!W.isGame) return "";
+    return `<div class="note ${cls}"><p>${esc(t("A game’s copy of {0}: it says how things are now.", W.info.game?.of?.title || W.info.title || ""))} ${esc(t("It is shown here, not changed: a game is changed in the viewer."))}</p>
+      <button class="btn small" data-make-prepared title="${esc(t("Takes the game off: how things stand now stays as it is, and you save the world as a new file."))}">${esc(t("Make a world as prepared from this copy"))}</button></div>`;
+  }
+  /** a game's copy is read-only: its fields and buttons are off, links and selection stay */
+  function lockPanel() {
+    if (!W.isGame) return;
+    $(".panel").querySelectorAll("input, select, textarea, button:not([data-sel], .link, [data-make-prepared])").forEach((e) => { e.disabled = true; });
+  }
   function renderTree() {
     const node = (loc, depth) => {
       if (depth > 40) return "";
@@ -320,7 +333,7 @@ export function mount(element, options = {}) {
       return `<li><button class="node ${cls}" data-sel="${esc(loc.id)}"${loc === W.root ? "" : ` draggable="true" data-drag="${esc(loc.id)}"`}>${esc(W.nameOf(loc))}${loc.shape || W.placed(loc.id).some((r) => r.origin) ? "" : `<small>${esc(t("no plan"))}</small>`}</button>${kids.length ? `<ul>${kids.map((k) => node(k, depth + 1)).join("")}</ul>` : ""}</li>`;
     };
     const orphans = W.doc.objects.filter((o) => o.type === "location" && !o.template && o.parent && !W.get(o.parent));
-    const game = W.isGame ? `<p class="note game-note">${esc(t("A game’s copy of {0}: it says how things are now.", W.info.game?.of?.title || W.info.title || ""))}</p>` : "";
+    const game = gameNote("game-note");
     const loose = W.atLarge();
     const lost = loose.length ? `<div class="pane-head">${esc(t("Whereabouts unknown"))}</div><ul class="list lost">${loose.map((o) => `<li><span class="dot t-${esc(o.type)}"></span><button class="node${o.id === SEL ? " sel" : ""}" data-sel="${esc(o.id)}">${esc(W.nameOf(o))}</button></li>`).join("")}</ul>` : "";
     $(".tree").innerHTML = game + `<ul>${node(W.root, 0)}</ul>` + lost + (orphans.length ? `<div class="pane-head">${esc(t("Outside the world"))}</div><ul>${orphans.map((o) => node(o, 0)).join("")}</ul>` : "");
@@ -655,7 +668,7 @@ export function mount(element, options = {}) {
     const counts = {};
     for (const o of W.doc.objects) counts[o.type] = (counts[o.type] || 0) + 1;
     return `<div class="ph"><span class="type">${esc(t("World"))}</span><h2>${esc(W.info.title || "")}</h2></div>
-      ${W.isGame ? `<p class="note">${esc(t("A game’s copy of {0}: it says how things are now.", W.info.game?.of?.title || W.info.title || ""))}</p>` : ""}
+      ${gameNote()}
       <form class="fields" data-obj="world">${fields}</form>
       ${kindsPanel()}
       <p class="quiet small">${esc(t("Format version {0}.", W.doc.version))} ${Object.entries(counts).map(([k, n]) => `${n} ${esc(t(TYPE_LABEL[k] || k))}`).join(" · ")}</p>`;
@@ -712,13 +725,13 @@ export function mount(element, options = {}) {
     let h = `<div class="row-actions">`;
     const creature = o.type === "mob" || o.type === "npc";
     if (creature && !o.parent) {
+      if (W.isGame) return `<p class="note">${esc(t("Whereabouts unknown: it is not drawn, nor in any place."))}</p>${thingKids(o)}`;
       const list = W.doc.objects.filter((l) => l.type === "location" && !l.template);
       const path = (l) => W.ancestors(l.id).map((a) => W.nameOf(a)).join(" › ");
-      return `<p class="note">${esc(t("Whereabouts unknown: it is not drawn, nor in any place. Give it a place to bring it back."))}</p>
+      return `<p class="note">${esc(t("It has no place: a creature needs one in a world as prepared."))}</p>
         <div class="row-actions"><label class="f">${esc(t("Put it in"))}<select data-give-place-in>${list.map((l) => `<option value="${esc(l.id)}">${esc(path(l))}</option>`).join("")}</select></label>
         <button class="btn small" data-give-place="${esc(o.id)}">${esc(t("Give it a place"))}</button></div>${thingKids(o)}`;
     }
-    if (creature && W.isGame) h += `<button class="btn small" data-lose-track="${esc(o.id)}" title="${esc(t("It fled, and nobody knows where: it comes off the plan and out of its place. What it carries goes with it."))}">${esc(t("Whereabouts unknown"))}</button>`;
     if (pl.length) h += `<span class="quiet small">${esc(t("On the plan of {0}.", pl.map((p) => W.nameOf(p.loc)).join(", ")))}</span><button class="btn small" data-unplace="${esc(o.id)}">${esc(t("Take it off the plan"))}</button>`;
     else if (place) h += `<span class="quiet small">${esc(t("Not on the plan."))}</span><button class="btn small" data-place="${esc(o.id)}">${esc(t("Put it on the plan"))}</button>`;
     return h + `</div>` + thingKids(o);
@@ -1141,6 +1154,7 @@ export function mount(element, options = {}) {
     }
     if (TOOL === "paint") {
       ev.preventDefault();
+      if (W.isGame) return note(t("This is a game’s copy: a game is changed in the viewer, not here. To work on the world, make a world as prepared from it."));
       svg.setPointerCapture(ev.pointerId);
       begin();
       STROKE = { done: new Set([`${h.x},${h.y}`]), changed: false, start: [h.x, h.y], rect: SHAPE === "rect" || ev.shiftKey };
@@ -1564,12 +1578,15 @@ export function mount(element, options = {}) {
       if (!ok) UNDO.pop();
       return;
     }
-    if ((b = T("[data-lose-track]"))) {
-      const id = b.dataset.loseTrack;
-      let ok = false;
-      edit(() => { ok = W.loseTrack(id); }, { panel: true });
-      if (!ok) UNDO.pop();
-      return;
+    if (T("[data-make-prepared]")) {
+      return confirmIn(t("Make a world as prepared"), [
+        t("The game is taken off this copy; the copy itself is not changed in your files. Save the result as a new file."),
+        t("How things stand now stays as it is: what is defeated, taken, open or lit. Nothing puts them back as they were prepared: that needs the original file."),
+        t("A creature or NPC of unknown whereabouts has no place: give each one before you use the world."),
+      ], () => {
+        FILE = null;
+        edit(() => { W.asPrepared(); }, { unlock: true });
+      }, t("Make a world as prepared"));
     }
     if (T("[data-kind-add]")) {
       let key = "new-kind";

@@ -656,22 +656,20 @@ export class World {
     if (type === "encounter-table") Object.assign(o, { die: "d6", entries: [{ range: "1-6", text: "" }] });
     return this.add(o);
   }
-  /** gives a creature of unknown whereabouts a place (SPEC §5.3): a place, not a template; false when it cannot */
+  /** gives a creature that has no place one (SPEC §10.1: a creature needs a place in a world as prepared): a place, not a template; false when it cannot,
+   * and always in a game's copy, which is written only by applying its log (SPEC §4) */
   givePlace(id, parentId) {
     const o = this.get(id), P = this.get(parentId);
-    if (!o || o.parent || (o.type !== "mob" && o.type !== "npc") || P?.type !== "location" || P.template) return false;
+    if (this.isGame || !o || o.parent || (o.type !== "mob" && o.type !== "npc") || P?.type !== "location" || P.template) return false;
     this.doc.objects.splice(this.doc.objects.indexOf(o), 1);
     o.parent = parentId;
     this.add(o);
     return true;
   }
-  /** a creature's whereabouts become unknown (SPEC §5.3): only in a game's copy; it comes off every plan, what it holds stays in it */
-  loseTrack(id) {
-    const o = this.get(id);
-    if (!this.isGame || !o?.parent || (o.type !== "mob" && o.type !== "npc")) return false;
-    for (const loc of this.doc.objects) if (loc.type === "location" && loc.shape && S.glyphFor(loc.legend, id)) this.unplace(loc.id, id);
-    delete o.parent;
-    this.reindex();
+  /** makes a world as prepared out of a game's copy (SPEC §5.3): takes `game` off. How things stand stays as the copy has it; false when it is not a copy */
+  asPrepared() {
+    if (!this.isGame) return false;
+    delete this.doc.world.game;
     return true;
   }
   /** puts an object on a cell of a location's plan */
@@ -926,6 +924,12 @@ export class World {
         split.push(this.nameOf(P));
       }
       if (split.length) notes.push(["Rooms joined by stairs in one place are now on levels of it (version 0.8): {0}. Their levels are named “{1}”, “{2}”…: rename them in the place’s panel.", split.join(", "), levelName(0), levelName(1)]);
+    }
+    if (older(v, "0.10")) {
+      // `bounded: false` was ignored before 0.10 (every place was bounded): written true, or raising the version would make the place open ground
+      let n = 0;
+      for (const p of this.doc.objects) if (p.type === "location" && p.bounded === false) { p.bounded = true; n++; }
+      if (n) notes.push(["{0} places said “not bounded”, which version {1} ignored: written as bounded, as it meant.", n, v]);
     }
     if (older(v, "0.11")) {
       // from 0.11 a place's ground also says how the party moves there (§7.6)

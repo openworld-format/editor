@@ -680,37 +680,42 @@ test("a game's copy: told by `game`, creatures without a parent are listed, temp
   assert.equal(new World(blankWorld({ title: "x" })).isGame, false);
 });
 
-test("a creature of unknown whereabouts is given a place, and its loot stays in it", () => {
-  const w = new World(gameDoc());
-  assert.equal(w.givePlace("fled", "tpl"), false, "not a template, not a creature's parent");
-  assert.equal(w.givePlace("gob", "hall"), false, "it has a place already");
-  assert.equal(w.givePlace("fled", "hall"), true);
-  assert.equal(w.get("fled").parent, "hall");
-  assert.deepEqual(w.atLarge(), []);
-  assert.ok(w.children("hall").some((o) => o.id === "fled"));
+test("a creature without a place is given one in a world as prepared, never in a game's copy", () => {
+  const copy = new World(gameDoc());
+  assert.equal(copy.givePlace("fled", "hall"), false, "a game's copy is written only by its log");
+  assert.equal(copy.get("fled").parent, undefined);
+  assert.equal(copy.loseTrack, undefined, "no way to take a creature off its place");
+  assert.equal(copy.asPrepared(), true);
+  assert.equal(copy.isGame, false);
+  assert.equal(copy.givePlace("fled", "tpl"), false, "not a template");
+  assert.equal(copy.givePlace("gob", "hall"), false, "it has a place already");
+  assert.equal(copy.givePlace("fled", "hall"), true);
+  assert.equal(copy.get("fled").parent, "hall");
+  assert.deepEqual(copy.atLarge(), []);
+  assert.ok(copy.children("hall").some((o) => o.id === "fled"));
 });
 
-test("in a game's copy a creature may lose its place: off the plan, its loot with it", () => {
-  const w = new World(gameDoc());
-  w.paint("hall", [{ x: 0, y: 0, c: "." }, { x: 1, y: 0, c: "." }]);
-  w.stamp("hall", [{ x: 1, y: 0 }], "gob");
-  assert.equal(w.placements("gob").length, 1);
-  assert.equal(w.loseTrack("gob"), true);
-  assert.equal(w.get("gob").parent, undefined);
-  assert.equal(w.placements("gob").length, 0);
-  assert.equal(w.get("gob").ext.x, 1, "unknown keys are kept");
-  assert.equal(w.get("gold").parent, "gob");
-  assert.deepEqual(w.atLarge().map((o) => o.id).sort(), ["fled", "gob"]);
-  assert.equal(w.loseTrack("hall"), false, "only a creature");
-});
-
-test("in a world as prepared a creature keeps its place", () => {
-  const doc = gameDoc();
-  delete doc.world.game;
+test("a world as prepared made from a game's copy: `game` goes, the rest stays", () => {
+  const doc = gameDoc({ day: { dawn: "07:00" } });
   const w = new World(doc);
-  assert.equal(w.isGame, false);
-  assert.equal(w.loseTrack("gob"), false);
-  assert.equal(w.get("gob").parent, "hall");
+  assert.equal(w.asPrepared(), true);
+  assert.equal(w.doc.world.game, undefined);
+  assert.equal(w.doc.world.title, "Copy");
+  assert.deepEqual(w.doc.world.day, { dawn: "07:00" });
+  assert.equal(w.get("gob").alive, false, "how things stand stays");
+  assert.equal(w.asPrepared(), false, "it is not a copy any more");
+});
+
+test("raising the version of an old world pins what its version meant", () => {
+  const old = (version, objects) => ({ format: "openworld", version, world: { title: "x" }, objects: [{ id: "r", type: "location" }, ...objects] });
+  const w = new World(old("0.3", [{ id: "yard", type: "location", parent: "r", bounded: false }, { id: "d", type: "passage", a: "r", b: "yard", nature: "door" }]));
+  const notes = w.upgrade();
+  assert.equal(w.get("yard").bounded, true, "before 0.10 bounded: false was ignored");
+  assert.equal(w.get("d").closure, "open", "doors were open before 0.4");
+  assert.equal(notes.length, 3);
+  const recent = new World(old("0.12", [{ id: "yard", type: "location", parent: "r", bounded: false }]));
+  recent.upgrade();
+  assert.equal(recent.get("yard").bounded, false, "from 0.10 it means what it says");
 });
 
 test("the fields of the new attributes", () => {
