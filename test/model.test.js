@@ -348,13 +348,13 @@ test("a room is not painted over a part of a group", () => {
   assert.equal(w.move(r.id, -1, 0), false);
 });
 
-test("an older world is saved in 0.17, and its encounter tables are left as they are", () => {
-  assert.equal(FORMAT_VERSION, "0.17");
+test("an older world is saved in 0.18, and its encounter tables are left as they are", () => {
+  assert.equal(FORMAT_VERSION, "0.18");
   const w = new World({ format: "openworld", version: "0.14", world: { title: "x" }, objects: [
     { id: "a", type: "location", name: "A" },
     { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] }] });
   w.upgrade();
-  assert.equal(w.doc.version, "0.17");
+  assert.equal(w.doc.version, "0.18");
   assert.deepEqual(w.get("t"), { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] });
 });
 
@@ -606,7 +606,7 @@ test("a list in a legend is read and written back unchanged, and opening does no
   w.upgrade();
   w.writeGrid(w.get("r"), w.grid(w.get("r")));
   // nothing changes but the version
-  assert.equal(JSON.stringify(w.doc), before.replace('"version":"0.16"', '"version":"0.17"'));
+  assert.equal(JSON.stringify(w.doc), before.replace('"version":"0.16"', '"version":"0.18"'));
   assert.deepEqual(w.placements("b")[0].cells, [[2, 0]]);
 });
 
@@ -638,23 +638,23 @@ test("two doors in the corner of a room share its cell, each on its own side", (
 
 // ---------- the play layer (format 0.17) ----------
 
-const gameDoc = (extra = {}) => ({ format: "openworld", version: "0.17", world: { title: "Copy", game: { of: { title: "Orig", version: "0.17", sha256: "ab" }, applied: 3 }, ...extra }, objects: [
+const gameDoc = (extra = {}) => ({ format: "openworld", version: "0.18", world: { title: "Copy", game: { of: { title: "Orig", version: "0.18", sha256: "ab" }, applied: 3 }, ...extra }, objects: [
   { id: "root", type: "location", name: "Root" },
   { id: "hall", type: "location", name: "Hall", parent: "root" },
-  { id: "gob", type: "mob", name: "Goblins", parent: "hall", creatures: [{ name: "Goblin", count: 2 }], alive: false, attitude: "wary", captured: true, ext: { x: 1 } },
+  { id: "gob", type: "mob", name: "Goblins", parent: "hall", creatures: [{ name: "Goblin", count: 2 }], alive: false, conscious: false, attitude: "wary", captured: true, ext: { x: 1 } },
   { id: "gold", type: "loot", parent: "gob", taken: true, coins: { gp: 5 } },
   { id: "fled", type: "mob", name: "Fled", creatures: [{ name: "Goblin" }] },
   { id: "tpl", type: "npc", template: true, name: "Template" },
   { id: "seq", type: "encounter-table", parent: "hall", mode: "sequence", entries: [{ text: "a" }, { text: "b" }], used: [1] },
   { id: "ev", type: "event", parent: "hall", trigger: "x", repeat: "once", happened: true }] });
 
-test("the editor writes 0.17 and an older world is upgraded without any other change", () => {
-  assert.equal(FORMAT_VERSION, "0.17");
+test("the editor writes 0.18 and an older world is upgraded without any other change", () => {
+  assert.equal(FORMAT_VERSION, "0.18");
   const doc = { format: "openworld", version: "0.16", world: { title: "x" }, objects: [{ id: "a", type: "location" }, { id: "m", type: "mob", parent: "a", creatures: [{ name: "Rat" }] }] };
   const before = structuredClone(doc.objects);
   const w = new World(doc);
   const notes = w.upgrade();
-  assert.equal(doc.version, "0.17");
+  assert.equal(doc.version, "0.18");
   assert.deepEqual(doc.objects, before);
   assert.equal(notes.length, 1);
   assert.deepEqual(new World(gameDoc()).upgrade(), []);
@@ -666,6 +666,7 @@ test("the new state attributes are read and written back as they are", () => {
   const w = new World(doc);
   assert.equal(JSON.stringify(w.doc, null, indent) + (newline ? "\n" : ""), text);
   assert.equal(w.get("gob").alive, false);
+  assert.equal(w.get("gob").conscious, false);
   assert.equal(w.get("gob").attitude, "wary");
   assert.equal(w.get("gold").taken, true);
   assert.deepEqual(w.get("seq").used, [1]);
@@ -718,9 +719,20 @@ test("raising the version of an old world pins what its version meant", () => {
   assert.equal(recent.get("yard").bounded, false, "from 0.10 it means what it says");
 });
 
+test("a 0.17 world is raised to 0.18 with nothing pinned or changed", () => {
+  const doc = { format: "openworld", version: "0.17", world: { title: "x", game: { of: { title: "x", version: "0.17", sha256: "ab" }, applied: 1 } }, objects: [
+    { id: "a", type: "location", bounded: false }, { id: "m", type: "mob", parent: "a", creatures: [{ name: "Rat" }], alive: false },
+    { id: "d", type: "passage", a: "a", b: "a", nature: "door" }] };
+  const before = structuredClone(doc.objects);
+  const notes = new World(doc).upgrade();
+  assert.equal(doc.version, "0.18");
+  assert.deepEqual(doc.objects, before);
+  assert.equal(notes.length, 1);
+});
+
 test("the fields of the new attributes", () => {
   const keys = (type) => FIELDS[type].map((f) => f.key);
-  for (const k of ["alive", "captured", "attitude"]) { assert.ok(keys("mob").includes(k), `mob ${k}`); assert.ok(keys("npc").includes(k), `npc ${k}`); }
+  for (const k of ["alive", "conscious", "captured", "attitude"]) { assert.ok(keys("mob").includes(k), `mob ${k}`); assert.ok(keys("npc").includes(k), `npc ${k}`); }
   assert.ok(keys("loot").includes("taken"));
   assert.ok(keys("event").includes("happened"));
   assert.ok(keys("encounter-table").includes("used"));

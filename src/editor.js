@@ -1,4 +1,5 @@
 // OpenWorld Editor: draws and edits an OpenWorld Format world in the element it is mounted in.
+import { defeated } from "openworld-core";
 import { World, readWorld, blankWorld, THINGS, NATURES, FLOOR_NATURES, FORMAT_VERSION, BUILTIN_KINDS, MOVES, DMShape as S } from "./model.js";
 import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck, parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, DAWN, DUSK, lightFrom, usualReaches, isSource, LIGHTS, LIGHT_SOURCES } from "./fields.js";
 import { LOCALES } from "./locales.js";
@@ -499,7 +500,7 @@ export function mount(element, options = {}) {
           const shared = held.length > 1, mx = markX(Number(X), i, marked.length, U).toFixed(1);
           const floorP = o.type === "passage";
           const label = floorP ? (W.passageDir(o, loc.id) === "up" ? "↑" : "↓") : shared ? [...(W.nameOf(o) || c)][0].toUpperCase() : c;
-          marks.push(`<g class="mk t-${esc(o.type || "x")}${W.value(o, "alive") === false || W.value(o, "taken") === true ? " off" : ""}${o.id === SEL ? " sel" : ""}" data-id="${esc(o.id)}"><circle cx="${mx}" cy="${Y}" r="${(U * (marked.length > 1 ? 0.22 : 0.32)).toFixed(1)}"/><text x="${mx}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
+          marks.push(`<g class="mk t-${esc(o.type || "x")}${defeated({ alive: W.value(o, "alive"), conscious: W.value(o, "conscious"), captured: W.value(o, "captured") }) || W.value(o, "taken") === true ? " off" : ""}${o.id === SEL ? " sel" : ""}" data-id="${esc(o.id)}"><circle cx="${mx}" cy="${Y}" r="${(U * (marked.length > 1 ? 0.22 : 0.32)).toFixed(1)}"/><text x="${mx}" y="${Y}" dy=".35em">${esc(label)}</text></g>`);
         });
       }));
       out.push(`<g class="${cls}${state}" data-loc="${esc(loc.id)}">${Object.entries(fills).map(([k, d]) => fillPaths(k, d.join(""), loc)).join("")}</g>`);

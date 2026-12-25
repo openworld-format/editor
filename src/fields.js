@@ -15,7 +15,8 @@ export const TYPE_LABEL = {
 export const ATTITUDES = ["", "hostile", "wary", "neutral", "friendly", "allied"];
 // what a game's copy says of a group of creatures (SPEC §5.3): one condition for all of them
 const CREATURE_STATE = [
-  { key: "alive", label: "Alive", type: "bool", def: true, hint: "Untick for a defeated group: it stays where it fell, what it carries reachable (SPEC §10.1)." },
+  { key: "alive", label: "Alive", type: "bool", def: true, hint: "Untick for a dead group: it stays where it fell, what it carries reachable (SPEC §10.1)." },
+  { key: "conscious", label: "Conscious", type: "bool", def: true, hint: "Untick for a group knocked out and left behind: neither dead nor captured; what it carries is reachable (SPEC §10.1, from 0.18)." },
   { key: "attitude", label: "Attitude", now: "Attitude now", type: "enum", options: ATTITUDES, hint: "One value for the whole group; to part ways, split it into two." },
   { key: "captured", label: "Held prisoner", type: "bool", def: false, hint: "Apart from its attitude: a captured goblin may still be hostile (SPEC §10.1)." },
 ];
@@ -95,6 +96,7 @@ export const FIELDS = {
     { key: "role", label: "Role", type: "text", hint: "innkeeper, spy…" },
     { key: "attitude", label: "Attitude", now: "Attitude now", type: "enum", options: ATTITUDES, def: "neutral" },
     { key: "alive", label: "Alive", type: "bool", def: true },
+    { key: "conscious", label: "Conscious", type: "bool", def: true, hint: "Untick for one knocked out and left behind: neither dead nor captured (SPEC §10.4, from 0.18)." },
     { key: "captured", label: "Held prisoner", type: "bool", def: false, hint: "Apart from its attitude: a captured goblin may still be hostile (SPEC §10.4)." },
     { key: "catalog", label: "Stat block", type: "text", hint: "srd-5.1:veteran" },
     { key: "goals", label: "Goals", type: "md" },
