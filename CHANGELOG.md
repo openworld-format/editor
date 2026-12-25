@@ -5,6 +5,7 @@
 Follows OpenWorld Format 0.18. Needs openworld-core 0.14. Worlds are saved in version 0.18; older ones open as before. Nothing in 0.18 changes the meaning of an older world, so nothing is pinned or written when the version is raised (the pins for doors before 0.4 and `bounded` before 0.10 stay as they were).
 
 - **Conscious** (SPEC §10.1, §10.4). A creature (mob) or an NPC has "Conscious", beside "Alive", "Held prisoner" and "Attitude": untick it for one knocked out and left behind. It is written only when it is `false`, and is read-only in a game's copy like the other state fields. On the plan, a group or NPC that is defeated (not alive, not conscious or held prisoner: core's `defeated`) is drawn dashed and faded, where only a dead one was. The hint of "Alive" now speaks of a dead group.
+
 ## 0.16.0 — 2026-12-25
 
 Follows OpenWorld Format 0.17 (needs openworld-core ^0.13.0). Worlds are saved in version 0.17; older ones open as before. Raising the version keeps their meaning: a door of a world before 0.4 with no `closure` is written `open`, and a place with `bounded: false` in a world before 0.10 (which ignored it) is written `bounded: true`; the editor says how many it wrote.
