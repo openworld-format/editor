@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.16.0 — unreleased
+## 0.16.0 — 2026-12-25
 
 Follows OpenWorld Format 0.17 (needs openworld-core ^0.13.0). Worlds are saved in version 0.17; older ones open as before. Raising the version keeps their meaning: a door of a world before 0.4 with no `closure` is written `open`, and a place with `bounded: false` in a world before 0.10 (which ignored it) is written `bounded: true`; the editor says how many it wrote.
 
