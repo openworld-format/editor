@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.19.0)
+## 0.19.0 — 2026-12-27
 
 Needs openworld-core ^0.17.0.
 
