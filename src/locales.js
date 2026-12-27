@@ -123,7 +123,7 @@ const fr = {
   "day and night apart…": "jour et nuit séparés…", "By day": "De jour", "By night": "De nuit", "— as above": "— comme au-dessus", "as above": "comme au-dessus", "by day {0}, by night {1}": "de jour {0}, de nuit {1}",
   "This object has structure that is not edited here yet. It is kept as it is when you save:": "Cet objet a une structure qui n’est pas encore modifiable ici. Elle est conservée telle quelle à l’enregistrement :",
   "condition, not edited here": "condition, non modifiable ici", "Found with (a condition)": "Trouvé avec (une condition)", "Spotted with (a condition)": "Repéré avec (une condition)", "Disarmed with (a condition)": "Désamorcé avec (une condition)", "Resisted with (a condition)": "Résisté avec (une condition)", "Lock (a condition)": "Serrure (une condition)",
-  Actions: "Actions", "Reactions (on)": "Réactions (on)", Knows: "Sait", May: "Peut", Variants: "Variantes", When: "Quand", If: "Si", Check: "Jet", Then: "Alors", Otherwise: "Sinon",
+  Actions: "Actions", "Reactions (on)": "Réactions (on)", Knows: "Sait", May: "Peut", Variants: "Variantes", If: "Si", Check: "Jet", Then: "Alors", Otherwise: "Sinon",
   "Gives light": "Donne de la lumière", none: "aucune", candle: "bougie", torch: "torche", lamp: "lampe", lantern: "lanterne", brazier: "brasero",
   fireplace: "cheminée", campfire: "feu de camp", other: "autre", "Bright to": "Vive jusqu’à", "Dim to": "Faible jusqu’à",
   "Lit at the start": "Allumée au départ", "Cannot be lit or put out": "Ne peut être ni allumée ni éteinte",
