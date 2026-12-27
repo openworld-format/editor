@@ -156,7 +156,7 @@ export function mount(element, options = {}) {
     const w = new World(doc, { kinds });
     if (!w.root) throw new Error(t("No root location (a location without a parent)."));
     const notes = w.upgrade({ levelName: (i) => t("Level {0}", i + 1) });
-    if (older(FORMAT_VERSION, doc.version)) notes.push(["This world follows version {0} of the format, newer than this editor ({1}). What the editor does not know is kept as it is.", doc.version, FORMAT_VERSION]);
+    if (older(FORMAT_VERSION, w.doc.version)) notes.push(["This world follows version {0} of the format, newer than this editor ({1}). What the editor does not know is kept as it is.", w.doc.version, FORMAT_VERSION]);
     W = w; FMT = fmt; FILE = name || null; DIRTY = false;
     UNDO.length = REDO.length = 0;
     PENDING = null;

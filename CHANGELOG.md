@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (0.19.0)
+
+Needs openworld-core ^0.17.0.
+
+- **Upgrading an older world is core's.** The editor no longer has its own migration: `World.upgrade()` calls `upgrade` of `openworld-core` and keeps its world and its story. Each note of core (by its `code`) has a sentence in the editor's languages, English and French; the editor keeps its own words for the story (where to download it) and for the levels (where to rename them). New notes: places that now need swimming, wading or cannot be crossed (the 0.11 note is split by kind), passages that a compass direction now puts on a side (0.12), what captured creatures carry (0.18) and places no passage reaches (0.8). The version note is shown whenever the world is older, even when nothing else changed; a current world still shows nothing. `takeStory` is no longer exported; `UPGRADE_SENTENCES` is.
+- Test: a note of core is told in the editor's words and in French; every code has a sentence.
+
 ## 0.18.0 — 2026-12-27
 
 Follows OpenWorld Format 0.19. Needs openworld-core ^0.16.0. Worlds are saved in version 0.19; older ones open as before. Nothing in 0.19 changes the meaning of an older world, so nothing is pinned or written when the version is raised.

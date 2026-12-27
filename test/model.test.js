@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { World, readWorld, blankWorld, FORMAT_VERSION, DMShape as S } from "../src/model.js";
+import { World, readWorld, blankWorld, FORMAT_VERSION, UPGRADE_SENTENCES, DMShape as S } from "../src/model.js";
+import { LOCALES } from "../src/locales.js";
+import { upgrade as coreUpgrade } from "openworld-core";
 import { parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, ATTITUDES, lightFrom, usualReaches, isSource, FIELDS, lightSplit, lightHalfWith, isHalves, ruleNotes, isCondition } from "../src/fields.js";
 
 const brack = () => readWorld(fs.readFileSync(new URL("../demo/brackenford.owf", import.meta.url), "utf8"));
@@ -849,4 +851,31 @@ test("structure notes: trigger keys only on events and traps, conditions where a
   assert.equal(need(() => undefined), true);
   assert.equal(need((k) => ({ when: { night: true } })[k]), false);
   assert.equal(need((k) => ({ from: "tpl" })[k]), false);
+});
+
+test("a note of core's upgrade is said in the editor's words and translated", () => {
+  const doc = { format: "openworld", version: "0.10", world: { title: "x" }, objects: [
+    { id: "r", type: "location", name: "Root" }, { id: "w", type: "location", parent: "r", name: "Lake", ground: "deep-water" }] };
+  const notes = new World(doc).upgrade();
+  const swim = notes.find((n) => n[0] === UPGRADE_SENTENCES["ground-swim"]);
+  assert.deepEqual(swim, [UPGRADE_SENTENCES["ground-swim"], 1]);
+  assert.match(LOCALES.fr[swim[0]], /nager/);
+  assert.equal(notes[0][0], UPGRADE_SENTENCES.version, "the version note comes first");
+});
+
+test("every code of core's upgrade has a sentence, and a French one", () => {
+  // the notes a small old world raises are core's text when their sentence is filled in
+  const old = { format: "openworld", version: "0.1", world: { title: "x" }, objects: [{ id: "r", type: "location", name: "Root" }] };
+  const { notes } = coreUpgrade(old);
+  assert.equal(notes[0].code, "version");
+  for (const code of Object.keys(UPGRADE_SENTENCES)) assert.ok(LOCALES.fr[UPGRADE_SENTENCES[code]], `${code} is translated`);
+  for (const n of notes) {
+    const filled = UPGRADE_SENTENCES[n.code].replace(/\{(\d+)\}/g, (_, i) => n.args[i]);
+    assert.equal(filled, n.text);
+  }
+});
+
+test("a world that is current says nothing when it is upgraded", () => {
+  const w = new World(blankWorld());
+  assert.deepEqual(w.upgrade(), []);
 });

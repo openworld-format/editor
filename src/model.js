@@ -2,7 +2,7 @@
 // No DOM here. The world is the .owf document itself, changed in place: what the editor does
 // not know (clues, `ext`, attributes of later versions) stays as it was read.
 import "openworld-core/shape";
-import { readWorld as coreReadWorld, surface, layOn, BUILTIN_KINDS, MOVES } from "openworld-core";
+import { upgrade as coreUpgrade, surface, layOn, BUILTIN_KINDS, MOVES } from "openworld-core";
 export { BUILTIN_KINDS, MOVES };
 
 const S = globalThis.DMShape;
@@ -865,102 +865,38 @@ export class World {
 
   // ---------- versions ----------
 
-  /** brings a world of an older version to this one; returns what it changed, for the user */
+  /** brings a world of an older version to this one (core's `upgrade`); returns what it changed, for the user,
+   * as `[sentence, ...values]`: the sentence is the key of the editor's languages */
   upgrade({ levelName = (i) => `Level ${i + 1}` } = {}) {
-    const notes = [];
-    const v = this.doc.version || "0.1";
-    if (!older(v, FORMAT_VERSION)) return notes;
-    if (older(v, "0.4")) {
-      // doors without closure were open before 0.4
-      let n = 0;
-      for (const p of this.doc.objects) if (p.type === "passage" && ["door", "gate", "trapdoor"].includes(p.nature) && !p.closure) { p.closure = "open"; n++; }
-      if (n) notes.push(["{0} doors had no closure: written “open”, as version {1} meant.", n, v]);
-    }
-    if (older(v, "0.5")) {
-      // "_" is a road since 0.5: a key "_" gets another character
-      for (const loc of this.doc.objects) {
-        for (const k of ["legend", "terrain"]) {
-          if (loc.type !== "location" || !loc[k] || !("_" in loc[k])) continue;
-          const c = this.freeGlyph(loc, "");
-          loc[k][c] = loc[k]._;
-          delete loc[k]._;
-          loc.shape = loc.shape.split("_").join(c);
-          notes.push(["In {0}, the character “_” (a road since 0.5) is now “{1}”.", this.nameOf(loc), c]);
-        }
-      }
-    }
-    if (older(v, "0.6")) {
-      // from 0.6, stairs and the like going up or down are in the floor even against a wall
-      const moved = [];
-      for (const p of this.doc.objects) {
-        if (p.type !== "passage" || !FLOOR_NATURES.has(p.nature)) continue;
-        for (const end of ["a", "b"]) {
-          const L = this.get(p[end]), dir = p[`side_${end}`]?.direction;
-          if (L?.shape && (dir === "up" || dir === "down") && S.glyphFor(L.legend, p.id) && S.derive(S.parse(L.shape), L.legend, p.id, this.up(L)).gridDir) { moved.push(this.nameOf(p)); break; }
-        }
-      }
-      if (moved.length) notes.push(["Stairs, ladders and trapdoors against a wall are now in the floor, not in the wall (version 0.6): {0}. If one was a doorway onto stairs, make it a door going down.", moved.join(", ")]);
-    }
-    if (older(v, "0.7")) {
-      // the scenario left the format in 0.7: quests, nodes, what sits in them and where clues lead
-      // are taken out of the world and kept in this.story, for the user to save apart
-      const story = takeStory(this.doc);
-      if (story) {
-        this.story = story;
-        notes.push(["The story is no longer part of a world (version 0.7): its quests and scenes ({0}) and where its clues lead were taken out. Download them below to keep them; the file you opened still has them too.", story.objects.filter((o) => o.type === "quest" || o.type === "node").length]);
-      }
-    }
-    if (older(v, "0.8")) {
-      // from 0.8, rooms joined by stairs under one place are on levels of it (SPEC §8.6): the
-      // levels their passages imply, from the bottom up
-      const rw = coreReadWorld({ ...this.doc, version: "0.8" });
-      const split = [];
-      for (const P of this.doc.objects) {
-        if (P.type !== "location" || P.template || P.levels) continue;
-        const inferred = rw.inferLevels(P.id);
-        if (!inferred || inferred.length < 2) continue;
-        P.levels = inferred.map((l, i) => ({ key: `level-${i + 1}`, name: levelName(i) }));
-        inferred.forEach((l, i) => { for (const id of l.rooms) { const r = this.get(id); if (r) r.level = `level-${i + 1}`; } });
-        split.push(this.nameOf(P));
-      }
-      if (split.length) notes.push(["Rooms joined by stairs in one place are now on levels of it (version 0.8): {0}. Their levels are named “{1}”, “{2}”…: rename them in the place’s panel.", split.join(", "), levelName(0), levelName(1)]);
-    }
-    if (older(v, "0.10")) {
-      // `bounded: false` was ignored before 0.10 (every place was bounded): written true, or raising the version would make the place open ground
-      let n = 0;
-      for (const p of this.doc.objects) if (p.type === "location" && p.bounded === false) { p.bounded = true; n++; }
-      if (n) notes.push(["{0} places said “not bounded”, which version {1} ignored: written as bounded, as it meant.", n, v]);
-    }
-    if (older(v, "0.11")) {
-      // from 0.11 a place's ground also says how the party moves there (§7.6)
-      const slow = this.doc.objects.filter((o) => o.type === "location" && BUILTIN_KINDS[o.ground] && BUILTIN_KINDS[o.ground].moves !== "open");
-      if (slow.length) notes.push(["From version 0.11 a place's ground also says how the party moves there: {0} places of forest, heath, marsh, mountains or snow are now difficult ground.", slow.length]);
-    }
-    this.doc.version = FORMAT_VERSION;
-    notes.unshift(["This world was written for version {0} of the format; it is saved in version {1}.", v, FORMAT_VERSION]);
+    const { world, notes, story } = coreUpgrade(this.doc, { levelName });
+    if (!notes.length) return [];
+    // in place: whoever holds the document keeps holding the world
+    for (const k of Object.keys(this.doc)) delete this.doc[k];
+    Object.assign(this.doc, world);
+    if (story) this.story = story;
     this.reindex();
-    return notes;
+    return notes.map((n) => (UPGRADE_SENTENCES[n.code] ? [UPGRADE_SENTENCES[n.code], ...n.args] : [n.text]));
   }
 }
 
-/** takes the story out of an older world (SPEC §12): quests, nodes and what sits in them, a
- * clue's node and leads_to, and targets pointing into the story; null when there is none */
-export function takeStory(doc) {
-  const by = new Map(doc.objects.map((o) => [o.id, o]));
-  const inStory = (o) => { for (const seen = new Set(); o && !seen.has(o.id); seen.add(o.id), o = by.get(o.parent)) if (o.type === "quest" || o.type === "node") return true; return false; };
-  const objects = doc.objects.filter(inStory), ids = new Set(objects.map((o) => o.id)), clues = [];
-  for (const o of doc.objects) {
-    if (ids.has(o.id)) continue;
-    if (o.type === "clue" && (o.node || o.leads_to)) {
-      clues.push({ clue: o.id, ...(o.node && { node: o.node }), ...(o.leads_to && { leads_to: o.leads_to }) });
-      delete o.node; delete o.leads_to;
-    }
-    if (o.targets?.some((t) => ids.has(t))) { o.targets = o.targets.filter((t) => !ids.has(t)); if (!o.targets.length) delete o.targets; }
-  }
-  if (!objects.length && !clues.length) return null;
-  doc.objects = doc.objects.filter((o) => !ids.has(o.id));
-  return { format: "openworld-scenario", draft: "Taken out of the world when it moved to OWF 0.7, which no longer holds the scenario. The format of this file is not specified yet.", world: doc.world?.title || "", objects, clues };
-}
+/** what the user reads for each note of core's `upgrade`, by its code (the sentence is also the key of the
+ * translations): core's own words, except where the editor adds what only its screen can say */
+export const UPGRADE_SENTENCES = {
+  version: "This world was written for version {0} of the format; it is saved in version {1}.",
+  "closure-open": "{0} doors had no closure: written “open”, as version {1} meant.",
+  "glyph-renamed": "In {0}, the character “_” (a road since 0.5) is now “{1}”.",
+  "stairs-in-floor": "Stairs, ladders and trapdoors against a wall are now in the floor, not in the wall (version 0.6): {0}. If one was a doorway onto stairs, make it a door going down.",
+  "story-out": "The story is no longer part of a world (version 0.7): its quests and scenes ({0}) and where its clues lead were taken out. Download them below to keep them; the file you opened still has them too.",
+  "levels-inferred": "Rooms joined by stairs in one place are now on levels of it (version 0.8): {0}. Their levels are named “{1}”, “{2}”…: rename them in the place’s panel.",
+  "bounded-written": "{0} places said “not bounded”, which version {1} ignored: written as bounded, as it meant.",
+  "ground-moves": "From version 0.11 a place's ground also says how the party moves there: {0} places of forest, heath, scrub, marsh, mountains or snow are now difficult ground.",
+  "ground-swim": "From version 0.11 a place's ground also says how the party moves there: {0} places of water now need swimming.",
+  "ground-wade": "From version 0.11 a place's ground also says how the party moves there: {0} places of shallow water now need wading.",
+  "ground-impassable": "From version 0.11 a place's ground also says how the party moves there: {0} places of impassable ground can no longer be crossed.",
+  "direction-picks-side": "From version 0.12 a written compass direction picks the side of a passage the plan leaves undecided, so these passages are now drawn on that side: {0}.",
+  "captured-loot": "From version 0.18 what a mob carries is reachable once it is defeated, and a captured mob is defeated, so what these carry is now reachable: {0}.",
+  unreachable: "From version 0.8 a place that no passage reaches, in a place entered only through passages, is an error, not a warning: {0}.",
+};
 
 // a passage reads better with its sides after its ends
 function reorderSides(p) {
