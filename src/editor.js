@@ -1,7 +1,7 @@
 // OpenWorld Editor: draws and edits an OpenWorld Format world in the element it is mounted in.
 import { defeated } from "openworld-core";
 import { World, readWorld, blankWorld, THINGS, NATURES, FLOOR_NATURES, FORMAT_VERSION, BUILTIN_KINDS, MOVES, DMShape as S } from "./model.js";
-import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck, parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, DAWN, DUSK, lightFrom, usualReaches, isSource, LIGHTS, LIGHT_SOURCES } from "./fields.js";
+import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck, parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, DAWN, DUSK, lightFrom, usualReaches, isSource, LIGHTS, LIGHT_SOURCES, ruleNotes, isHalves, lightSplit, lightHalfWith } from "./fields.js";
 import { LOCALES } from "./locales.js";
 import { markX } from "./marks.js";
 import { gestures, groundPaths, groundPatterns } from "openworld-map";
@@ -613,9 +613,19 @@ export function mount(element, options = {}) {
       body += `<form class="fields" data-obj="${esc(o.id)}">${fields.map((f) => field(f, o, f.key)).join("")}
         <details class="more"><summary>${esc(t("More"))}</summary>${MORE.map((f) => field(f, o, f.key)).join("")}</details></form>`;
     }
+    body += ruleSummary(o);
     body += `<div class="danger"><button class="btn danger-btn" data-delete="${esc(o.id)}">${esc(t("Delete"))}</button></div>`;
     P.innerHTML = (path ? `<nav class="path">${path}</nav>` : "") + head + body;
     P.querySelectorAll("textarea").forEach(grow);
+  }
+  /** what an object has of the structure of 0.19 that this editor shows and keeps but does not edit */
+  function ruleSummary(o) {
+    // a check that is only a skill and a DC is a field above, not structure
+    const notes = ruleNotes(o).filter((r) => r.key !== "check" || (o.check && typeof o.check === "object" && !("skill" in o.check) && !("dc" in o.check)));
+    if (!notes.length) return "";
+    const RULE_LABEL = { actions: "Actions", on: "Reactions (on)", knows: "Knows", may: "May", variants: "Variants", when: "When", if: "If", check: "Check", then: "Then", fail: "Otherwise" };
+    const items = notes.map((r) => `<li data-rule="${esc(r.key)}">${esc(t(RULE_LABEL[r.key]))}${r.n === null ? "" : ` (${r.n})`}</li>`).join("");
+    return `<div class="rules" data-rules><p class="quiet small">${esc(t("This object has structure that is not edited here yet. It is kept as it is when you save:"))}</p><ul class="quiet small">${items}</ul></div>`;
   }
   function updatePanelHead() {
     const h = $(".panel .ph h2");
@@ -897,18 +907,26 @@ export function mount(element, options = {}) {
           <p class="quiet small" data-travel-note>${esc(from ? t("From the template: changing anything here copies all of its travel to this table.") : "")}</p></div>`;
       }
       case "light": {
-        // OWF 0.15: how lit the place is; empty: that of the nearest place above that says one (§7.8)
+        // OWF 0.15: how lit the place is; empty: that of the nearest place above that says one (§7.8).
+        // From 0.19 it may be `{ day?, night? }`: the halves are shown beside the choice, each empty one
+        // coming from above on its own
         let def = "—";
         const via = tv ?? undefined;
-        if (via !== undefined) def = t("— {0}, from the template", t(lightLabel(LIGHT_LABEL, via)));
+        if (via !== undefined) def = t("— {0}, from the template", lightText(via));
         else {
           let from = null;
           for (let p = W.get(o.parent), n = 0; p && n < 100 && !from; p = W.get(p.parent), n++) if (W.value(p, "light") !== undefined) from = p;
-          def = from ? t("— {0}, from {1}", t(lightLabel(LIGHT_LABEL, W.value(from, "light"))), W.nameOf(from)) : t("— not said here, nor above");
+          def = from ? t("— {0}, from {1}", lightText(W.value(from, "light")), W.nameOf(from)) : t("— not said here, nor above");
         }
+        const split = isHalves(v);
         // a value this editor does not know is shown as an option of its own, and kept
-        const opts = ["", ...LIGHTS, ...(v !== undefined && !LIGHTS.includes(v) ? [v] : [])].map((k) => `<option value="${esc(k)}"${(v ?? "") === k ? " selected" : ""}>${esc(k ? t(lightLabel(LIGHT_LABEL, k)) : def)}</option>`).join("");
-        return wrap(`<select ${attrs}>${opts}</select>`);
+        const known = typeof v === "string" && !LIGHTS.includes(v);
+        const opts = ["", ...LIGHTS, SPLIT, ...(known ? [v] : [])].map((k) => `<option value="${esc(k)}"${(split ? SPLIT : v ?? "") === k ? " selected" : ""}>${esc(k === SPLIT ? t("day and night apart…") : k ? t(lightLabel(LIGHT_LABEL, k)) : def)}</option>`).join("");
+        const half = (h) => {
+          const hv = v[h], list = ["", "bright", "dim", "dark", ...(typeof hv === "string" && !["bright", "dim", "dark"].includes(hv) ? [hv] : [])];
+          return `<label class="quiet small">${esc(t(h === "day" ? "By day" : "By night"))}<select data-light-half="${h}">${list.map((k) => `<option value="${esc(k)}"${(hv ?? "") === k ? " selected" : ""}>${esc(k ? t(lightLabel(LIGHT_LABEL, k)) : t("— as above"))}</option>`).join("")}</select></label>`;
+        };
+        return wrap(`<select ${attrs}>${opts}</select>${split ? `<span class="pair" data-light-halves>${half("day")}${half("night")}</span>` : ""}`);
       }
       case "lightsource": {
         // OWF 0.15 (§10.11): kept small until the object gives light; the template's `light` shows as it is
@@ -946,6 +964,9 @@ export function mount(element, options = {}) {
   const LIGHT_LABEL = { bright: "bright", dim: "dim", dark: "dark", daylight: "daylight (bright by day, dark by night)" };
   const LIGHT_SOURCE_LABEL = { candle: "candle", torch: "torch", lamp: "lamp", lantern: "lantern", brazier: "brazier", fireplace: "fireplace", campfire: "campfire", other: "other" };
   /** the text of a value from the world, or the value itself when this editor has no word for it */
+  const SPLIT = "__split";
+  /** a `light` in words: a level, or its two halves */
+  const lightText = (v) => (isHalves(v) ? t("by day {0}, by night {1}", v.day === undefined ? t("as above") : t(lightLabel(LIGHT_LABEL, v.day)), v.night === undefined ? t("as above") : t(lightLabel(LIGHT_LABEL, v.night))) : t(lightLabel(LIGHT_LABEL, v)));
   const lightLabel = (labels, k) => (typeof k === "string" && Object.hasOwn(labels, k) ? labels[k] : String(k));
   /** the values the fields of a light source show, from a `light` */
   const lightState = (L) => ({ source: L.source !== undefined ? String(L.source) : "other", bright: L.bright ?? "", dim: L.dim ?? "", unit: typeof L.unit === "string" && L.unit ? L.unit : "ft", lit: L.lit !== false, fixed: L.fixed === true });
@@ -1715,6 +1736,24 @@ export function mount(element, options = {}) {
       return;
     }
     if (el.matches("[data-light-source], [data-light-bright], [data-light-dim], [data-light-unit], [data-light-lit], [data-light-fixed]")) return editLight(el);
+    if (el.matches("[data-light-half]")) {
+      const o = formObj(el);
+      if (!o || !isHalves(o.light)) return;
+      // the keys of the object the editor does not know stay; a half left empty goes, and the object with it when nothing is left
+      const next = lightHalfWith(o.light, el.dataset.lightHalf, el.value);
+      return edit(() => setPath(o, "light", next), { panel: true });
+    }
+    if (el.matches("[data-type=light]") && el.value === SPLIT) {
+      const o = formObj(el);
+      if (!o) return;
+      const one = lightSplit(getPath(o, "light"));
+      return edit(() => setPath(o, "light", one), { panel: true });
+    }
+    if (el.matches("[data-type=light]")) {
+      const o = formObj(el);
+      if (!o) return;
+      return edit(() => setPath(o, "light", el.value || undefined), { panel: true });
+    }
     if (!el.matches("[data-path]")) return;
     const o = formObj(el);
     if (!o) return;

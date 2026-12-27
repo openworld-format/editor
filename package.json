@@ -61,7 +61,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "openworld-core": "^0.14.0",
+    "openworld-core": "^0.16.0",
     "openworld-map": "^0.1.0"
   }
 }

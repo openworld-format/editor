@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (0.18.0)
+
+Follows OpenWorld Format 0.19. Needs openworld-core ^0.16.0. Worlds are saved in version 0.19; older ones open as before. Nothing in 0.19 changes the meaning of an older world, so nothing is pinned or written when the version is raised.
+
+- **Light by day and by night** (SPEC §7.8). A place's "Light" has a new choice, "day and night apart…", which shows two lists, by day and by night, each `bright`, `dim`, `dark` or "as above" (the half comes from the nearest place above that gives it). A plain value becomes both halves (`daylight` becomes bright by day and dark by night); choosing a plain value again replaces the halves. What a place or a template above says is shown in words in the empty choice ("by day bright, by night as above"). Plain values work as before. The plan does not draw light, so the preview is unchanged.
+- **What the editor does not edit yet** (SPEC §10.12 to §10.20). A world with `actions`, `on` (reactions), `knows`, `may`, `variants` or the conditions of an event or a trap (`when`, `if`, `check` as a condition, `then`, `fail`) is read and written back exactly, whatever else is changed. The panel of an object that has some lists them, with how many entries each has, so that an author knows they are there; they are not edited in this release.
+- Test: the crypt of the spec is opened, changed and saved with every new field as it was.
+
 ## 0.17.0 — 2026-12-25
 
 Follows OpenWorld Format 0.18. Needs openworld-core 0.14. Worlds are saved in version 0.18; older ones open as before. Nothing in 0.18 changes the meaning of an older world, so nothing is pinned or written when the version is raised (the pins for doors before 0.4 and `bounded` before 0.10 stay as they were).

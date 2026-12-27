@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { World, readWorld, blankWorld, FORMAT_VERSION, DMShape as S } from "../src/model.js";
-import { parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, ATTITUDES, lightFrom, usualReaches, isSource, FIELDS } from "../src/fields.js";
+import { parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, ATTITUDES, lightFrom, usualReaches, isSource, FIELDS, lightSplit, lightHalfWith, isHalves, ruleNotes } from "../src/fields.js";
 
 const brack = () => readWorld(fs.readFileSync(new URL("../demo/brackenford.owf", import.meta.url), "utf8"));
 
@@ -348,13 +348,13 @@ test("a room is not painted over a part of a group", () => {
   assert.equal(w.move(r.id, -1, 0), false);
 });
 
-test("an older world is saved in 0.18, and its encounter tables are left as they are", () => {
-  assert.equal(FORMAT_VERSION, "0.18");
+test("an older world is saved in 0.19, and its encounter tables are left as they are", () => {
+  assert.equal(FORMAT_VERSION, "0.19");
   const w = new World({ format: "openworld", version: "0.14", world: { title: "x" }, objects: [
     { id: "a", type: "location", name: "A" },
     { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] }] });
   w.upgrade();
-  assert.equal(w.doc.version, "0.18");
+  assert.equal(w.doc.version, "0.19");
   assert.deepEqual(w.get("t"), { id: "t", type: "encounter-table", parent: "a", die: "d6", when: "camping", entries: [{ text: "Rain" }] });
 });
 
@@ -606,7 +606,7 @@ test("a list in a legend is read and written back unchanged, and opening does no
   w.upgrade();
   w.writeGrid(w.get("r"), w.grid(w.get("r")));
   // nothing changes but the version
-  assert.equal(JSON.stringify(w.doc), before.replace('"version":"0.16"', '"version":"0.18"'));
+  assert.equal(JSON.stringify(w.doc), before.replace('"version":"0.16"', '"version":"0.19"'));
   assert.deepEqual(w.placements("b")[0].cells, [[2, 0]]);
 });
 
@@ -638,7 +638,7 @@ test("two doors in the corner of a room share its cell, each on its own side", (
 
 // ---------- the play layer (format 0.17) ----------
 
-const gameDoc = (extra = {}) => ({ format: "openworld", version: "0.18", world: { title: "Copy", game: { of: { title: "Orig", version: "0.18", sha256: "ab" }, applied: 3 }, ...extra }, objects: [
+const gameDoc = (extra = {}) => ({ format: "openworld", version: "0.19", world: { title: "Copy", game: { of: { title: "Orig", version: "0.19", sha256: "ab" }, applied: 3 }, ...extra }, objects: [
   { id: "root", type: "location", name: "Root" },
   { id: "hall", type: "location", name: "Hall", parent: "root" },
   { id: "gob", type: "mob", name: "Goblins", parent: "hall", creatures: [{ name: "Goblin", count: 2 }], alive: false, conscious: false, attitude: "wary", captured: true, ext: { x: 1 } },
@@ -648,13 +648,13 @@ const gameDoc = (extra = {}) => ({ format: "openworld", version: "0.18", world: 
   { id: "seq", type: "encounter-table", parent: "hall", mode: "sequence", entries: [{ text: "a" }, { text: "b" }], used: [1] },
   { id: "ev", type: "event", parent: "hall", trigger: "x", repeat: "once", happened: true }] });
 
-test("the editor writes 0.18 and an older world is upgraded without any other change", () => {
-  assert.equal(FORMAT_VERSION, "0.18");
+test("the editor writes 0.19 and an older world is upgraded without any other change", () => {
+  assert.equal(FORMAT_VERSION, "0.19");
   const doc = { format: "openworld", version: "0.16", world: { title: "x" }, objects: [{ id: "a", type: "location" }, { id: "m", type: "mob", parent: "a", creatures: [{ name: "Rat" }] }] };
   const before = structuredClone(doc.objects);
   const w = new World(doc);
   const notes = w.upgrade();
-  assert.equal(doc.version, "0.18");
+  assert.equal(doc.version, "0.19");
   assert.deepEqual(doc.objects, before);
   assert.equal(notes.length, 1);
   assert.deepEqual(new World(gameDoc()).upgrade(), []);
@@ -719,13 +719,13 @@ test("raising the version of an old world pins what its version meant", () => {
   assert.equal(recent.get("yard").bounded, false, "from 0.10 it means what it says");
 });
 
-test("a 0.17 world is raised to 0.18 with nothing pinned or changed", () => {
+test("a 0.17 world is raised to 0.19 with nothing pinned or changed", () => {
   const doc = { format: "openworld", version: "0.17", world: { title: "x", game: { of: { title: "x", version: "0.17", sha256: "ab" }, applied: 1 } }, objects: [
     { id: "a", type: "location", bounded: false }, { id: "m", type: "mob", parent: "a", creatures: [{ name: "Rat" }], alive: false },
     { id: "d", type: "passage", a: "a", b: "a", nature: "door" }] };
   const before = structuredClone(doc.objects);
   const notes = new World(doc).upgrade();
-  assert.equal(doc.version, "0.18");
+  assert.equal(doc.version, "0.19");
   assert.deepEqual(doc.objects, before);
   assert.equal(notes.length, 1);
 });
@@ -765,4 +765,70 @@ test("the day of the world: times, dawn before dusk, defaults when empty", () =>
   assert.equal(dayFrom(undefined, "", "05:00").ok, false, "a dusk before the default dawn");
   assert.equal(dayFrom(undefined, "08:00", "08:00").ok, false);
   assert.equal(dayFrom(undefined, "00:00", "23:59").ok, true);
+});
+
+// ---------- 0.19: rules in the world ----------
+
+const cryptText = () => fs.readFileSync(new URL("./fixtures/crypt.owf", import.meta.url), "utf8");
+const save = ({ doc, indent, newline }) => JSON.stringify(doc, null, indent) + (newline ? "\n" : "");
+
+test("the crypt (0.19) is opened and saved back unchanged", () => {
+  const text = cryptText(), r = readWorld(text);
+  const w = new World(r.doc);
+  assert.deepEqual(w.upgrade(), [], "it is already in the version the editor writes");
+  assert.equal(save(r), text);
+});
+
+test("changing something unrelated in the crypt keeps every new field exactly", () => {
+  const before = readWorld(cryptText()).doc, r = readWorld(cryptText());
+  const w = new World(r.doc);
+  w.get("hall").name = "The hall of bones, renamed";
+  w.get("hall").description = "Changed.";
+  w.add({ id: "extra", type: "loot", parent: "hall", items: [{ name: "Coin" }] });
+  const after = JSON.parse(save(r));
+  const strip = (doc) => doc.objects.map((o) => { const c = structuredClone(o); if (c.id === "hall") { delete c.name; delete c.description; } return c; });
+  assert.deepEqual(strip(after).filter((o) => o.id !== "extra"), strip(before));
+  assert.equal(after.version, "0.19");
+  const fields = new Set(["on", "variants", "actions", "knows", "may", "when", "if", "check", "then", "fail", "ext"]);
+  const found = new Set(before.objects.flatMap((o) => Object.keys(o).filter((k) => fields.has(k))));
+  for (const k of ["on", "variants"]) assert.ok(found.has(k), `the crypt uses ${k}`);
+  for (const o of before.objects) for (const k of fields) if (k in o) assert.deepEqual(w.get(o.id)[k], o[k]);
+});
+
+test("an older world is saved in 0.19 and the 0.19 fields of a world are not touched by upgrading", () => {
+  assert.equal(FORMAT_VERSION, "0.19");
+  const doc = { format: "openworld", version: "0.18", world: { title: "x" }, objects: [
+    { id: "a", type: "location", light: { night: "dim", ext: { x: 1 } } },
+    { id: "n", type: "npc", parent: "a", name: "Old man", knows: [{ clue: "a" }], may: [{ do: "open", target: "a" }], ext: { dnd5e: { cr: 1 } } }] };
+  const before = structuredClone(doc.objects);
+  new World(doc).upgrade();
+  assert.equal(doc.version, "0.19");
+  assert.deepEqual(doc.objects, before);
+});
+
+test("light: a plain value becomes its two halves, and halves are set, emptied and kept", () => {
+  assert.deepEqual(lightSplit("dim"), { day: "dim", night: "dim" });
+  assert.deepEqual(lightSplit("daylight"), { day: "bright", night: "dark" });
+  assert.deepEqual(lightSplit(undefined), { day: "bright", night: "dark" });
+  assert.deepEqual(lightSplit({ night: "dim" }), { night: "dim" });
+  assert.ok(isHalves({ day: "bright" }) && !isHalves("dim") && !isHalves(undefined) && !isHalves(["dim"]));
+  assert.deepEqual(lightHalfWith({ day: "bright", night: "dark", x: 1 }, "night", "dim"), { day: "bright", night: "dim", x: 1 });
+  assert.deepEqual(lightHalfWith({ day: "bright", night: "dark" }, "day", ""), { night: "dark" });
+  assert.deepEqual(lightHalfWith({ day: "bright" }, "day", ""), {}, "empty: setPath then takes the light off");
+});
+
+test("a light object is written as it was read, and a plain value still works", () => {
+  const doc = { format: "openworld", version: "0.19", world: { title: "x" }, objects: [
+    { id: "a", type: "location", light: "daylight" }, { id: "b", type: "location", parent: "a", light: { night: "dim" } }] };
+  const w = new World(doc);
+  assert.equal(w.value(w.get("a"), "light"), "daylight");
+  assert.deepEqual(w.value(w.get("b"), "light"), { night: "dim" });
+  assert.equal(JSON.stringify(doc.objects[1].light), '{"night":"dim"}');
+});
+
+test("what an object has of the 0.19 structure is told, with its counts", () => {
+  assert.deepEqual(ruleNotes({ id: "x", name: "y" }), []);
+  const hall = readWorld(cryptText()).doc.objects.find((o) => o.id === "hall");
+  assert.deepEqual(ruleNotes(hall), [{ key: "on", n: Object.keys(hall.on).length }, { key: "variants", n: 2 }]);
+  assert.deepEqual(ruleNotes({ actions: [{}, {}], knows: [{}], may: [] }), [{ key: "actions", n: 2 }, { key: "knows", n: 1 }, { key: "may", n: 0 }]);
 });

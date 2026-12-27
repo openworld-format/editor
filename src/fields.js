@@ -314,3 +314,34 @@ export function lightFrom(old, f) {
   out.light = L;
   return out;
 }
+
+/** the structure of OWF 0.19 (SPEC §10.12 to §10.20) the editor does not edit yet, kept as it is */
+export const RULE_KEYS = ["actions", "on", "knows", "may", "variants", "when", "if", "check", "then", "fail"];
+/** which of those an object has, with how many entries (null for one that is not a list or a table of triggers) */
+export function ruleNotes(o) {
+  const out = [];
+  for (const key of RULE_KEYS) {
+    const v = o?.[key];
+    if (v === undefined) continue;
+    const n = Array.isArray(v) ? v.length : v && typeof v === "object" && key === "on" ? Object.keys(v).length : null;
+    // `check` of a trap is a check, not structure, unless it is a condition: it is shown only with the others
+    out.push({ key, n });
+  }
+  return out;
+}
+
+/** whether a `light` is the object form of 0.19, `{ day?, night? }` (SPEC §7.8) */
+export const isHalves = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+/** a plain `light` as the two halves it stands for: `daylight` is bright by day and dark by night, a level is both,
+ *  and nothing (or a value this editor does not know) starts as bright by day, dark by night */
+export function lightSplit(cur) {
+  if (isHalves(cur)) return cur;
+  if (cur === "bright" || cur === "dim" || cur === "dark") return { day: cur, night: cur };
+  return { day: "bright", night: "dark" };
+}
+/** the object `light` once one half (`"day"` or `"night"`) is set, or emptied with ""; the keys it does not know stay */
+export function lightHalfWith(cur, half, value) {
+  const next = { ...(isHalves(cur) ? cur : {}) };
+  if (value) next[half] = value; else delete next[half];
+  return next;
+}
