@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.18.0)
+## 0.18.0 — 2026-12-27
 
 Follows OpenWorld Format 0.19. Needs openworld-core ^0.16.0. Worlds are saved in version 0.19; older ones open as before. Nothing in 0.19 changes the meaning of an older world, so nothing is pinned or written when the version is raised.
 
