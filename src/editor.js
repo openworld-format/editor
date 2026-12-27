@@ -1,7 +1,7 @@
 // OpenWorld Editor: draws and edits an OpenWorld Format world in the element it is mounted in.
 import { defeated } from "openworld-core";
 import { World, readWorld, blankWorld, THINGS, NATURES, FLOOR_NATURES, FORMAT_VERSION, BUILTIN_KINDS, MOVES, DMShape as S } from "./model.js";
-import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck, parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, DAWN, DUSK, lightFrom, usualReaches, isSource, LIGHTS, LIGHT_SOURCES, ruleNotes, isHalves, lightSplit, lightHalfWith } from "./fields.js";
+import { FIELDS, MORE, SIDE, WORLD_FIELDS, TYPE_LABEL, checkText, parseCheck, parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, DAWN, DUSK, lightFrom, usualReaches, isSource, LIGHTS, LIGHT_SOURCES, ruleNotes, isCondition, isHalves, lightSplit, lightHalfWith } from "./fields.js";
 import { LOCALES } from "./locales.js";
 import { markX } from "./marks.js";
 import { gestures, groundPaths, groundPatterns } from "openworld-map";
@@ -621,9 +621,9 @@ export function mount(element, options = {}) {
   /** what an object has of the structure of 0.19 that this editor shows and keeps but does not edit */
   function ruleSummary(o) {
     // a check that is only a skill and a DC is a field above, not structure
-    const notes = ruleNotes(o).filter((r) => r.key !== "check" || (o.check && typeof o.check === "object" && !("skill" in o.check) && !("dc" in o.check)));
+    const notes = ruleNotes(o);
     if (!notes.length) return "";
-    const RULE_LABEL = { actions: "Actions", on: "Reactions (on)", knows: "Knows", may: "May", variants: "Variants", when: "When", if: "If", check: "Check", then: "Then", fail: "Otherwise" };
+    const RULE_LABEL = { actions: "Actions", on: "Reactions (on)", knows: "Knows", may: "May", variants: "Variants", when: "When", if: "If", check: "Check", discovery: "Found with (a condition)", detect: "Spotted with (a condition)", disarm: "Disarmed with (a condition)", save: "Resisted with (a condition)", lock: "Lock (a condition)", then: "Then", fail: "Otherwise" };
     const items = notes.map((r) => `<li data-rule="${esc(r.key)}">${esc(t(RULE_LABEL[r.key]))}${r.n === null ? "" : ` (${r.n})`}</li>`).join("");
     return `<div class="rules" data-rules><p class="quiet small">${esc(t("This object has structure that is not edited here yet. It is kept as it is when you save:"))}</p><ul class="quiet small">${items}</ul></div>`;
   }
@@ -818,6 +818,8 @@ export function mount(element, options = {}) {
       case "int":
         return wrap(`<input type="number" min="0" step="1" ${attrs} value="${esc(v ?? "")}"${ph(tv)}>`);
       case "check":
+        // a condition (SPEC §10.12) is shown, not typed over: with no path, nothing can change it
+        if (isCondition(v)) return wrap(`<input id="${id}" value="${esc(t("condition, not edited here"))}" readonly disabled>`);
         return wrap(`<input ${attrs} value="${esc(checkText(v))}"${tv !== undefined ? ph(tv) : ` placeholder="${esc(t("Skill DC, e.g. Perception 15, or any text"))}"`}>`);
       case "list":
         return wrap(`<input ${attrs} value="${esc((v || []).join(", "))}"${ph(tv?.join?.(", "))}>`);

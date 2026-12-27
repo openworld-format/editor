@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { World, readWorld, blankWorld, FORMAT_VERSION, DMShape as S } from "../src/model.js";
-import { parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, ATTITUDES, lightFrom, usualReaches, isSource, FIELDS, lightSplit, lightHalfWith, isHalves, ruleNotes } from "../src/fields.js";
+import { parseTravelHours, parseTravelChance, travelFrom, dayFrom, usedWith, ATTITUDES, lightFrom, usualReaches, isSource, FIELDS, lightSplit, lightHalfWith, isHalves, ruleNotes, isCondition } from "../src/fields.js";
 
 const brack = () => readWorld(fs.readFileSync(new URL("../demo/brackenford.owf", import.meta.url), "utf8"));
 
@@ -814,7 +814,11 @@ test("light: a plain value becomes its two halves, and halves are set, emptied a
   assert.ok(isHalves({ day: "bright" }) && !isHalves("dim") && !isHalves(undefined) && !isHalves(["dim"]));
   assert.deepEqual(lightHalfWith({ day: "bright", night: "dark", x: 1 }, "night", "dim"), { day: "bright", night: "dim", x: 1 });
   assert.deepEqual(lightHalfWith({ day: "bright", night: "dark" }, "day", ""), { night: "dark" });
-  assert.deepEqual(lightHalfWith({ day: "bright" }, "day", ""), {}, "empty: setPath then takes the light off");
+  assert.equal(lightHalfWith({ day: "bright" }, "day", ""), undefined, "both halves emptied: no light, never {}");
+  const o = { light: { night: "dim" } };
+  new World({ format: "openworld", version: "0.19", world: { title: "x" }, objects: [o] });
+  o.light = lightHalfWith(o.light, "night", "");
+  assert.equal(o.light, undefined);
 });
 
 test("a light object is written as it was read, and a plain value still works", () => {
@@ -831,4 +835,18 @@ test("what an object has of the 0.19 structure is told, with its counts", () => 
   const hall = readWorld(cryptText()).doc.objects.find((o) => o.id === "hall");
   assert.deepEqual(ruleNotes(hall), [{ key: "on", n: Object.keys(hall.on).length }, { key: "variants", n: 2 }]);
   assert.deepEqual(ruleNotes({ actions: [{}, {}], knows: [{}], may: [] }), [{ key: "actions", n: 2 }, { key: "knows", n: 1 }, { key: "may", n: 0 }]);
+});
+
+test("structure notes: trigger keys only on events and traps, conditions where a check is a field, and the event's trigger", () => {
+  assert.deepEqual(ruleNotes({ type: "encounter-table", when: "camping" }), []);
+  assert.deepEqual(ruleNotes({ type: "event", when: { night: true }, then: [{}] }), [{ key: "when", n: null }, { key: "then", n: 1 }]);
+  assert.deepEqual(ruleNotes({ type: "trap", detect: { skill: "Perception", dc: 15 }, disarm: { has: "key" }, save: "text" }), [{ key: "disarm", n: null }]);
+  assert.deepEqual(ruleNotes({ type: "trap", check: { can_see: true } }), [{ key: "check", n: null }]);
+  assert.equal(isCondition({ can_see: true }), true);
+  assert.equal(isCondition({ skill: "Stealth" }), false);
+  assert.equal(isCondition("Perception 15"), false);
+  const need = FIELDS.event.find((f) => f.key === "trigger").required;
+  assert.equal(need(() => undefined), true);
+  assert.equal(need((k) => ({ when: { night: true } })[k]), false);
+  assert.equal(need((k) => ({ from: "tpl" })[k]), false);
 });
