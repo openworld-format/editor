@@ -112,7 +112,7 @@ export const FIELDS = {
   ],
   event: [
     NAME,
-    { key: "trigger", label: "When", type: "text", required: true },
+    { key: "trigger", label: "When", type: "text", required: (v) => !v("when") && !v("from") },
     { key: "effect", label: "What happens", type: "md" },
     { key: "repeat", label: "Happens", type: "enum", options: ["", "once", "each"], def: "once", labels: { once: "once", each: "each time" } },
     { key: "happened", label: "Has happened", type: "bool", def: false, when: (v) => v("repeat") !== "each", hint: "Only an event that happens once says it (SPEC §10.7)." },
@@ -313,4 +313,42 @@ export function lightFrom(old, f) {
   }
   out.light = L;
   return out;
+}
+
+/** a check that is a condition (`{ has }`, `{ can_see }`…, SPEC §10.12) rather than `{ skill, dc, note }`: not edited here */
+export const isCondition = (v) => !!v && typeof v === "object" && !Array.isArray(v) && !("skill" in v) && !("dc" in v) && !("note" in v);
+/** the structure of OWF 0.19 (SPEC §10.12 to §10.20) the editor does not edit yet, kept as it is */
+export const RULE_KEYS = ["actions", "on", "knows", "may", "variants"];
+/** on an event or a trap only (an encounter table's `when` is its own field) */
+export const TRIGGER_KEYS = ["when", "if", "check", "then", "fail"];
+/** the checks of a trap, a door or a hidden thing that may hold a condition instead */
+export const CHECK_KEYS = ["discovery", "detect", "disarm", "save", "lock"];
+/** which of those an object has, with how many entries (null for one that is not a list or a table of triggers) */
+export function ruleNotes(o) {
+  const out = [];
+  const keys = [...RULE_KEYS, ...(o?.type === "event" || o?.type === "trap" ? TRIGGER_KEYS : []), ...CHECK_KEYS];
+  for (const key of keys) {
+    const v = o?.[key];
+    if (v === undefined) continue;
+    // a check of the fields is shown there unless it is a condition
+    if ((key === "check" || CHECK_KEYS.includes(key)) && !isCondition(v)) continue;
+    out.push({ key, n: Array.isArray(v) ? v.length : v && typeof v === "object" && key === "on" ? Object.keys(v).length : null });
+  }
+  return out;
+}
+/** whether a `light` is the object form of 0.19, `{ day?, night? }` (SPEC §7.8) */
+export const isHalves = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+/** a plain `light` as the two halves it stands for: `daylight` is bright by day and dark by night, a level is both,
+ *  and nothing (or a value this editor does not know) starts as bright by day, dark by night */
+export function lightSplit(cur) {
+  if (isHalves(cur)) return cur;
+  if (cur === "bright" || cur === "dim" || cur === "dark") return { day: cur, night: cur };
+  return { day: "bright", night: "dark" };
+}
+/** the object `light` once one half (`"day"` or `"night"`) is set, or emptied with ""; the keys it does not know stay; undefined when nothing is left */
+export function lightHalfWith(cur, half, value) {
+  const next = { ...(isHalves(cur) ? cur : {}) };
+  if (value) next[half] = value; else delete next[half];
+  // both halves emptied and nothing else left: no `light` at all, never `{}` (SPEC §7.8)
+  return Object.keys(next).length ? next : undefined;
 }
